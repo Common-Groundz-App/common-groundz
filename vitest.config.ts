@@ -124,6 +124,7 @@ export default defineConfig({
           // (e.g. LightboxPreview.handoff.test.tsx) with no executable tests.
           include: [
             'src/components/reviews/helpful/__tests__/phase11_4AHistoricalHelpful.test.tsx',
+            'src/components/profile/reviews/__tests__/phase11_4AOwnerRanking.test.tsx',
             'src/components/reviews/__tests__/phase11_4ShowMore.test.tsx',
             'src/utils/__tests__/muxVideoUnavailable.test.tsx',
             'src/components/review-composer/__tests__/unavailableVideoRecovery.test.tsx',

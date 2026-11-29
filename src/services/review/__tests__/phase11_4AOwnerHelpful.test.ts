@@ -5,7 +5,7 @@ import { fetchOwnerReviewHelpfulCounts, fetchReviewHelpfulEnrichment } from '../
 import { notifyReviewsChanged } from '../reviewChangeEvents';
 import { sortReviews } from '@/utils/reviewDataUtils';
 const root = (id: string, extra = {}) => ({ id, user_id: 'owner', status: 'published', visibility: 'private', ...extra });
-beforeEach(() => rpc.mockReset());
+beforeEach(() => { rpc.mockReset(); });
 describe('Phase 11.4A authoritative owner historical counts', () => {
   it('batches 450 roots at 200 and accepts explicit confirmed zero', async () => {
     rpc.mockImplementation(async (_, args) => ({ data: args.p_review_ids.map((id: string) => ({ review_id: id, like_count: id === 'r0' ? 0 : 12 })), error: null }));

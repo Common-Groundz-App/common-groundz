@@ -29,12 +29,15 @@ export function useUserEntityReview(entityId: string | undefined) {
 
   const query = useQuery({
     queryKey: [USER_ENTITY_REVIEW_KEY, entityId, userId],
-    queryFn: ({ signal }) => fetchUserEntityReviewForCard(entityId!, userId!, signal),
+    queryFn: ({ signal }) => {
+      if (!entityId || !userId || authLoading) throw new Error('Private review viewer unavailable');
+      return fetchUserEntityReviewForCard(entityId, userId, signal);
+    },
     enabled: Boolean(entityId && userId && !authLoading),
     staleTime: 30_000,
   });
 
   // Never expose data for a different account than the one signed in now.
-  const data = query.data && userId && query.data.user_id === userId ? query.data : null;
+  const data = !authLoading && query.data && userId && query.data.user_id === userId ? query.data : null;
   return { privateReview: data, isLoading: query.isLoading && query.fetchStatus !== 'idle' };
 }

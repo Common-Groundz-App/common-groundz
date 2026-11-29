@@ -12,7 +12,9 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
         this.from = from; this.to = to;
         mock.queries.push(this);
         if (mock.queries.length === mock.failAt) return Promise.resolve({ data: null, count: null, error: new Error('activity unavailable') });
-        const rows = mock.rows.filter(r => this.ids.includes(r.review_id) && r.parentStatus === 'published' && r.parentVisibility === 'public');
+        const visibility = this.filters.find(f => f[0] === 'reviews.visibility')?.[1];
+        const owner = this.filters.find(f => f[0] === 'reviews.user_id')?.[1];
+        const rows = mock.rows.filter(r => this.ids.includes(r.review_id) && r.parentStatus === 'published' && r.parentVisibility === visibility && (!owner || r.user_id === owner));
         return Promise.resolve({ data: rows.slice(from, to + 1), count: rows.length, error: null });
       },
     };
@@ -26,6 +28,15 @@ const update = (id: string, review_id: string, created_at: string, extra = {}) =
 
 beforeEach(() => { mock.rows = []; mock.queries = []; mock.failAt = -1; });
 describe('published Timeline activity retrieval', () => {
+  it('uses eligible private Timeline activity only for its owner, never for public ranking or a different viewer', async () => {
+    const privateRoot = root('private', { visibility: 'private' });
+    mock.rows = [update('live', 'private', '2026-10-17', { parentVisibility: 'private' }), update('flagged', 'private', '2099-01-01', { parentStatus: 'flagged', parentVisibility: 'private' })];
+    expect((await fetchReviewActivity([privateRoot], 'owner')).get('private')).toBe('2026-10-17');
+    expect(mock.queries[0].filters).toEqual([['reviews.status', 'published'], ['reviews.visibility', 'private'], ['reviews.user_id', 'owner']]);
+    mock.queries = [];
+    expect((await fetchReviewActivity([privateRoot], 'other')).get('private')).toBe('2025-01-01');
+    expect(mock.queries).toHaveLength(0);
+  });
   it('loads all update pages and root batches before returning activity', async () => {
     const roots = Array.from({ length: 201 }, (_, i) => root(`r${i}`));
     mock.rows = Array.from({ length: 501 }, (_, i) => update(`u${i}`, 'r0', i === 500 ? '2026-10-17' : '2026-01-01'));

@@ -22,6 +22,7 @@ interface HelpfulControlProps {
 /** Public action or strictly owner-only passive historical private feedback. */
 export const HelpfulControl: React.FC<HelpfulControlProps> = (props) => {
   const ctx = useReviewHelpful();
+  if (props.review.visibility !== 'public' && (props.review.visibility !== 'private' || props.review.status !== 'published')) return null;
   if (!ctx) return <ReviewHelpfulProvider><HelpfulControl {...props} /></ReviewHelpfulProvider>;
   if (props.review.visibility === 'private') return !ctx.authLoading && isOwnerHelpfulEligible(props.review, ctx.viewerId) ? <OwnerHistoricalHelpful {...props} /> : null;
   if (props.isPrivateReview || props.review.visibility !== 'public') return null;

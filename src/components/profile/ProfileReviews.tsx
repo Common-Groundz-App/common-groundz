@@ -21,7 +21,7 @@ interface ProfileReviewsProps {
 }
 
 const ProfileReviews = ({ profileUserId, isOwnProfile }: ProfileReviewsProps) => {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [isFormOpen, setIsFormOpen] = useState(false);
   // Step 3D — write-review goes through the one routing decision.
   const composer = useReviewComposerNavigate();
@@ -48,7 +48,7 @@ const ProfileReviews = ({ profileUserId, isOwnProfile }: ProfileReviewsProps) =>
   // invents a type for rows that have none.
   const resolvedReviews = React.useMemo(() => {
     if (!reviews) return [];
-    return reviews.map((review) => ({
+    return reviews.filter(r => r.visibility === 'public' || (!authLoading && isOwnProfile && user?.id === r.user_id)).map((review) => ({
       review,
       resolvedType: displayTypeValue(
         resolveReviewDisplayType({
@@ -58,7 +58,7 @@ const ProfileReviews = ({ profileUserId, isOwnProfile }: ProfileReviewsProps) =>
         })
       ),
     }));
-  }, [reviews]);
+  }, [reviews, authLoading, isOwnProfile, user?.id]);
 
   // Private counts are viewer-owned data, never public Helpful snapshots.
   const incompleteOwnerCounts = isOwnProfile && user?.id === profileUserId && reviews?.some(r =>
