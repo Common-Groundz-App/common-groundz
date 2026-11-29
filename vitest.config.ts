@@ -60,6 +60,7 @@ const nodeIncludes = [
   'src/services/review/__tests__/phase11_3HelpfulCache.test.ts',
   'src/services/review/__tests__/phase11_4HelpfulBatches.test.ts',
   'src/utils/__tests__/phase11_4MostHelpful.test.ts',
+  'src/services/review/__tests__/phase11_4Activity.test.ts',
   'src/components/review-composer/__tests__/phase10_3Visibility.test.tsx',
   'src/components/profile/reviews/__tests__/phase3dCompatibility.test.ts',
   'src/components/profile/reviews/__tests__/reviewSubjectPolicy.test.ts',
@@ -121,6 +122,7 @@ export default defineConfig({
           // Explicit, like the node list: `src` still holds scratch spec files
           // (e.g. LightboxPreview.handoff.test.tsx) with no executable tests.
           include: [
+            'src/components/reviews/__tests__/phase11_4ShowMore.test.tsx',
             'src/utils/__tests__/muxVideoUnavailable.test.tsx',
             'src/components/review-composer/__tests__/unavailableVideoRecovery.test.tsx',
             'src/components/feed/unavailableVideoRecovery.test.tsx',

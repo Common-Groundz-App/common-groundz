@@ -49,6 +49,8 @@ export interface ReviewWithUser extends WithUserProfile, InteractionData, Timest
   is_recommended: boolean;
   is_verified?: boolean;
   latest_rating?: number;
+  /** Latest eligible published activity, loaded before Most Helpful sorting. */
+  latest_activity_at?: string;
   media?: MediaItem[];
   ai_summary?: string;
   /** Phase 2.5A — how the subject relation was resolved (see reviewSubjectRelation). */

@@ -29,6 +29,7 @@ import { useCircleReviews } from '@/hooks/useCircleReviews';
 import { SiblingCarousel } from '@/components/entity/SiblingCarousel';
 import { Entity } from '@/services/recommendation/types';
 import { useStableReviewOrder } from '@/hooks/reviews/use-stable-review-order';
+import { ShowMoreReviews } from '@/components/reviews/ShowMoreReviews';
 
 const DEFAULT_REGULAR_VISIBLE = 3;
 const HELPFUL_INITIAL_VISIBLE = 5;
@@ -126,6 +127,9 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
   const helpfulCommunityGroup = isMostHelpful
     ? stableReviews.filter(r => !(hasCircleData && circleUserIds.includes(r.user_id))) : [];
   const [expanded, setExpanded] = useState({ key: orderResetKey, circle: 0, community: 0 });
+  useEffect(() => {
+    setExpanded({ key: orderResetKey, circle: 0, community: 0 });
+  }, [orderResetKey]);
   const expansion = expanded.key === orderResetKey ? expanded : { key: orderResetKey, circle: 0, community: 0 };
   const showMore = (group: 'circle' | 'community') =>
     setExpanded({ ...expansion, [group]: expansion[group] + 1 });
@@ -634,9 +638,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                   <h4 className="text-sm font-semibold text-foreground">From Your Circle</h4>
                   {helpfulCircleGroup.slice(0, circleLimit).map(review => renderHelpfulCard(review, true))}
                   {helpfulCircleGroup.length > circleLimit && (
-                    <Button variant="outline" size="sm" className="w-full" onClick={() => showMore('circle')}>
-                      Show more Circle reviews ({helpfulCircleGroup.length - circleLimit} remaining)
-                    </Button>
+                    <ShowMoreReviews remaining={helpfulCircleGroup.length - circleLimit} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('circle')} />
                   )}
                 </section>
               )}
@@ -647,9 +649,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                   )}
                   {helpfulCommunityGroup.slice(0, communityLimit).map(review => renderHelpfulCard(review, false))}
                   {helpfulCommunityGroup.length > communityLimit && (
-                    <Button variant="outline" size="sm" className="w-full" onClick={() => showMore('community')}>
-                      Show more reviews ({helpfulCommunityGroup.length - communityLimit} remaining)
-                    </Button>
+                    <ShowMoreReviews remaining={helpfulCommunityGroup.length - communityLimit} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('community')} />
                   )}
                 </section>
               )}
@@ -716,9 +716,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             !hybridReviews.length && !circleOnlyReviews.length && !timelineOnlyReviews.length && emptyState
           )}
               {hiddenRegularCount > 0 && (
-                <Button variant="outline" size="sm" className="w-full" onClick={() => showMore('community')}>
-                  Show more reviews ({hiddenRegularCount} remaining)
-                </Button>
+                <ShowMoreReviews remaining={hiddenRegularCount} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('community')} />
               )}
             </>
           )}

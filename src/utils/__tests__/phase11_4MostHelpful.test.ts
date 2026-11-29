@@ -6,6 +6,30 @@ const r = (id: string, likes: number, created_at: string, extra: Record<string, 
   ({ id, likes, created_at, rating: 3, user_id: 'u', user: { username: 'x' }, title: '', ...extra }) as any;
 
 describe('Phase 11.4 Most Helpful ordering', () => {
+  it('uses published activity before root creation, then root id on identical timestamps', () => {
+    const rows = [
+      r('hermione', 1, '2025-05-29T14:42:32Z'),
+      r('rishabh', 1, '2025-05-29T14:38:29Z', { has_timeline: true, latest_activity_at: '2026-10-08' }),
+      r('hana', 1, '2025-05-20', { has_timeline: true, latest_activity_at: '2026-10-17' }),
+      r('standard-new', 1, '2026-10-18'),
+      r('more-votes', 2, '2025-01-01'),
+    ];
+    expect(sortReviews(rows, 'mostHelpful').map(x => x.id)).toEqual(['more-votes', 'standard-new', 'hana', 'rishabh', 'hermione']);
+    const tied = [r('a', 1, '2025-01-01'), r('b', 1, '2025-02-01'), r('c', 1, '2025-02-01')]
+      .map(row => ({ ...row, has_timeline: true, latest_activity_at: '2026-10-17' }));
+    expect(sortReviews(tied, 'mostHelpful').map(x => x.id)).toEqual(['c', 'b', 'a']);
+  });
+  it('never gives a format/count bonus, and Standard reviews ignore nonpublication timestamps', () => {
+    const rows = [r('timeline', 1, '2025-01-01', { has_timeline: true, timeline_count: 100 }),
+      r('standard', 1, '2025-02-01', { latest_activity_at: '2099-01-01', updated_at: '2099-01-01' })];
+    expect(sortReviews(rows, 'mostHelpful').map(x => x.id)).toEqual(['standard', 'timeline']);
+  });
+  it('activity does not affect Most Recent or rating sorts', () => {
+    const rows = [r('old', 1, '2025-01-01', { has_timeline: true, latest_activity_at: '2026-10-17' }), r('new', 1, '2025-02-01')];
+    for (const sort of ['mostRecent', 'highestRated', 'lowestRated'] as const) {
+      expect(sortReviews(rows, sort).map(x => x.id)).toEqual(['new', 'old']);
+    }
+  });
   it('ranks Helpful DESC, then created_at DESC, then id DESC', () => {
     const rows = [
       r('a', 2, '2026-01-01'), r('b', 5, '2026-01-01'), r('c', 2, '2026-03-01'),

@@ -34,10 +34,13 @@ export const transformReviewForUI = (review: ReviewWithUser) => ({
 
 export type ReviewSortKey = 'mostRecent' | 'highestRated' | 'lowestRated' | 'mostHelpful';
 
-type SortableReview = { id: string; created_at: string; rating: number; latest_rating?: number | null; likes?: number | null };
+type SortableReview = { id: string; created_at: string; rating: number; latest_rating?: number | null; likes?: number | null; has_timeline?: boolean | null; latest_activity_at?: string | null };
 
 const time = (r: SortableReview) => new Date(r.created_at).getTime() || 0;
 const currentRating = (r: SortableReview) => r.latest_rating || r.rating || 0;
+const activityTime = (r: SortableReview) => r.has_timeline
+  ? Math.max(time(r), Date.parse(r.latest_activity_at || '') || 0)
+  : time(r);
 
 /** Final tiers shared by every sort: created_at DESC, then id DESC. */
 const byRecencyThenId = (a: SortableReview, b: SortableReview) =>
@@ -46,7 +49,7 @@ const byRecencyThenId = (a: SortableReview, b: SortableReview) =>
 export const compareReviews = (sortBy: ReviewSortKey) => (a: SortableReview, b: SortableReview): number => {
   switch (sortBy) {
     case 'mostHelpful':
-      return (b.likes || 0) - (a.likes || 0) || byRecencyThenId(a, b);
+      return (b.likes || 0) - (a.likes || 0) || activityTime(b) - activityTime(a) || byRecencyThenId(a, b);
     case 'highestRated':
       return currentRating(b) - currentRating(a) || byRecencyThenId(a, b);
     case 'lowestRated':
@@ -68,7 +71,10 @@ export const sortReviews = <T extends SortableReview>(reviews: T[], sortBy: Revi
 export const applyStableOrder = <T extends { id: string }>(sorted: T[], previousIds: string[] | null): T[] => {
   if (!previousIds) return sorted;
   const byId = new Map(sorted.map(r => [r.id, r]));
-  const kept = previousIds.filter(id => byId.has(id)).map(id => byId.get(id)!);
+  const kept = previousIds.flatMap(id => {
+    const review = byId.get(id);
+    return review ? [review] : [];
+  });
   const keptIds = new Set(kept.map(r => r.id));
   return [...kept, ...sorted.filter(r => !keptIds.has(r.id))];
 };

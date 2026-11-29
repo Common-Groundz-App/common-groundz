@@ -57,7 +57,7 @@ const ProfileReviews = ({ profileUserId, isOwnProfile }: ProfileReviewsProps) =>
   }, [reviews]);
 
   // Filter and sort reviews. Most Helpful ranks only Public reviews
-  // (Helpful DESC, created_at DESC, id DESC); the owner's Private reviews
+  // (Helpful DESC, eligible activity DESC, created_at DESC, id DESC); the owner's Private reviews
   // never join that ranking and follow afterwards, newest first.
   const sortedReviews = React.useMemo(() => {
     const rows = resolvedReviews

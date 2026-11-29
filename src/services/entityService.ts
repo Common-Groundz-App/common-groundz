@@ -6,6 +6,7 @@ import { MediaItem } from '@/types/common';
 import { resolveSlugWithHistory } from '@/services/entityRedirectService';
 import { fetchReviewHelpfulState } from '@/services/review/interactions';
 import { fetchAllRowsPaged } from '@/services/review/pagedFetch';
+import { fetchReviewActivity } from '@/services/review/activity';
 import { SUBJECT_RELATION_NOT_LOADED } from '@/services/reviewSubjectRelation';
 
 export interface EntityFetchResult {
@@ -156,7 +157,10 @@ export const enrichEntityReviewRows = async (
     
     // Fetch interaction data if user is logged in
     // Phase 11.4: chunked authoritative reads; a failed chunk throws.
-    const helpful = await fetchReviewHelpfulState(reviewIds, userId);
+    const [helpful, activity] = await Promise.all([
+      fetchReviewHelpfulState(reviewIds, userId),
+      fetchReviewActivity(reviewsData),
+    ]);
     const likedIds = new Set([...helpful].filter(([, v]) => v.isLiked).map(([id]) => id));
     const likeCountMap = new Map([...helpful].map(([id, v]) => [id, v.count] as [string, number]));
     
@@ -198,6 +202,7 @@ export const enrichEntityReviewRows = async (
           ? validStatus 
           : 'published',
         latest_rating: latestRatingsMap.get(rev.id),
+        latest_activity_at: activity.get(rev.id) || rev.created_at,
         likes: likeCountMap.get(rev.id) || 0,
         isLiked: likedIds.has(rev.id),
         comment_count: 0, // Default value since field doesn't exist in DB

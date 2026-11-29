@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { notifyReviewsChanged } from './review/reviewChangeEvents';
 import { fetchReviewHelpfulState } from './review/interactions';
 import { fetchAllRowsPaged } from './review/pagedFetch';
+import { fetchReviewActivity } from './review/activity';
 import { attachProfilesToEntities } from '@/services/enhancedUnifiedProfileService';
 import { resolveSubjectRelation, type SubjectLookupOutcome, type SubjectRelation } from '@/services/reviewSubjectRelation';
 
@@ -31,6 +32,7 @@ export interface Review {
   is_verified?: boolean;
   // Enhanced timeline-aware fields
   latest_rating?: number;
+  latest_activity_at?: string;
   // AI summary fields for individual reviews
   ai_summary?: string;
   ai_summary_last_generated_at?: string;
@@ -313,7 +315,10 @@ export const fetchUserReviews = async (currentUserId: string | null, profileUser
     const entities = subjectOutcome.attempted && !subjectOutcome.failed && 'rows' in subjectOutcome ? subjectOutcome.rows : [];
 
     // Public aggregates are readable for guests; viewer selection is auth-only.
-    const helpful = await fetchReviewHelpfulState(reviewIds, currentUserId);
+    const [helpful, activity] = await Promise.all([
+      fetchReviewHelpfulState(reviewIds, currentUserId),
+      fetchReviewActivity(reviews),
+    ]);
 
     // Map reviews with interaction data and proper typing
     return reviewsWithProfiles.map(review => {
@@ -321,6 +326,7 @@ export const fetchUserReviews = async (currentUserId: string | null, profileUser
 
       return {
         ...review,
+        latest_activity_at: activity.get(review.id) || review.created_at,
         user: {
           username: review.user.username,
           avatar_url: review.user.avatar_url,
