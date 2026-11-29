@@ -12,7 +12,7 @@ Sign off Phases 10–11.4A plus the owner-review pin with real signed-in checks 
 - A: author with one Public review (with votes, Timeline, a video) on a test entity.
 - B: another signed-in viewer (in A's Circle if possible).
 - C: guest (signed out).
-Checks run in a real browser signed in as each account, at desktop 1280px and phone 390px, light and dark.
+Approach (mixed): once two test logins are added as secrets, I run the browser checks at desktop 1280px and phone 390px, light and dark. Real-phone feel and video playback are checked by you from a short checklist I provide. Without test logins, the whole checklist goes to you to run by hand.
 
 ## Checklist
 1. Helpful voting: B votes/unvotes A's review on Entity, Profile and Details; counts agree everywhere; A cannot vote on own review; reload keeps state.
