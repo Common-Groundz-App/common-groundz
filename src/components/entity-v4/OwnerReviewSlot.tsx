@@ -5,7 +5,7 @@ import ReviewCard from '@/components/ReviewCard';
 import { ReviewWithUser } from '@/types/entities';
 import { TimelineReviewCard } from './TimelineReviewCard';
 import {
-  PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES, OWNER_PUBLIC_CARD_CLASSES,
+  PrivateReviewBanner, OwnerPublicBanner, reviewCardSurfaceClasses,
 } from './PrivateReviewBanner';
 
 interface OwnerReviewSlotProps {
@@ -51,7 +51,7 @@ export const OwnerReviewSlot: React.FC<OwnerReviewSlotProps> = ({
   return (
     <div data-testid="pinned-owner-review" data-collapsed={collapsed ? 'true' : 'false'}>
       {collapsed && (
-        <div className={`${isPrivate ? PRIVATE_CARD_CLASSES : OWNER_PUBLIC_CARD_CLASSES} rounded-lg px-4 py-2`}>
+        <div className={`${reviewCardSurfaceClasses({ hasTimeline: !!review.has_timeline, isPrivateReview: isPrivate, isOwnerPublicReview: !isPrivate })} rounded-lg px-4 py-2`}>
           {isPrivate
             ? <PrivateReviewBanner action={toggle} className="" />
             : <OwnerPublicBanner action={toggle} className="" />}

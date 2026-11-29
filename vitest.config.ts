@@ -127,6 +127,7 @@ export default defineConfig({
             'src/components/profile/reviews/__tests__/phase11_4AOwnerRanking.test.tsx',
             'src/components/reviews/__tests__/phase11_4ShowMore.test.tsx',
             'src/components/entity-v4/__tests__/ownerReviewPin.test.tsx',
+            'src/components/entity-v4/__tests__/ownerTimelinePersistence.test.tsx',
             'src/utils/__tests__/muxVideoUnavailable.test.tsx',
             'src/components/review-composer/__tests__/unavailableVideoRecovery.test.tsx',
             'src/components/feed/unavailableVideoRecovery.test.tsx',

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Entity V4 Timeline indicator correction
+- [x] Restore context-matched Timeline accents with shared expanded/collapsed/loading styling; preserve approved owner headers and behavior.
+- [x] Regression suite: 1,438 passed / 3 skipped; isolated computed-style checks at 963px/360px, light/dark and reduced motion passed; automatic build OK. See docs/verification/entity-v4-timeline-accent.md.
+- [ ] Real signed-in owner/cross-viewer acceptance — user-managed Supabase cannot mint a preview session; standalone TypeScript/production-build checks unavailable under harness restrictions. Phase 11.5 remains unstarted.
+
 ## Phase 11 — Helpful (product decisions finalized)
 - [x] 11.1 implementation — exact cleanup, RPC/table security, rollback-only authorization tests, full regression suite; see docs/verification/phase-11-1-helpful.md
 - [ ] 11.1 verification closeout — true overlapping-session tests and real signed-in vote/readback blocked by unavailable external Supabase session/PG connection; separate TypeScript/production build evidence unavailable (automatic build OK only)

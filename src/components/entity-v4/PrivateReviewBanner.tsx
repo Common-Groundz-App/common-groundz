@@ -22,6 +22,26 @@ export const PrivateReviewBanner: React.FC<{ action?: React.ReactNode; className
 export const OWNER_PUBLIC_CARD_CLASSES =
   'border border-indigo-200 bg-indigo-50/40 dark:border-indigo-900/50 dark:bg-indigo-950/20';
 
+/** Presentation context only; use the same has_timeline flag as card selection.
+ * Explicit accent CSS survives Card's cn()/tailwind-merge and surface borders. */
+export function reviewCardSurfaceClasses({
+  hasTimeline, isPrivateReview = false, isOwnerPublicReview = false, isCircleReview = false,
+}: {
+  hasTimeline: boolean;
+  isPrivateReview?: boolean;
+  isOwnerPublicReview?: boolean;
+  isCircleReview?: boolean;
+}): string {
+  const surface = isCircleReview ? 'border border-blue-200 bg-blue-50/30'
+    : isPrivateReview ? PRIVATE_CARD_CLASSES
+    : isOwnerPublicReview ? OWNER_PUBLIC_CARD_CLASSES : 'border';
+  if (!hasTimeline) return surface;
+  const accent = isCircleReview ? 'review-timeline-community'
+    : isPrivateReview ? 'review-timeline-private'
+    : isOwnerPublicReview ? 'review-timeline-owner' : 'review-timeline-community';
+  return `${surface} review-timeline-accent ${accent}`;
+}
+
 /** Identity banner for the signed-in author's pinned Public review. */
 export const OwnerPublicBanner: React.FC<{ action?: React.ReactNode; className?: string }> = ({ action, className = 'mb-4' }) => (
   <div className={`flex flex-nowrap items-center gap-2 ${className}`} data-testid="owner-public-banner">

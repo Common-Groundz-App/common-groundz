@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from "@/components/ui/button";
 import { Eye, Clock, Users } from 'lucide-react';
-import { PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES, OWNER_PUBLIC_CARD_CLASSES } from './PrivateReviewBanner';
+import { PrivateReviewBanner, OwnerPublicBanner, reviewCardSurfaceClasses } from './PrivateReviewBanner';
 import { ReviewWithUser } from '@/types/entities';
 import { ReviewUpdate } from '@/services/review/types';
 import { fetchReviewUpdates } from '@/services/review/timeline';
@@ -153,6 +153,9 @@ export const TimelineReviewCard: React.FC<TimelineReviewCardProps> = ({
 
   const timelineEntries = generateTimelineEntries();
   const transformedReview = transformReviewForUI(review);
+  const surfaceClasses = reviewCardSurfaceClasses({
+    hasTimeline: !!review.has_timeline, isCircleReview, isPrivateReview, isOwnerPublicReview,
+  });
 
 
   const handleCardClick = (e: React.MouseEvent) => {
@@ -165,7 +168,7 @@ export const TimelineReviewCard: React.FC<TimelineReviewCardProps> = ({
 
   if (isLoading) {
     return (
-      <Card className="border-l-4 border-l-blue-500 animate-pulse">
+      <Card className={`${surfaceClasses} animate-pulse`}>
         <CardContent className="p-6">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
@@ -182,9 +185,7 @@ export const TimelineReviewCard: React.FC<TimelineReviewCardProps> = ({
 
   return (
     <Card 
-      className={`border-l-4 border-l-blue-500 cursor-pointer hover:shadow-md transition-shadow ${
-        isCircleReview ? 'border-2 border-blue-200 bg-blue-50/30' : isPrivateReview ? PRIVATE_CARD_CLASSES : isOwnerPublicReview ? OWNER_PUBLIC_CARD_CLASSES : ''
-      }`}
+      className={`${surfaceClasses} cursor-pointer hover:shadow-md transition-shadow`}
       onClick={handleCardClick}
     >
       <CardContent className="p-6">
