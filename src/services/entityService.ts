@@ -4,7 +4,7 @@ import { attachProfilesToEntities } from '@/services/enhancedUnifiedProfileServi
 import { ReviewWithUser } from '@/types/entities';
 import { MediaItem } from '@/types/common';
 import { resolveSlugWithHistory } from '@/services/entityRedirectService';
-import { fetchReviewHelpfulState } from '@/services/review/interactions';
+import { fetchReviewHelpfulEnrichment } from '@/services/review/ownerHelpful';
 import { fetchAllRowsPaged } from '@/services/review/pagedFetch';
 import { fetchReviewActivity } from '@/services/review/activity';
 import { SUBJECT_RELATION_NOT_LOADED } from '@/services/reviewSubjectRelation';
@@ -157,8 +157,8 @@ export const enrichEntityReviewRows = async (
     
     // Fetch interaction data if user is logged in
     // Phase 11.4: chunked authoritative reads; a failed chunk throws.
-    const [helpful, activity] = await Promise.all([
-      fetchReviewHelpfulState(reviewIds, userId),
+    const [{ publicState: helpful, ownerState }, activity] = await Promise.all([
+      fetchReviewHelpfulEnrichment(reviewsData, userId),
       fetchReviewActivity(reviewsData),
     ]);
     const likedIds = new Set([...helpful].filter(([, v]) => v.isLiked).map(([id]) => id));
@@ -204,6 +204,7 @@ export const enrichEntityReviewRows = async (
         latest_rating: latestRatingsMap.get(rev.id),
         latest_activity_at: activity.get(rev.id) || rev.created_at,
         likes: likeCountMap.get(rev.id) || 0,
+        ownerHelpful: ownerState.get(rev.id),
         isLiked: likedIds.has(rev.id),
         comment_count: 0, // Default value since field doesn't exist in DB
         view_count: 0, // Default value since field doesn't exist in DB

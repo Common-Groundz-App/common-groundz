@@ -51,6 +51,7 @@ export interface ReviewWithUser extends WithUserProfile, InteractionData, Timest
   latest_rating?: number;
   /** Latest eligible published activity, loaded before Most Helpful sorting. */
   latest_activity_at?: string;
+  ownerHelpful?: import('@/services/review/ownerHelpful').OwnerHelpfulCount;
   media?: MediaItem[];
   ai_summary?: string;
   /** Phase 2.5A — how the subject relation was resolved (see reviewSubjectRelation). */

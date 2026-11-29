@@ -19,6 +19,11 @@ const ReviewChangeInvalidationBridge = () => {
   const queryClient = useQueryClient();
   useEffect(() => {
     const handle = () => {
+      for (const prefix of ['review-helpful', 'owner-review-helpful', 'reviews', 'user-entity-review', 'entity-detail']) {
+        void queryClient.cancelQueries({ queryKey: [prefix] });
+      }
+      queryClient.removeQueries({ queryKey: ['owner-review-helpful'] });
+      queryClient.removeQueries({ queryKey: ['review-helpful'] });
       queryClient.invalidateQueries({ queryKey: ['entity-detail'] });
       queryClient.invalidateQueries({ queryKey: ['reviews'] });
       queryClient.invalidateQueries({ queryKey: ['entity-stats'] });
@@ -28,11 +33,16 @@ const ReviewChangeInvalidationBridge = () => {
     window.addEventListener(REVIEWS_CHANGED_EVENT, handle);
     // Owner-private reviews never outlive the session: cancel in-flight
     // requests first so a late response cannot repopulate the cache.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== 'SIGNED_OUT') return;
-      const key = ['user-entity-review'];
-      void queryClient.cancelQueries({ queryKey: key });
-      queryClient.removeQueries({ queryKey: key });
+    let previousViewer: string | null | undefined;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const viewer = session?.user.id ?? null;
+      if (previousViewer === viewer) return;
+      previousViewer = viewer;
+      const stale = (q: { queryKey: readonly unknown[] }) =>
+        ['user-entity-review', 'owner-review-helpful', 'review-helpful', 'reviews', 'entity-detail'].includes(String(q.queryKey[0])) &&
+        q.queryKey[2] !== (q.queryKey[0] === 'user-entity-review' ? viewer : viewer ?? 'guest');
+      void queryClient.cancelQueries({ predicate: stale });
+      queryClient.removeQueries({ predicate: stale });
     });
     return () => {
       window.removeEventListener(REVIEWS_CHANGED_EVENT, handle);

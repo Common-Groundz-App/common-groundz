@@ -5,6 +5,7 @@ import { Entity } from '@/services/recommendation/types';
 import { RecommendationWithUser, ReviewWithUser } from '@/types/entities';
 import { useAuth } from '@/contexts/AuthContext';
 import { subjectRelationFromKnownEntity } from '@/services/reviewSubjectRelation';
+import { reviewChangeRevision } from '@/services/review/reviewChangeEvents';
 
 /**
  * Phase 2.5A — reviews rendered on an entity page are by definition about the
@@ -54,7 +55,8 @@ export const useEntityDetailCached = (slug: string): EntityDetailData => {
     error
   } = useQuery({
     queryKey: entityDetailQueryKey(slug, user?.id ?? null),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
+      const revision = reviewChangeRevision();
       console.log('🔍 Fetching entity detail for slug:', slug);
       
       // Fetch entity first using typed result
@@ -80,6 +82,7 @@ export const useEntityDetailCached = (slug: string): EntityDetailData => {
         fetchEntityReviews(entity.id, user?.id || null),
         getEntityStats(entity.id, user?.id || null)
       ]);
+      if (signal.aborted || revision !== reviewChangeRevision()) throw new Error('Entity reviews read cancelled');
 
       return {
         entity,

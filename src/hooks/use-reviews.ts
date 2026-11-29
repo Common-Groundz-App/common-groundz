@@ -12,6 +12,7 @@ export const useReviews = ({ profileUserId }: UseReviewsProps) => {
   const { 
     data: reviews,
     isLoading,
+    isFetching,
     error,
     refetch
   } = useReviewsFetch({ profileUserId });
@@ -28,6 +29,7 @@ export const useReviews = ({ profileUserId }: UseReviewsProps) => {
   return {
     reviews,
     isLoading,
+    isFetching,
     error,
     handleLike,
     refreshReviews

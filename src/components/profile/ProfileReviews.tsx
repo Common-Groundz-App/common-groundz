@@ -11,6 +11,9 @@ import { useReviewComposerNavigate } from '@/hooks/useReviewComposerNavigate';
 import { resolveReviewDisplayType, displayTypeValue } from './reviews/reviewDisplayType';
 import { sortReviews } from '@/utils/reviewDataUtils';
 import { useStableReviewOrder } from '@/hooks/reviews/use-stable-review-order';
+import { isOwnerHelpfulEligible } from '@/services/review/ownerHelpful';
+import { reviewChangeRevision } from '@/services/review/reviewChangeEvents';
+import { Button } from '@/components/ui/button';
 
 interface ProfileReviewsProps {
   profileUserId: string;
@@ -29,6 +32,7 @@ const ProfileReviews = ({ profileUserId, isOwnProfile }: ProfileReviewsProps) =>
   const {
     reviews,
     isLoading,
+    isFetching,
     error,
     refreshReviews,
   } = useReviews({ profileUserId });
@@ -56,26 +60,25 @@ const ProfileReviews = ({ profileUserId, isOwnProfile }: ProfileReviewsProps) =>
     }));
   }, [reviews]);
 
-  // Filter and sort reviews. Most Helpful ranks only Public reviews
-  // (Helpful DESC, eligible activity DESC, created_at DESC, id DESC); the owner's Private reviews
-  // never join that ranking and follow afterwards, newest first.
+  // Private counts are viewer-owned data, never public Helpful snapshots.
+  const incompleteOwnerCounts = isOwnProfile && user?.id === profileUserId && reviews?.some(r =>
+    isOwnerHelpfulEligible(r, user.id) && (!r.ownerHelpful || r.ownerHelpful.viewerId !== user.id || r.ownerHelpful.revision !== reviewChangeRevision()));
   const sortedReviews = React.useMemo(() => {
+    if (sortBy === 'mostHelpful' && incompleteOwnerCounts) return [];
     const rows = resolvedReviews
       .filter(({ resolvedType }) => !activeFilter || resolvedType === activeFilter)
       .map(({ review }) => review);
     if (sortBy === 'mostHelpful') {
-      const isPublic = (r: typeof rows[number]) => r.visibility === 'public';
-      return [
-        ...sortReviews(rows.filter(isPublic), 'mostHelpful'),
-        ...sortReviews(rows.filter(r => !isPublic(r)), 'mostRecent'),
-      ];
+      const owner = isOwnProfile && user?.id === profileUserId;
+      return sortReviews(rows.filter(r => r.visibility === 'public' || (owner && isOwnerHelpfulEligible(r, user?.id ?? null)))
+        .map(r => r.visibility === 'private' ? { ...r, likes: r.ownerHelpful?.count } : r), 'mostHelpful');
     }
     return sortReviews(rows, sortBy === 'latest' ? 'mostRecent' : 'highestRated');
-  }, [resolvedReviews, activeFilter, sortBy]);
+  }, [resolvedReviews, activeFilter, sortBy, isOwnProfile, user?.id, profileUserId, incompleteOwnerCounts]);
   // Positions stay stable while voting; re-ranked on sort/filter change.
   const filteredReviews = useStableReviewOrder(
     sortedReviews,
-    JSON.stringify([profileUserId, sortBy, activeFilter]),
+    JSON.stringify([profileUserId, user?.id, sortBy, activeFilter]),
     sortBy === 'mostHelpful',
   );
 
@@ -97,7 +100,7 @@ const ProfileReviews = ({ profileUserId, isOwnProfile }: ProfileReviewsProps) =>
     setSortBy('latest');
   };
 
-  if (isLoading) {
+  if (isLoading || (isFetching && sortBy === 'mostHelpful' && incompleteOwnerCounts)) {
     return (
       <div className="space-y-6">
         {/* Header Skeleton */}
@@ -119,10 +122,11 @@ const ProfileReviews = ({ profileUserId, isOwnProfile }: ProfileReviewsProps) =>
     );
   }
 
-  if (error) {
+  if (error || (sortBy === 'mostHelpful' && incompleteOwnerCounts)) {
     return (
       <div className="text-center py-8 rounded-xl bg-destructive/5 p-6">
         <p className="text-destructive">Error loading reviews. Please try again.</p>
+        <Button variant="outline" onClick={handleRefreshReviews} className="mt-3">Retry</Button>
       </div>
     );
   }

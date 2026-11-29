@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { notifyReviewsChanged } from './review/reviewChangeEvents';
 import { fetchReviewHelpfulState } from './review/interactions';
+import { fetchReviewHelpfulEnrichment, type OwnerHelpfulCount } from './review/ownerHelpful';
 import { fetchAllRowsPaged } from './review/pagedFetch';
 import { fetchReviewActivity } from './review/activity';
 import { attachProfilesToEntities } from '@/services/enhancedUnifiedProfileService';
@@ -40,6 +41,7 @@ export interface Review {
   // Interaction states
   isLiked?: boolean;
   likes?: number;
+  ownerHelpful?: OwnerHelpfulCount;
   // Additional fields for ReviewCard compatibility
   user?: {
     username?: string;
@@ -315,9 +317,9 @@ export const fetchUserReviews = async (currentUserId: string | null, profileUser
     const entities = subjectOutcome.attempted && !subjectOutcome.failed && 'rows' in subjectOutcome ? subjectOutcome.rows : [];
 
     // Public aggregates are readable for guests; viewer selection is auth-only.
-    const [helpful, activity] = await Promise.all([
-      fetchReviewHelpfulState(reviewIds, currentUserId),
-      fetchReviewActivity(reviews),
+    const [{ publicState: helpful, ownerState }, activity] = await Promise.all([
+      fetchReviewHelpfulEnrichment(reviews, currentUserId),
+      fetchReviewActivity(reviews, currentUserId === profileUserId ? currentUserId : null),
     ]);
 
     // Map reviews with interaction data and proper typing
@@ -327,6 +329,7 @@ export const fetchUserReviews = async (currentUserId: string | null, profileUser
       return {
         ...review,
         latest_activity_at: activity.get(review.id) || review.created_at,
+        ownerHelpful: ownerState.get(review.id),
         user: {
           username: review.user.username,
           avatar_url: review.user.avatar_url,

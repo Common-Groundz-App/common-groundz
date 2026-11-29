@@ -5,7 +5,7 @@
  * Add/Edit open the new page composer. Removal of the inline form is 3E.
  */
 import { HelpfulControl } from '@/components/reviews/helpful/HelpfulControl';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useReviewComposerNavigate } from '@/hooks/useReviewComposerNavigate';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { fetchReviewWithSummary, type Review } from '@/services/reviewService';
 import { checkReviewExists } from '@/services/review/core';
-import { notifyReviewsChanged } from '@/services/review/reviewChangeEvents';
+import { notifyReviewsChanged, subscribeReviewChanges, reviewChangeRevision } from '@/services/review/reviewChangeEvents';
 import {
   addReviewUpdate,
   deleteLatestReviewUpdate,
@@ -93,10 +93,12 @@ export const ReviewTimelineViewer = ({
   onTimelineUpdate,
   onReviewGone
 }: ReviewTimelineViewerProps) => {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  const reviewRevision = useSyncExternalStore(subscribeReviewChanges, reviewChangeRevision);
   const { toast } = useToast();
   const [timelineUpdates, setTimelineUpdates] = useState<ReviewUpdate[]>([]);
   const [reviewData, setReviewData] = useState<Review | null>(null);
+  const [loadedScope, setLoadedScope] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isAddingUpdate, setIsAddingUpdate] = useState(false);
   const [newRating, setNewRating] = useState<number | null>(null);
@@ -122,7 +124,7 @@ export const ReviewTimelineViewer = ({
 
   const isOwner = user?.id === reviewOwnerId;
   // Reader requests belong to one opening/review/session, never a later modal.
-  const readerScope = `${isOpen}:${reviewId}:${user?.id ?? 'guest'}`;
+  const readerScope = `${isOpen}:${reviewId}:${user?.id ?? 'guest'}:${authLoading}:${reviewRevision}`;
   const readerEpoch = useRef({ scope: readerScope, generation: 0 });
   if (readerEpoch.current.scope !== readerScope) {
     readerEpoch.current = { scope: readerScope, generation: readerEpoch.current.generation + 1 };
@@ -132,11 +134,11 @@ export const ReviewTimelineViewer = ({
   const composer = useReviewComposerNavigate();
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !authLoading) {
       loadTimelineData();
       loadLatestIntent();
     }
-  }, [isOpen, reviewId, user?.id]);
+  }, [isOpen, reviewId, user?.id, authLoading, reviewRevision]);
 
   const loadTimelineData = async () => {
     const generation = readerEpoch.current.generation;
@@ -170,6 +172,7 @@ export const ReviewTimelineViewer = ({
 
       setTimelineUpdates(updates);
       setReviewData(review);
+      setLoadedScope(readerScope);
     } catch (error) {
       if (!isCurrent()) return;
       console.error('❌ Error loading timeline data:', error);
@@ -506,7 +509,11 @@ export const ReviewTimelineViewer = ({
         </DialogHeader>
         
         <div className="space-y-4">
-          {isLoading ? (
+          {loadFailed && loadedScope !== readerScope ? (
+            <div role="status" className="text-sm text-muted-foreground">
+              Couldn't load this review. <Button variant="outline" size="sm" onClick={() => loadTimelineData()}>Try again</Button>
+            </div>
+          ) : isLoading || loadedScope !== readerScope ? (
             <div className="space-y-4">
               {[1, 2, 3].map(i => (
                 <div key={i} className="animate-pulse">
@@ -637,7 +644,7 @@ export const ReviewTimelineViewer = ({
                 </div>
               </div>
 
-              {isOpen && reviewData?.id === reviewId && reviewData.visibility === 'public' && (
+              {isOpen && !authLoading && reviewData?.id === reviewId && (reviewData.visibility === 'public' || (reviewData.visibility === 'private' && reviewData.user_id === user?.id)) && (
                 <div className="flex items-center">
                   <HelpfulControl review={reviewData} reconcile surface="review_details" />
                 </div>

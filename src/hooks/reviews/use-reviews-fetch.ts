@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchUserReviews } from '@/services/reviewService';
 import { useAuth } from '@/contexts/AuthContext';
+import { reviewChangeRevision } from '@/services/review/reviewChangeEvents';
 
 interface UseReviewsFetchProps {
   profileUserId: string;
@@ -21,7 +22,12 @@ export const useReviewsFetch = ({ profileUserId, enabled = true }: UseReviewsFet
   
   return useQuery({
     queryKey: ['reviews', profileUserId, viewer],
-    queryFn: () => fetchUserReviews(user?.id || null, profileUserId),
+    queryFn: async ({ signal }) => {
+      const revision = reviewChangeRevision();
+      const rows = await fetchUserReviews(user?.id || null, profileUserId);
+      if (signal.aborted || revision !== reviewChangeRevision()) throw new Error('Review read cancelled');
+      return rows;
+    },
     enabled: !!profileUserId && enabled && !authLoading,
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,

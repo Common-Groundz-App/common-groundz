@@ -7,6 +7,8 @@ export interface HelpfulReview {
   visibility?: string | null;
   likes?: number;
   isLiked?: boolean;
+  status?: string;
+  ownerHelpful?: import('./ownerHelpful').OwnerHelpfulCount;
 }
 
 export const helpfulQueryKey = (id: string, viewer: string | null) =>

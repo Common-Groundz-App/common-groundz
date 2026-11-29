@@ -4946,6 +4946,13 @@ export type Database = {
         }[]
       }
       get_overall_rating: { Args: { p_entity_id: string }; Returns: number }
+      get_owner_review_likes_batch: {
+        Args: { p_review_ids: string[] }
+        Returns: {
+          like_count: number
+          review_id: string
+        }[]
+      }
       get_personalized_entities_v2: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: {

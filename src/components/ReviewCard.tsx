@@ -168,7 +168,7 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ review, onHelpfulClick, onTimel
           )}
           </>)}
 
-          {'user' in review && (onTimelineClick || review.visibility === 'public') && (
+          {'user' in review && (onTimelineClick || review.visibility === 'public' || (review.visibility === 'private' && isOwner)) && (
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
               <HelpfulControl review={review} isPrivateReview={isPrivateReview} />
               {onTimelineClick && (

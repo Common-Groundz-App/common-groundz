@@ -1,4 +1,9 @@
-import React from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import { fetchOwnerReviewHelpfulCounts, isOwnerHelpfulEligible, ownerHelpfulQueryKey } from '@/services/review/ownerHelpful';
+import { reviewChangeRevision, subscribeReviewChanges } from '@/services/review/reviewChangeEvents';
+import { helpfulSession } from '@/services/review/helpfulCache';
 import { ThumbsUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { HelpfulReview } from '@/services/review/helpfulCache';
@@ -14,12 +19,47 @@ interface HelpfulControlProps {
   className?: string;
 }
 
-/** Compact Helpful action for root reviews. Hidden on private reviews. */
+/** Public action or strictly owner-only passive historical private feedback. */
 export const HelpfulControl: React.FC<HelpfulControlProps> = (props) => {
   const ctx = useReviewHelpful();
-  if (props.isPrivateReview || props.review.visibility !== 'public') return null;
   if (!ctx) return <ReviewHelpfulProvider><HelpfulControl {...props} /></ReviewHelpfulProvider>;
+  if (props.review.visibility === 'private') return !ctx.authLoading && isOwnerHelpfulEligible(props.review, ctx.viewerId) ? <OwnerHistoricalHelpful {...props} /> : null;
+  if (props.isPrivateReview || props.review.visibility !== 'public') return null;
   return <HelpfulStateControl {...props} />;
+};
+
+const OwnerHistoricalHelpful: React.FC<HelpfulControlProps> = ({ review, className, reconcile }) => {
+  const { user, isLoading: authLoading } = useAuth();
+  const viewer = user?.id ?? null;
+  const client = useQueryClient();
+  const session = helpfulSession(client);
+  const revision = useSyncExternalStore(subscribeReviewChanges, reviewChangeRevision);
+  const eligible = !authLoading && isOwnerHelpfulEligible(review, viewer);
+  const key = ownerHelpfulQueryKey(review.id, viewer, revision);
+  const query = useQuery({
+    queryKey: key,
+    initialData: () => eligible && review.ownerHelpful?.viewerId === viewer && review.ownerHelpful.revision === revision ? review.ownerHelpful : undefined,
+    queryFn: async ({ signal }) => {
+      const epoch = session.epoch;
+      const result = (await fetchOwnerReviewHelpfulCounts([review], viewer, signal)).get(review.id);
+      if (signal.aborted || epoch !== session.epoch || session.viewer !== viewer) throw new Error('Historical Helpful read cancelled');
+      if (!result) throw new Error('Historical Helpful unavailable');
+      return result;
+    },
+    enabled: eligible,
+    retry: false,
+    staleTime: reconcile ? 0 : 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+  });
+  useEffect(() => () => { void client.cancelQueries({ queryKey: key, exact: true }); }, [client, review.id, viewer, revision]);
+  if (!eligible) return null;
+  if (query.error) return <span role="status" className="text-sm text-muted-foreground">Helpful unavailable <Button variant="ghost" size="sm" onClick={e => { e.stopPropagation(); void query.refetch(); }}>Retry</Button></span>;
+  if (!query.data) return <Skeleton aria-label="Loading historical Helpful" className="h-5 w-32" />;
+  if (query.data.viewerId !== viewer || query.data.revision !== revision || query.data.count === 0) return null;
+  return <span data-no-timeline-click="" onClick={e => e.stopPropagation()} className={cn('inline-flex cursor-default items-center gap-1.5 text-sm text-muted-foreground', className)}>
+    <ThumbsUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+    <span>{query.data.count} {query.data.count === 1 ? 'person' : 'people'} found this helpful while public</span>
+  </span>;
 };
 
 const HelpfulStateControl: React.FC<HelpfulControlProps> = ({ review, className, reconcile, surface }) => {

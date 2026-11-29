@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { toggleReviewLike, fetchReviewHelpfulState } from '@/services/review/interactions';
 import { performHelpfulToggle, type HelpfulSnapshot } from '@/services/review/helpfulToggle';
 import { helpfulQueryKey, helpfulSession, emitHelpful, isViewerReviewKey, writeHelpfulSnapshot, type HelpfulReview } from '@/services/review/helpfulCache';
+import { subscribeReviewChanges } from '@/services/review/reviewChangeEvents';
 
 interface ReviewHelpfulContextValue {
   viewerId: string | null;
@@ -39,12 +40,19 @@ export const ReviewHelpfulProvider: React.FC<{ entitySlug?: string; children: Re
   );
   useEffect(() => {
     const stale = (q: { queryKey: readonly unknown[] }) =>
-      ['reviews', 'entity-detail', 'review-helpful'].includes(String(q.queryKey[0])) &&
-      q.queryKey.length === 3 && q.queryKey[2] !== (viewerId ?? 'guest');
+      ['reviews', 'entity-detail', 'review-helpful', 'owner-review-helpful', 'user-entity-review'].includes(String(q.queryKey[0])) &&
+      q.queryKey[2] !== (viewerId ?? 'guest');
     void client.cancelQueries({ predicate: stale });
     client.removeQueries({ predicate: stale });
     emitHelpful(client);
   }, [client, viewerId]);
+  useEffect(() => subscribeReviewChanges(() => {
+    session.epoch++;
+    const counts = (q: { queryKey: readonly unknown[] }) => ['review-helpful', 'owner-review-helpful'].includes(String(q.queryKey[0]));
+    void client.cancelQueries({ predicate: counts });
+    client.removeQueries({ predicate: counts });
+    emitHelpful(client);
+  }), [client, session]);
 
   const toggle = useCallback((review: HelpfulReview, surface = 'entity_review_card') => {
     if (!requireAuth({ action: 'helpful_review', surface })) return;

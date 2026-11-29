@@ -354,7 +354,7 @@ const ReviewCard = ({
               </div>
             )}
             
-            {review.visibility === 'public' && (
+            {(review.visibility === 'public' || (review.visibility === 'private' && isOwner)) && (
               <div className="flex items-center pt-3 border-t border-border">
                 <HelpfulControl review={review} surface="profile_review_card" />
               </div>
@@ -573,7 +573,7 @@ const ReviewCard = ({
             </div>
           )}
           
-          {review.visibility === 'public' && (
+          {(review.visibility === 'public' || (review.visibility === 'private' && isOwner)) && (
             <div className="flex items-center border-t mt-4 pt-4">
               <HelpfulControl review={review} surface="profile_review_card" />
             </div>

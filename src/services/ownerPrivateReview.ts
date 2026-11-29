@@ -36,5 +36,6 @@ export async function fetchUserEntityReviewForCard(
   const row = await fetchUserEntityReview(entityId, userId, signal);
   if (!row) return null;
   const [card] = await enrichEntityReviewRows([row], userId);
+  if (signal?.aborted) throw new Error('Private review read cancelled');
   return card && card.user_id === userId ? card : null;
 }
