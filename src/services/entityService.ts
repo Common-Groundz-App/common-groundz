@@ -130,28 +130,10 @@ export const enrichEntityReviewRows = async (
     // Attach profiles using enhanced unified service
     const reviewsWithProfiles = await attachProfilesToEntities(reviewsData);
     
-    // Get reviews with timeline for latest ratings
-    const reviewsWithTimeline = reviewsData.filter(r => r.has_timeline);
-    const timelineReviewIds = reviewsWithTimeline.map(r => r.id);
-    
-    let latestRatingsMap = new Map();
-    if (timelineReviewIds.length > 0) {
-      const { data: timelineUpdates } = await supabase
-        .from('review_updates')
-        .select('review_id, rating, created_at')
-        .in('review_id', timelineReviewIds)
-        .not('rating', 'is', null)
-        .order('created_at', { ascending: false });
-      
-      if (timelineUpdates) {
-        timelineUpdates.forEach(update => {
-          if (!latestRatingsMap.has(update.review_id)) {
-            latestRatingsMap.set(update.review_id, update.rating);
-          }
-        });
-      }
-    }
-    
+    // The persisted latest_rating is recomputed atomically by Timeline saves,
+    // edits and deletions (created_at DESC, id DESC, skipping unrated entries).
+    // Do not replace it with a second, response-capped Timeline query.
+
     // Get review IDs for interaction data
     const reviewIds = reviewsData.map(rev => rev.id);
     
@@ -201,7 +183,7 @@ export const enrichEntityReviewRows = async (
         status: validStatus === 'published' || validStatus === 'draft' || validStatus === 'deleted' 
           ? validStatus 
           : 'published',
-        latest_rating: latestRatingsMap.get(rev.id),
+        latest_rating: rev.latest_rating ?? undefined,
         latest_activity_at: activity.get(rev.id) || rev.created_at,
         likes: likeCountMap.get(rev.id) || 0,
         ownerHelpful: ownerState.get(rev.id),
@@ -238,6 +220,7 @@ export const fetchEntityReviews = async (
       `, { count: 'exact' })
       .eq('entity_id', entityId)
       .eq('visibility', 'public')
+      .eq('status', 'published')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(from, to) as any

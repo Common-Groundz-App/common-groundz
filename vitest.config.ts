@@ -56,6 +56,7 @@ const nodeIncludes = [
   'src/services/__tests__/reviewCategoryBuckets.test.ts',
   'src/services/__tests__/postRating.test.ts',
   'src/services/__tests__/phase10_2Visibility.test.ts',
+  'src/services/__tests__/phase11_5EffectiveRating.test.ts',
   'src/services/review/__tests__/phase11_2HelpfulToggle.test.ts',
   'src/services/review/__tests__/phase11_3HelpfulCache.test.ts',
   'src/services/review/__tests__/phase11_4HelpfulBatches.test.ts',

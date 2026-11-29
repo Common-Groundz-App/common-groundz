@@ -1,5 +1,11 @@
 # Roadmap
 
+## Phase 11.5 targeted rating-sort correction
+- [x] Render strict global Highest/Lowest Rated streams with activity/root/id ties; retain discovery and Helpful semantics, owner pinning and retained-card identity.
+- [x] Verify effective Timeline rating eligibility and deterministic chronology via canonical persisted score (92 roots, zero mismatches); test displayed order, filters and progressive Show More.
+- [x] Full regression suite: 1,446 passed / 3 skipped; real guest DOM order in all four modes, ring filter and retained Timeline read checks passed; automatic build OK. See docs/verification/phase-11-5-rating-sort.md.
+- [ ] Signed-in owner/Circle and live Timeline mutation acceptance blocked by user-managed session access; independent TypeScript/production build blocked by harness restrictions. Stop before final signoff.
+
 ## Entity V4 Timeline indicator correction
 - [x] Restore context-matched Timeline accents with shared expanded/collapsed/loading styling; preserve approved owner headers and behavior.
 - [x] Regression suite: 1,438 passed / 3 skipped; isolated computed-style checks at 963px/360px, light/dark and reduced motion passed; automatic build OK. See docs/verification/entity-v4-timeline-accent.md.

@@ -153,66 +153,18 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
   const allCircleReviews = hasCircleData ? 
     filteredReviews.filter(review => circleUserIds.includes(review.user_id)) : [];
   
-  let hybridReviews: ReviewWithUser[] = [];
-  let circleOnlyReviews: ReviewWithUser[] = [];
-  let timelineOnlyReviews: ReviewWithUser[] = [];
-  let regularReviews: ReviewWithUser[] = [];
-  let displayReviews: ReviewWithUser[];
-  
-  if (bypassPrioritySystem) {
-    displayReviews = filteredReviews;
-    
-    hybridReviews = timelineReviews.filter(review => 
-      allCircleReviews.some(cr => cr.id === review.id)
-    );
-    
-    circleOnlyReviews = allCircleReviews.filter(review => 
-      !timelineReviews.some(tr => tr.id === review.id)
-    );
-    
-    timelineOnlyReviews = timelineReviews.filter(review => 
-      !allCircleReviews.some(cr => cr.id === review.id)
-    );
-    
-    const hybridReviewIds = new Set(hybridReviews.map(r => r.id));
-    const circleOnlyReviewIds = new Set(circleOnlyReviews.map(r => r.id));
-    const timelineOnlyReviewIds = new Set(timelineOnlyReviews.map(r => r.id));
-    
-    regularReviews = filteredReviews.filter(review => 
-      !hybridReviewIds.has(review.id) && 
-      !circleOnlyReviewIds.has(review.id) && 
-      !timelineOnlyReviewIds.has(review.id)
-    );
-  } else {
-    hybridReviews = timelineReviews.filter(review => 
-      allCircleReviews.some(cr => cr.id === review.id)
-    );
-    
-    circleOnlyReviews = allCircleReviews.filter(review => 
-      !timelineReviews.some(tr => tr.id === review.id)
-    );
-    
-    timelineOnlyReviews = timelineReviews.filter(review => 
-      !allCircleReviews.some(cr => cr.id === review.id)
-    );
-    
-    const hybridReviewIds = new Set(hybridReviews.map(r => r.id));
-    const circleOnlyReviewIds = new Set(circleOnlyReviews.map(r => r.id));
-    const timelineOnlyReviewIds = new Set(timelineOnlyReviews.map(r => r.id));
-    
-    regularReviews = filteredReviews.filter(review => 
-      !hybridReviewIds.has(review.id) && 
-      !circleOnlyReviewIds.has(review.id) && 
-      !timelineOnlyReviewIds.has(review.id)
-    );
-    
-    displayReviews = [...hybridReviews, ...circleOnlyReviews, ...timelineOnlyReviews, ...regularReviews];
-  }
+  const hybridReviews = timelineReviews.filter(review => allCircleReviews.some(cr => cr.id === review.id));
+  const circleOnlyReviews = allCircleReviews.filter(review => !timelineReviews.some(tr => tr.id === review.id));
+  const timelineOnlyReviews = timelineReviews.filter(review => !allCircleReviews.some(cr => cr.id === review.id));
+  const priorityIds = new Set([...hybridReviews, ...circleOnlyReviews, ...timelineOnlyReviews].map(r => r.id));
+  const regularReviews = filteredReviews.filter(review => !priorityIds.has(review.id));
 
-  // Default layout keeps its first 3 regular cards; Show More reveals the rest.
+  // Preserve the default discovery hierarchy; explicit rating sorts bypass it.
   const regularLimit = DEFAULT_REGULAR_VISIBLE + expansion.community * HELPFUL_PAGE_STEP;
-  const displayRegularReviews = regularReviews.slice(0, regularLimit);
-  const hiddenRegularCount = Math.max(0, regularReviews.length - displayRegularReviews.length);
+  const displayReviews = bypassPrioritySystem
+    ? filteredReviews.slice(0, communityLimit)
+    : [...hybridReviews, ...circleOnlyReviews, ...timelineOnlyReviews, ...regularReviews.slice(0, regularLimit)];
+  const hiddenResultCount = filteredReviews.length - displayReviews.length;
 
   const emptyState = (
               <div className="text-center py-8">
@@ -244,7 +196,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
 
   // Most Helpful: Standard and Timeline reviews share one ranking per group;
   // the card format follows the review, never its position.
-  const renderHelpfulCard = (review: ReviewWithUser, inCircle: boolean) => {
+  const renderReviewCard = (review: ReviewWithUser, inCircle: boolean) => {
     if (review.has_timeline && (review.timeline_count || 0) > 0) {
       return (
         <TimelineReviewCard
@@ -356,7 +308,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
   };
 
   const getTotalResultsCount = () => {
-    return displayReviews.length;
+    return filteredReviews.length;
   };
 
   return (
@@ -643,7 +595,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
               {helpfulCircleGroup.length > 0 && (
                 <section aria-label="From Your Circle" className="space-y-6">
                   <h4 className="text-sm font-semibold text-foreground">From Your Circle</h4>
-                  {helpfulCircleGroup.slice(0, circleLimit).map(review => renderHelpfulCard(review, true))}
+                  {helpfulCircleGroup.slice(0, circleLimit).map(review => renderReviewCard(review, true))}
                   {helpfulCircleGroup.length > circleLimit && (
                     <ShowMoreReviews remaining={helpfulCircleGroup.length - circleLimit} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('circle')} />
                   )}
@@ -654,7 +606,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                   {helpfulCircleGroup.length > 0 && (
                     <h4 className="text-sm font-semibold text-foreground">Community Reviews</h4>
                   )}
-                  {helpfulCommunityGroup.slice(0, communityLimit).map(review => renderHelpfulCard(review, false))}
+                  {helpfulCommunityGroup.slice(0, communityLimit).map(review => renderReviewCard(review, false))}
                   {helpfulCommunityGroup.length > communityLimit && (
                     <ShowMoreReviews remaining={helpfulCommunityGroup.length - communityLimit} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('community')} />
                   )}
@@ -664,66 +616,10 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             </>
           ) : (
             <>
-          {hybridReviews.map(review => (
-            <TimelineReviewCard
-              key={review.id}
-              review={review}
-              onTimelineClick={handleTimelineClick}
-              onDeleted={() => handleReviewDeleted(review.id)}
-              isCircleReview={true}
-              circleUserName={review.user.displayName || review.user.username}
-            />
-          ))}
-
-          {circleOnlyReviews.map(review => (
-            <Card key={review.id} className="border-2 border-blue-200 bg-blue-50/30">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-2 mb-4">
-                  <Badge className="bg-blue-600 text-white">
-                    <Users className="w-3 h-3 mr-1" />
-                    From Your Circle
-                  </Badge>
-                  <Eye className="w-4 h-4 text-blue-600" />
-                  <span className="text-sm text-blue-600 font-medium">
-                    {review.user.displayName || review.user.username || 'Someone'} you follow reviewed this
-                  </span>
-                </div>
-                <ReviewCard 
-                  review={review} 
-                  onHelpfulClick={onHelpfulClick}
-                  onTimelineClick={handleTimelineClick}
-                  onDeleted={handleReviewDeleted}
-                />
-              </CardContent>
-            </Card>
-          ))}
-
-          {timelineOnlyReviews.map(review => (
-            <TimelineReviewCard
-              key={review.id}
-              review={review}
-              onTimelineClick={handleTimelineClick}
-              onDeleted={() => handleReviewDeleted(review.id)}
-              isCircleReview={false}
-              circleUserName={review.user.displayName || review.user.username}
-            />
-          ))}
-
-          {displayRegularReviews.length > 0 ? (
-            displayRegularReviews.map(review => (
-              <ReviewCard 
-                key={review.id} 
-                review={review} 
-                onHelpfulClick={onHelpfulClick}
-                onTimelineClick={handleTimelineClick}
-                onDeleted={handleReviewDeleted}
-              />
-            ))
-          ) : (
-            !hybridReviews.length && !circleOnlyReviews.length && !timelineOnlyReviews.length && emptyState
-          )}
-              {hiddenRegularCount > 0 && (
-                <ShowMoreReviews remaining={hiddenRegularCount} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('community')} />
+              {displayReviews.map(review => renderReviewCard(review, hasCircleData && circleUserIds.includes(review.user_id)))}
+              {filteredReviews.length === 0 && emptyState}
+              {hiddenResultCount > 0 && (
+                <ShowMoreReviews remaining={hiddenResultCount} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('community')} />
               )}
             </>
           )}

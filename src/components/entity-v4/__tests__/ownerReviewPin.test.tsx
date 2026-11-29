@@ -4,14 +4,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 
 const auth = vi.hoisted(() => ({ user: { id: 'me' } as { id: string } | null, isLoading: false }));
+const circle = vi.hoisted(() => ({ ids: [] as string[] }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
-vi.mock('@/hooks/useCircleReviews', () => ({ useCircleReviews: () => ({ circleReviews: [], circleUserIds: [], isLoading: false }) }));
+vi.mock('@/hooks/useCircleReviews', () => ({ useCircleReviews: () => ({ circleReviews: [], circleUserIds: circle.ids, isLoading: false }) }));
 vi.mock('@/utils/guestConversionTracker', () => ({ trackGuestEvent: vi.fn() }));
 const { card, mounts } = vi.hoisted(() => {
-  const mounts = { count: 0 };
+  const mounts = { count: 0, byId: new Map<string, number>() };
   const React = require('react');
   const card = ({ review, bannerAction, isPrivateReview, isOwnerPublicReview, mediaSuspended }: any) => {
-    React.useEffect(() => { if (isPrivateReview || isOwnerPublicReview) mounts.count++; }, []);
+    React.useEffect(() => {
+      if (isPrivateReview || isOwnerPublicReview) mounts.count++;
+      mounts.byId.set(review.id, (mounts.byId.get(review.id) ?? 0) + 1);
+    }, []);
     return (
       <article data-testid="review" data-id={review.id}>
         {(isPrivateReview || isOwnerPublicReview) && <div>{isPrivateReview ? 'Only visible to you' : 'Your Review · Public'}{bannerAction}</div>}
@@ -36,7 +40,7 @@ vi.mock('@/components/ui/dropdown-menu', () => ({
 }));
 import { ReviewsSection } from '@/components/entity-v4/ReviewsSection';
 
-afterEach(() => { cleanup(); auth.user = { id: 'me' }; });
+afterEach(() => { cleanup(); auth.user = { id: 'me' }; circle.ids = []; });
 const row = (id: string, user_id: string, rating = 3, extra = {}) => ({ id, user_id, title: 't', description: 'd',
   user: { displayName: id }, rating, likes: 0, created_at: '2025-01-01', status: 'published', visibility: 'public',
   has_timeline: false, timeline_count: 0, ...extra }) as any;
@@ -104,5 +108,60 @@ describe('pinned owner review', () => {
     render(view([...others, mine]));
     expect(screen.queryByTestId('pinned-public-review')).toBeNull();
     expect(screen.getByText(/Showing 3 reviews/)).toBeTruthy();
+  });
+});
+
+describe('Phase 11.5 actual rating-sort stream', () => {
+  const mixed = () => [
+    row('hana', 'hana-user', 2, { latest_rating: 4, has_timeline: true, timeline_count: 3, latest_activity_at: '2026-10-17' }),
+    row('hermione', 'hermione-user', 5),
+    row('harry', 'harry-user', 4),
+    row('linda', 'linda-user', 2, { latest_rating: 4, has_timeline: true, timeline_count: 1, latest_activity_at: '2025-06-09' }),
+    row('anitha', 'anitha-user', 5),
+    row('rishabh', 'rishabh-user', 4, { created_at: '2026-11-28' }),
+  ];
+  const setup = () => {
+    circle.ids = ['hana-user', 'hermione-user', 'harry-user'];
+    return render(view([...mixed(), mine]));
+  };
+  it('renders Highest Rated globally, then Show More reveals the same sequence', () => {
+    setup();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Highest Rated' }));
+    expect(listIds()).toEqual(['mine', 'hermione', 'anitha', 'rishabh', 'hana', 'linda']);
+    fireEvent.click(screen.getByRole('button', { name: /Show 1 more review/ }));
+    expect(listIds()).toEqual(['mine', 'hermione', 'anitha', 'rishabh', 'hana', 'linda', 'harry']);
+    expect(screen.getByText(/Showing 6 reviews/)).toBeTruthy();
+  });
+  it('renders Lowest Rated globally with activity, creation and ID ties', () => {
+    setup();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Lowest Rated' }));
+    fireEvent.click(screen.getByRole('button', { name: /Show 1 more review/ }));
+    expect(listIds()).toEqual(['mine', 'rishabh', 'hana', 'linda', 'harry', 'hermione', 'anitha']);
+  });
+  it('filters by latest effective rating and followed authors while leaving the owner pinned', () => {
+    setup();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Lowest Rated' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '5 Rings' }));
+    expect(listIds()).toEqual(['mine', 'hermione', 'anitha']);
+    fireEvent.click(screen.getByRole('menuitem', { name: /My Circle/ }));
+    expect(listIds()).toEqual(['mine', 'hermione']);
+    fireEvent.change(screen.getByPlaceholderText('Search reviews...'), { target: { value: 'missing' } });
+    expect(listIds()).toEqual(['mine']);
+  });
+  it('preserves the existing discovery hierarchy and Helpful Circle-first format-neutral groups', () => {
+    setup();
+    expect(listIds()).toEqual(['mine', 'hana', 'hermione', 'harry', 'linda', 'rishabh', 'anitha']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Most Helpful' }));
+    expect(listIds()).toEqual(['mine', 'hana', 'hermione', 'harry', 'rishabh', 'linda', 'anitha']);
+  });
+  it('retains mounted Timeline cards when discovery and rating modes reorder them', () => {
+    mounts.byId.clear();
+    setup();
+    for (const name of ['Highest Rated', 'Lowest Rated', 'Most Recent', 'Highest Rated']) {
+      fireEvent.click(screen.getByRole('menuitem', { name }));
+      expect(mounts.byId.get('hana')).toBe(1);
+      expect(mounts.byId.get('linda')).toBe(1);
+      expect(mounts.byId.get('mine')).toBe(1);
+    }
   });
 });

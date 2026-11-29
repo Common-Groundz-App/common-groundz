@@ -37,7 +37,7 @@ export type ReviewSortKey = 'mostRecent' | 'highestRated' | 'lowestRated' | 'mos
 type SortableReview = { id: string; created_at: string; rating: number; latest_rating?: number | null; likes?: number | null; has_timeline?: boolean | null; latest_activity_at?: string | null };
 
 const time = (r: SortableReview) => new Date(r.created_at).getTime() || 0;
-const currentRating = (r: SortableReview) => r.latest_rating || r.rating || 0;
+const currentRating = (r: SortableReview) => r.latest_rating ?? r.rating ?? 0;
 const activityTime = (r: SortableReview) => r.has_timeline
   ? Math.max(time(r), Date.parse(r.latest_activity_at || '') || 0)
   : time(r);
@@ -51,9 +51,9 @@ export const compareReviews = (sortBy: ReviewSortKey) => (a: SortableReview, b: 
     case 'mostHelpful':
       return (b.likes || 0) - (a.likes || 0) || activityTime(b) - activityTime(a) || byRecencyThenId(a, b);
     case 'highestRated':
-      return currentRating(b) - currentRating(a) || byRecencyThenId(a, b);
+      return currentRating(b) - currentRating(a) || activityTime(b) - activityTime(a) || byRecencyThenId(a, b);
     case 'lowestRated':
-      return currentRating(a) - currentRating(b) || byRecencyThenId(a, b);
+      return currentRating(a) - currentRating(b) || activityTime(b) - activityTime(a) || byRecencyThenId(a, b);
     case 'mostRecent':
     default:
       return byRecencyThenId(a, b);
@@ -111,7 +111,7 @@ export const filterReviews = (reviews: ReviewWithUser[], filters: {
   }
 
   // Network only filter - show only reviews from followed users
-  if (filters.networkOnly && userFollowingIds.length > 0) {
+  if (filters.networkOnly) {
     console.log('Applying network filter. Following IDs:', userFollowingIds);
     filtered = filtered.filter(review => {
       const isFromNetwork = userFollowingIds.includes(review.user_id);
@@ -128,23 +128,23 @@ export const filterReviews = (reviews: ReviewWithUser[], filters: {
   // Star rating filters - use latest_rating for timeline reviews, fall back to rating
   if (filters.rating && filters.starFilter === 'exact') {
     filtered = filtered.filter(review => {
-      const currentRating = review.latest_rating || review.rating;
+      const currentRating = review.latest_rating ?? review.rating;
       return currentRating === filters.rating;
     });
   } else if (filters.rating && filters.starFilter === 'range') {
     filtered = filtered.filter(review => {
-      const currentRating = review.latest_rating || review.rating;
+      const currentRating = review.latest_rating ?? review.rating;
       return currentRating >= filters.rating;
     });
   } else if (filters.minRating && filters.maxRating) {
     filtered = filtered.filter(review => {
-      const currentRating = review.latest_rating || review.rating;
+      const currentRating = review.latest_rating ?? review.rating;
       return currentRating >= filters.minRating && currentRating <= filters.maxRating;
     });
   } else if (filters.rating) {
     // Legacy support - default to range
     filtered = filtered.filter(review => {
-      const currentRating = review.latest_rating || review.rating;
+      const currentRating = review.latest_rating ?? review.rating;
       return currentRating >= filters.rating;
     });
   }

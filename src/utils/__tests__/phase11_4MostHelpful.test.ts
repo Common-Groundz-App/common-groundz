@@ -24,10 +24,11 @@ describe('Phase 11.4 Most Helpful ordering', () => {
       r('standard', 1, '2025-02-01', { latest_activity_at: '2099-01-01', updated_at: '2099-01-01' })];
     expect(sortReviews(rows, 'mostHelpful').map(x => x.id)).toEqual(['standard', 'timeline']);
   });
-  it('activity does not affect Most Recent or rating sorts', () => {
+  it('activity affects rating ties but not Most Recent', () => {
     const rows = [r('old', 1, '2025-01-01', { has_timeline: true, latest_activity_at: '2026-10-17' }), r('new', 1, '2025-02-01')];
-    for (const sort of ['mostRecent', 'highestRated', 'lowestRated'] as const) {
-      expect(sortReviews(rows, sort).map(x => x.id)).toEqual(['new', 'old']);
+    expect(sortReviews(rows, 'mostRecent').map(x => x.id)).toEqual(['new', 'old']);
+    for (const sort of ['highestRated', 'lowestRated'] as const) {
+      expect(sortReviews(rows, sort).map(x => x.id)).toEqual(['old', 'new']);
     }
   });
   it('ranks Helpful DESC, then created_at DESC, then id DESC', () => {
