@@ -52,7 +52,7 @@ describe('Phase 11.4A authoritative owner historical counts', () => {
     expect(data.ownerState.get('r')?.count).toBe(28);
   });
   it('ranks private 28 above public 12, then activity/root time/id, with zero participating normally', () => {
-    const r = (id: string, likes: number, activity = '2026-01-01') => ({ id, likes, created_at: '2025-01-01', has_timeline: true, latest_activity_at: activity });
+    const r = (id: string, likes: number, activity = '2026-01-01') => ({ id, rating: 4, likes, created_at: '2025-01-01', has_timeline: true, latest_activity_at: activity });
     expect(sortReviews([r('public', 12), r('private', 28), r('a', 0), r('b', 0), r('recent', 0, '2026-02-01')], 'mostHelpful').map(r => r.id))
       .toEqual(['private', 'public', 'recent', 'b', 'a']);
   });
