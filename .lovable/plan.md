@@ -1,27 +1,35 @@
-# Phase 10A — Modernized Review Cards & Detail Presentation (Read-Only Audit & Design)
+# Phase 11.5 — Cross-account regression and signoff
 
-Phase 9 is closed: your phone checklist passed, and the automated checks passed earlier.
+## Audit result for Phase 11.4A
+- Implementation is complete: secure owner-only RPC deployed and verified (authenticated only, anon 401), 17 database-role checks, 38 focused tests, full suite 1,430 passed, build OK.
+- Later owner-pin, expansion and Timeline-accent polish all landed on top (1,438 tests passing, build OK) with no uncommitted work.
+- Only leftover: real signed-in acceptance. This was never possible here because sign-in sessions can't be created automatically for this project. It was deliberately handed to Phase 11.5, so it is not a gap in 11.4A.
 
 ## Goal
-Show everything the new review form now saves, clearly, on every place a review appears. That covers the recommendation, the type-specific answers, Best For, "Your experience", detail ratings, food tags and spoiler protection. Nothing in the form changes.
+Sign off Phases 10–11.4A plus the owner-review pin with real signed-in checks across accounts. No new features; only fix defects found.
 
-## What this audit will do (no code changes)
-1. **Card inventory:** list every place a review is shown: the entity page review card, the profile review card, the Timeline card, the Timeline viewer and the search result row. For each one, note what it shows today and what saved data it leaves out.
-2. **Data gap map:** compare what the form saves for each of the 15 types with what each card shows.
-3. **Presentation design:** suggest a modern card with this order:
-   - who wrote it, the main Connected Rings rating and the date
-   - the recommendation
-   - the text
-   - 2–4 key highlights (liked / could be better, Best For)
-   - small detail ratings (shown read-only, reusing the existing compact rings)
-   - media
-   - an expanded detail view for the rest, including "Your experience", which is shown as the reviewer's own description and not as verified credibility.
-4. **Rules kept:** spoiler protection stays (anything that could give the story away stays hidden until revealed), Timeline Updates stay the same, the original Connected Rings stay untouched, and old reviews with missing or retired answers still display cleanly.
-5. **Mobile and accessibility:** density on small screens, tap targets and screen-reader labels.
-6. **Bounded sub-phases:** split the work into 10B.1, 10B.2 and so on. Each will have acceptance criteria, and I'll mark what must ship together versus what can wait.
+## Test accounts
+- A: author with one Public review (with votes, Timeline, a video) on a test entity.
+- B: another signed-in viewer (in A's Circle if possible).
+- C: guest (signed out).
+Checks run in a real browser signed in as each account, at desktop 1280px and phone 390px, light and dark.
 
-## Out of scope
-Form changes, saving or database changes, Timeline Update authoring, changes to the original Connected Rings, and Phase 11.
+## Checklist
+1. Helpful voting: B votes/unvotes A's review on Entity, Profile and Details; counts agree everywhere; A cannot vote on own review; reload keeps state.
+2. Visibility transitions: A switches Public → Private → Public. While Private, A sees the historical Helpful total; B and C see no review, no count, nothing on direct Details URLs. Back to Public restores count and B's vote.
+3. Most Helpful sorting: Entity and A's Profile order correctly; positions stay put while voting; A's Profile mixes Private and Public correctly.
+4. Owner pin: A sees own review pinned (Public indigo / Private amber), collapse/expand instant, filters ignore it, no duplicate below, counts correct; B and C see it in normal order with blue Timeline line.
+5. Media: video stops when the pinned review collapses.
+6. Account switching: A → B → A and sign out; no leftover private labels, counts or pinned cards from the previous account.
+7. Slow network: throttled reads plus visibility change mid-request; no stale data appears.
+8. Earlier pending acceptance folded in: Phase 10.5 cross-account visibility QA, 11.1–11.4 signed-in vote/readback.
 
-## Output
-A findings report and a phased design proposal for your approval before any build.
+## Outcome
+- Each check recorded pass/fail with screenshots in docs/verification/phase-11-5-signoff.md.
+- Any defect: small scoped fix plus a regression test, then recheck.
+- Roadmap 10.5, 11.1–11.4A acceptance items closed when passed; Phase 11 signed off.
+
+## Technical details
+- Sign-in uses Playwright with the test credentials kept as project secrets, never in code or logs; no edits to auth tables.
+- Database cross-checks with read-only queries; any fixture data created is removed afterwards.
+- Full Vitest suite and build after any fix.
