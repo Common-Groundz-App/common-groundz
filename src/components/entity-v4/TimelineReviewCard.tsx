@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from "@/components/ui/button";
 import { Eye, Clock, Users } from 'lucide-react';
-import { PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES } from './PrivateReviewBanner';
+import { PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES, OWNER_PUBLIC_CARD_CLASSES } from './PrivateReviewBanner';
 import { ReviewWithUser } from '@/types/entities';
 import { ReviewUpdate } from '@/services/review/types';
 import { fetchReviewUpdates } from '@/services/review/timeline';
@@ -37,6 +37,8 @@ interface TimelineReviewCardProps {
   isOwnerPublicReview?: boolean;
   /** Control rendered at the far right of the owner banner (collapse toggle). */
   bannerAction?: React.ReactNode;
+  /** Collapsed owner slot: media players are unmounted so playback stops; Timeline data stays loaded. */
+  mediaSuspended?: boolean;
 }
 
 interface TimelineEntry {
@@ -61,7 +63,8 @@ export const TimelineReviewCard: React.FC<TimelineReviewCardProps> = ({
   onDeleted,
   isPrivateReview = false,
   isOwnerPublicReview = false,
-  bannerAction
+  bannerAction,
+  mediaSuspended = false
 }) => {
   const [timelineData, setTimelineData] = useState<ReviewUpdate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -180,7 +183,7 @@ export const TimelineReviewCard: React.FC<TimelineReviewCardProps> = ({
   return (
     <Card 
       className={`border-l-4 border-l-blue-500 cursor-pointer hover:shadow-md transition-shadow ${
-        isCircleReview ? 'border-2 border-blue-200 bg-blue-50/30' : isPrivateReview ? PRIVATE_CARD_CLASSES : ''
+        isCircleReview ? 'border-2 border-blue-200 bg-blue-50/30' : isPrivateReview ? PRIVATE_CARD_CLASSES : isOwnerPublicReview ? OWNER_PUBLIC_CARD_CLASSES : ''
       }`}
       onClick={handleCardClick}
     >
@@ -289,7 +292,7 @@ export const TimelineReviewCard: React.FC<TimelineReviewCardProps> = ({
                    )}
                   
                    {/* Media for this timeline entry */}
-                   {entry.media && entry.media.length > 0 && (
+                   {entry.media && entry.media.length > 0 && !mediaSuspended && (
                      <div className="mt-2">
                        <ReviewMediaBlock
                          media={entry.media}

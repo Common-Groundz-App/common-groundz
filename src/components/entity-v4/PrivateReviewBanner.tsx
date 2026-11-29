@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, EyeOff, User } from 'lucide-react';
+import { Lock, EyeOff, User, Globe } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 /** Card-top privacy banner; mirrors the "From Your Circle" banner layout. */
@@ -18,13 +18,19 @@ export const PrivateReviewBanner: React.FC<{ action?: React.ReactNode; className
   </div>
 );
 
-/** Neutral identity banner for the signed-in author's pinned Public review. */
+/** Restrained indigo tint for the signed-in author's pinned Public review. */
+export const OWNER_PUBLIC_CARD_CLASSES =
+  'border border-indigo-200 bg-indigo-50/40 dark:border-indigo-900/50 dark:bg-indigo-950/20';
+
+/** Identity banner for the signed-in author's pinned Public review. */
 export const OwnerPublicBanner: React.FC<{ action?: React.ReactNode; className?: string }> = ({ action, className = 'mb-4' }) => (
   <div className={`flex flex-nowrap items-center gap-2 ${className}`} data-testid="owner-public-banner">
-    <Badge variant="secondary" className="shrink-0 font-medium">
+    <Badge className="shrink-0 bg-indigo-600 text-white hover:bg-indigo-600 dark:bg-indigo-500 dark:text-indigo-950">
       <User className="w-3 h-3 mr-1" aria-hidden="true" />
-      Your Review · Public
+      Your Review
     </Badge>
+    <Globe className="w-4 h-4 shrink-0 text-indigo-700 dark:text-indigo-300" aria-hidden="true" />
+    <span className="min-w-0 text-sm font-medium text-indigo-800 dark:text-indigo-300">Visible to everyone</span>
     {action && <div className="ml-auto shrink-0">{action}</div>}
   </div>
 );

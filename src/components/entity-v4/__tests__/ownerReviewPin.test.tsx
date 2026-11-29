@@ -7,12 +7,21 @@ const auth = vi.hoisted(() => ({ user: { id: 'me' } as { id: string } | null, is
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('@/hooks/useCircleReviews', () => ({ useCircleReviews: () => ({ circleReviews: [], circleUserIds: [], isLoading: false }) }));
 vi.mock('@/utils/guestConversionTracker', () => ({ trackGuestEvent: vi.fn() }));
-const { card } = vi.hoisted(() => ({ card: ({ review, bannerAction, isPrivateReview, isOwnerPublicReview }: any) => (
-  <article data-testid="review" data-id={review.id}>
-    {(isPrivateReview || isOwnerPublicReview) && <div>{isPrivateReview ? 'Only visible to you' : 'Your Review · Public'}{bannerAction}</div>}
-    <video data-testid="media" />
-  </article>
-) }));
+const { card, mounts } = vi.hoisted(() => {
+  const mounts = { count: 0 };
+  const React = require('react');
+  const card = ({ review, bannerAction, isPrivateReview, isOwnerPublicReview, mediaSuspended }: any) => {
+    React.useEffect(() => { if (isPrivateReview || isOwnerPublicReview) mounts.count++; }, []);
+    return (
+      <article data-testid="review" data-id={review.id}>
+        {(isPrivateReview || isOwnerPublicReview) && <div>{isPrivateReview ? 'Only visible to you' : 'Your Review · Public'}{bannerAction}</div>}
+        {!mediaSuspended && <video data-testid="media" />}
+        <button>owner action</button>
+      </article>
+    );
+  };
+  return { card, mounts };
+});
 vi.mock('@/components/ReviewCard', () => ({ default: card }));
 vi.mock('@/components/entity-v4/TimelineReviewCard', () => ({ TimelineReviewCard: card }));
 vi.mock('@/components/profile/reviews/ReviewTimelineViewer', () => ({ ReviewTimelineViewer: () => null }));
@@ -62,10 +71,27 @@ describe('pinned owner review', () => {
     expect(screen.getByRole('button', { name: 'Expand your review' })).toBeTruthy();
   });
 
+  it('keeps the card mounted across collapse/expand and hides it from focus and screen readers', () => {
+    mounts.count = 0;
+    render(view([...others, mine]));
+    expect(mounts.count).toBe(1);
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse your review' }));
+      const body = document.getElementById('owner-review-mine')!;
+      expect(body.hidden).toBe(true);
+      expect(body.hasAttribute('inert')).toBe(true);
+      expect(within(screen.getByTestId('pinned-public-review')).queryByRole('button', { name: 'owner action' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Expand your review' }));
+      expect(document.getElementById('owner-review-mine')!.hidden).toBe(false);
+      expect(within(screen.getByTestId('pinned-public-review')).getByTestId('media')).toBeTruthy();
+    }
+    expect(mounts.count).toBe(1);
+  });
+
   it('private collapsed state keeps the privacy reassurance', () => {
     render(view(others, row('p', 'me', 4, { visibility: 'private' })));
     fireEvent.click(screen.getByRole('button', { name: 'Collapse your review' }));
-    expect(within(screen.getByTestId('pinned-private-review')).getByText('Only visible to you')).toBeTruthy();
+    expect(within(screen.getByTestId('private-review-banner')).getByText('Only visible to you')).toBeTruthy();
   });
 
   it('resets collapse on entity change and never pins for other viewers', () => {

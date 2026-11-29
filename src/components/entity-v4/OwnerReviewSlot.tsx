@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import ReviewCard from '@/components/ReviewCard';
 import { ReviewWithUser } from '@/types/entities';
 import { TimelineReviewCard } from './TimelineReviewCard';
-import { PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES } from './PrivateReviewBanner';
+import {
+  PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES, OWNER_PUBLIC_CARD_CLASSES,
+} from './PrivateReviewBanner';
 
 interface OwnerReviewSlotProps {
   review: ReviewWithUser;
@@ -16,9 +18,10 @@ interface OwnerReviewSlotProps {
 
 /**
  * The signed-in author's own review, pinned above the community list.
- * Collapsed state shows only the identity/privacy banner; the card (and any
- * media inside it) is unmounted so playback stops. State lives here, so the
- * parent keys this slot by entity + viewer to reset on navigation/account change.
+ * The card stays mounted while collapsed (hidden + inert) so loaded Timeline
+ * data survives and expanding is instant; only its media players unmount
+ * (mediaSuspended) so playback stops. The parent keys this slot by
+ * entity + viewer to reset on navigation/account change.
  */
 export const OwnerReviewSlot: React.FC<OwnerReviewSlotProps> = ({
   review, isPrivate, onHelpfulClick, onTimelineClick, onDeleted,
@@ -42,43 +45,48 @@ export const OwnerReviewSlot: React.FC<OwnerReviewSlotProps> = ({
     </Button>
   );
 
-  if (collapsed) {
-    return (
-      <div
-        data-testid="pinned-owner-review"
-        data-collapsed="true"
-        className={`${isPrivate ? PRIVATE_CARD_CLASSES : 'bg-white border'} rounded-lg px-4 py-2`}
-      >
-        {isPrivate
-          ? <PrivateReviewBanner action={toggle} className="" />
-          : <OwnerPublicBanner action={toggle} className="" />}
-      </div>
-    );
-  }
+  // inert is applied as an attribute so React versions without the typed prop still pass it through.
+  const inertProps = collapsed ? ({ inert: '' } as Record<string, string>) : {};
 
   return (
-    <div data-testid="pinned-owner-review" data-collapsed="false" id={contentId} className="space-y-2">
-      {review.has_timeline ? (
-        <TimelineReviewCard
-          review={review}
-          onTimelineClick={onTimelineClick}
-          onDeleted={() => onDeleted(review.id)}
-          isCircleReview={false}
-          isPrivateReview={isPrivate}
-          isOwnerPublicReview={!isPrivate}
-          bannerAction={toggle}
-        />
-      ) : (
-        <ReviewCard
-          review={review}
-          isPrivateReview={isPrivate}
-          isOwnerPublicReview={!isPrivate}
-          bannerAction={toggle}
-          onHelpfulClick={onHelpfulClick}
-          onTimelineClick={onTimelineClick}
-          onDeleted={onDeleted}
-        />
+    <div data-testid="pinned-owner-review" data-collapsed={collapsed ? 'true' : 'false'}>
+      {collapsed && (
+        <div className={`${isPrivate ? PRIVATE_CARD_CLASSES : OWNER_PUBLIC_CARD_CLASSES} rounded-lg px-4 py-2`}>
+          {isPrivate
+            ? <PrivateReviewBanner action={toggle} className="" />
+            : <OwnerPublicBanner action={toggle} className="" />}
+        </div>
       )}
+      <div
+        id={contentId}
+        hidden={collapsed}
+        {...inertProps}
+        className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150"
+      >
+        {review.has_timeline ? (
+          <TimelineReviewCard
+            review={review}
+            onTimelineClick={onTimelineClick}
+            onDeleted={() => onDeleted(review.id)}
+            isCircleReview={false}
+            isPrivateReview={isPrivate}
+            isOwnerPublicReview={!isPrivate}
+            bannerAction={collapsed ? undefined : toggle}
+            mediaSuspended={collapsed}
+          />
+        ) : (
+          <ReviewCard
+            review={review}
+            isPrivateReview={isPrivate}
+            isOwnerPublicReview={!isPrivate}
+            bannerAction={collapsed ? undefined : toggle}
+            onHelpfulClick={onHelpfulClick}
+            onTimelineClick={onTimelineClick}
+            onDeleted={onDeleted}
+            mediaSuspended={collapsed}
+          />
+        )}
+      </div>
     </div>
   );
 };

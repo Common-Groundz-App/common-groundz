@@ -15,7 +15,7 @@ import { ReviewOwnerMenu } from '@/components/reviews/ReviewOwnerMenu';
 import type { Review } from '@/services/reviewService';
 import { SpoilerBarrier } from '@/components/reviews/SpoilerBarrier';
 import { hasSpoilerFlag } from '@/utils/spoilers';
-import { PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES } from '@/components/entity-v4/PrivateReviewBanner';
+import { PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES, OWNER_PUBLIC_CARD_CLASSES } from '@/components/entity-v4/PrivateReviewBanner';
 import { HelpfulControl } from '@/components/reviews/helpful/HelpfulControl';
 import CompactReviewSignals from '@/components/profile/reviews/questionnaire/CompactReviewSignals';
 
@@ -43,9 +43,11 @@ interface ReviewCardProps {
   isOwnerPublicReview?: boolean;
   /** Control rendered at the far right of the owner banner (collapse toggle). */
   bannerAction?: React.ReactNode;
+  /** Collapsed owner slot: media players are unmounted so playback stops; text stays mounted. */
+  mediaSuspended?: boolean;
 }
 
-const ReviewCard: React.FC<ReviewCardProps> = ({ review, onHelpfulClick, onTimelineClick, onDeleted, isPrivateReview = false, isOwnerPublicReview = false, bannerAction }) => {
+const ReviewCard: React.FC<ReviewCardProps> = ({ review, onHelpfulClick, onTimelineClick, onDeleted, isPrivateReview = false, isOwnerPublicReview = false, bannerAction, mediaSuspended = false }) => {
   const { user } = useAuth();
   const isOwner = 'user' in review && !!user && user.id === review.user_id;
   const [spoilerRevealed, setSpoilerRevealed] = React.useState(false);
@@ -89,7 +91,7 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ review, onHelpfulClick, onTimel
   };
 
   return (
-    <div className={isPrivateReview ? `${PRIVATE_CARD_CLASSES} rounded-lg p-6` : "bg-white border rounded-lg p-6"}>
+    <div className={isPrivateReview ? `${PRIVATE_CARD_CLASSES} rounded-lg p-6` : isOwnerPublicReview ? `${OWNER_PUBLIC_CARD_CLASSES} rounded-lg p-6` : "bg-white border rounded-lg p-6"}>
       {isPrivateReview && <PrivateReviewBanner action={bannerAction} />}
       {!isPrivateReview && isOwnerPublicReview && <OwnerPublicBanner action={bannerAction} />}
       <div className="flex items-start gap-4">
@@ -161,7 +163,7 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ review, onHelpfulClick, onTimel
           )}
           
           {/* Media Display */}
-          {validMedia.length > 0 && (
+          {validMedia.length > 0 && !mediaSuspended && (
             <ReviewMediaBlock
               className="mt-3"
               media={validMedia}
