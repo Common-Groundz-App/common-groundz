@@ -15,7 +15,7 @@ import { ReviewOwnerMenu } from '@/components/reviews/ReviewOwnerMenu';
 import type { Review } from '@/services/reviewService';
 import { SpoilerBarrier } from '@/components/reviews/SpoilerBarrier';
 import { hasSpoilerFlag } from '@/utils/spoilers';
-import { PrivateReviewBanner, PRIVATE_CARD_CLASSES } from '@/components/entity-v4/PrivateReviewBanner';
+import { PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES } from '@/components/entity-v4/PrivateReviewBanner';
 import { HelpfulControl } from '@/components/reviews/helpful/HelpfulControl';
 import CompactReviewSignals from '@/components/profile/reviews/questionnaire/CompactReviewSignals';
 
@@ -39,9 +39,13 @@ interface ReviewCardProps {
   onDeleted?: (reviewId: string) => void;
   /** Owner's pinned private review: amber privacy banner. */
   isPrivateReview?: boolean;
+  /** Owner's pinned public review: neutral "Your Review · Public" banner. */
+  isOwnerPublicReview?: boolean;
+  /** Control rendered at the far right of the owner banner (collapse toggle). */
+  bannerAction?: React.ReactNode;
 }
 
-const ReviewCard: React.FC<ReviewCardProps> = ({ review, onHelpfulClick, onTimelineClick, onDeleted, isPrivateReview = false }) => {
+const ReviewCard: React.FC<ReviewCardProps> = ({ review, onHelpfulClick, onTimelineClick, onDeleted, isPrivateReview = false, isOwnerPublicReview = false, bannerAction }) => {
   const { user } = useAuth();
   const isOwner = 'user' in review && !!user && user.id === review.user_id;
   const [spoilerRevealed, setSpoilerRevealed] = React.useState(false);
@@ -86,7 +90,8 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ review, onHelpfulClick, onTimel
 
   return (
     <div className={isPrivateReview ? `${PRIVATE_CARD_CLASSES} rounded-lg p-6` : "bg-white border rounded-lg p-6"}>
-      {isPrivateReview && <PrivateReviewBanner />}
+      {isPrivateReview && <PrivateReviewBanner action={bannerAction} />}
+      {!isPrivateReview && isOwnerPublicReview && <OwnerPublicBanner action={bannerAction} />}
       <div className="flex items-start gap-4">
         <Avatar className="w-12 h-12 flex-shrink-0">
           <AvatarImage src={transformedReview.avatar || undefined} alt={transformedReview.name} />

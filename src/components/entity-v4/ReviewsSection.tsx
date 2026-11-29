@@ -30,6 +30,7 @@ import { SiblingCarousel } from '@/components/entity/SiblingCarousel';
 import { Entity } from '@/services/recommendation/types';
 import { useStableReviewOrder } from '@/hooks/reviews/use-stable-review-order';
 import { ShowMoreReviews } from '@/components/reviews/ShowMoreReviews';
+import { OwnerReviewSlot } from './OwnerReviewSlot';
 
 const DEFAULT_REGULAR_VISIBLE = 3;
 const HELPFUL_INITIAL_VISIBLE = 5;
@@ -96,12 +97,22 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
       setSelectedTimelineReview(null);
     }
   };
-  const visibleReviews = reviews.filter(r => !hiddenReviewIds.has(r.id));
+  const allVisibleReviews = reviews.filter(r => !hiddenReviewIds.has(r.id));
   const pinnedPrivate =
     ownerPrivateReview && user && ownerPrivateReview.user_id === user.id && !hiddenReviewIds.has(ownerPrivateReview.id)
       ? ownerPrivateReview
       : null;
   // Switching to Public is refused for reviews carrying a video.
+  // The author's own Public review is pinned too (only when no private one is
+  // pinned) and removed from the community list, so filters/sorts apply to
+  // others only. Aggregates elsewhere still count it.
+  const pinnedPublic = !pinnedPrivate && user && !authLoading
+    ? allVisibleReviews.find(r => r.user_id === user.id && r.visibility === 'public') ?? null
+    : null;
+  const pinnedOwner = pinnedPrivate ?? pinnedPublic;
+  const visibleReviews = pinnedPublic
+    ? allVisibleReviews.filter(r => r.id !== pinnedPublic.id)
+    : allVisibleReviews;
   const pinnedCanGoPublic = !!pinnedPrivate && !(pinnedPrivate.media || []).some(m => m?.type === 'video');
 
   const hasCircleData = isAuthenticated && !circleLoading && circleUserIds.length > 0;
@@ -205,7 +216,12 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
 
   const emptyState = (
               <div className="text-center py-8">
-                {visibleReviews.length === 0 && pinnedPrivate ? (
+                {visibleReviews.length === 0 && pinnedPublic ? (
+                  <>
+                    <h4 className="text-base font-semibold text-foreground">No other reviews yet</h4>
+                    <p className="text-sm text-muted-foreground mt-1">Yours is the first review here.</p>
+                  </>
+                ) : visibleReviews.length === 0 && pinnedPrivate ? (
                   <>
                     <h4 className="text-base font-semibold text-foreground">No public reviews yet</h4>
                     {pinnedCanGoPublic && (
@@ -609,25 +625,16 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
         </div>
 
         <div className="space-y-6">
-          {pinnedPrivate && (
-            <div data-testid="pinned-private-review" className="space-y-2">
-              {pinnedPrivate.has_timeline ? (
-                <TimelineReviewCard
-                  review={pinnedPrivate}
-                  onTimelineClick={handleTimelineClick}
-                  onDeleted={() => handleReviewDeleted(pinnedPrivate.id)}
-                  isCircleReview={false}
-                  isPrivateReview
-                />
-              ) : (
-                <ReviewCard
-                  review={pinnedPrivate}
-                  isPrivateReview
-                  onHelpfulClick={onHelpfulClick}
-                  onTimelineClick={handleTimelineClick}
-                  onDeleted={handleReviewDeleted}
-                />
-              )}
+          {pinnedOwner && user && (
+            <div data-testid={pinnedPrivate ? 'pinned-private-review' : 'pinned-public-review'}>
+              <OwnerReviewSlot
+                key={`${entityId}:${user.id}`}
+                review={pinnedOwner}
+                isPrivate={!!pinnedPrivate}
+                onHelpfulClick={onHelpfulClick}
+                onTimelineClick={handleTimelineClick}
+                onDeleted={handleReviewDeleted}
+              />
             </div>
           )}
 

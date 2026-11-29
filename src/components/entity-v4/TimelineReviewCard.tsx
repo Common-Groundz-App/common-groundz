@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from "@/components/ui/button";
 import { Eye, Clock, Users } from 'lucide-react';
-import { PrivateReviewBanner, PRIVATE_CARD_CLASSES } from './PrivateReviewBanner';
+import { PrivateReviewBanner, OwnerPublicBanner, PRIVATE_CARD_CLASSES } from './PrivateReviewBanner';
 import { ReviewWithUser } from '@/types/entities';
 import { ReviewUpdate } from '@/services/review/types';
 import { fetchReviewUpdates } from '@/services/review/timeline';
@@ -33,6 +33,10 @@ interface TimelineReviewCardProps {
   onDeleted?: () => void;
   /** Owner's pinned private review: amber privacy banner. */
   isPrivateReview?: boolean;
+  /** Owner's pinned public review: neutral "Your Review · Public" banner. */
+  isOwnerPublicReview?: boolean;
+  /** Control rendered at the far right of the owner banner (collapse toggle). */
+  bannerAction?: React.ReactNode;
 }
 
 interface TimelineEntry {
@@ -55,7 +59,9 @@ export const TimelineReviewCard: React.FC<TimelineReviewCardProps> = ({
   isCircleReview = false,
   circleUserName,
   onDeleted,
-  isPrivateReview = false
+  isPrivateReview = false,
+  isOwnerPublicReview = false,
+  bannerAction
 }) => {
   const [timelineData, setTimelineData] = useState<ReviewUpdate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -179,7 +185,8 @@ export const TimelineReviewCard: React.FC<TimelineReviewCardProps> = ({
       onClick={handleCardClick}
     >
       <CardContent className="p-6">
-        {isPrivateReview && !isCircleReview && <PrivateReviewBanner />}
+        {isPrivateReview && !isCircleReview && <PrivateReviewBanner action={bannerAction} />}
+        {!isPrivateReview && !isCircleReview && isOwnerPublicReview && <OwnerPublicBanner action={bannerAction} />}
         {/* Circle Review Badge - Show at top if this is a circle review */}
         {isCircleReview && (
           <div className="flex items-center gap-2 mb-4">
