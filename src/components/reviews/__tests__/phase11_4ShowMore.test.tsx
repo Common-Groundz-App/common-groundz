@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { nextReviewBatchSize } from '../ShowMoreReviews';
 
+vi.mock('@/hooks/useAuthPrompt', () => ({ useAuthPrompt: () => ({ requireAuth: () => true }) }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'viewer' }, isLoading: false }) }));
 vi.mock('@/hooks/useCircleReviews', () => ({ useCircleReviews: () => ({ circleReviews: [], circleUserIds: ['circle'], isLoading: false }) }));
 vi.mock('@/utils/guestConversionTracker', () => ({ trackGuestEvent: vi.fn() }));

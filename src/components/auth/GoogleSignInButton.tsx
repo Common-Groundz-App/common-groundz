@@ -7,9 +7,10 @@ import { setPendingGoogleAuth, clearPendingGoogleAuth } from '@/lib/lastAuthMeth
 interface GoogleSignInButtonProps {
   className?: string;
   showLastUsed?: boolean;
+  redirectPath?: string;
 }
 
-const GoogleSignInButton = ({ className, showLastUsed }: GoogleSignInButtonProps) => {
+const GoogleSignInButton = ({ className, showLastUsed, redirectPath }: GoogleSignInButtonProps) => {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleGoogleSignIn = async () => {
@@ -20,7 +21,7 @@ const GoogleSignInButton = ({ className, showLastUsed }: GoogleSignInButtonProps
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/`,
+          redirectTo: `${window.location.origin}${redirectPath?.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/'}`,
         },
       });
 

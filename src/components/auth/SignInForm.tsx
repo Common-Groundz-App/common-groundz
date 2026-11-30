@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import GoogleSignInButton from './GoogleSignInButton';
 import { getLastAuthMethod, setLastAuthMethod, clearPendingGoogleAuth } from '@/lib/lastAuthMethod';
 import { feedbackActions } from '@/services/feedbackService';
+import { reviewDiscoveryReturnPath } from '@/utils/reviewDiscoveryAuthIntent';
 
 const getFriendlyAuthError = (message: string): string => {
   const lower = message.toLowerCase();
@@ -41,6 +42,8 @@ const SignInForm = () => {
   const [lastMethod] = useState(() => getLastAuthMethod());
   const emailInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const discoveryReturnPath = reviewDiscoveryReturnPath(location.state);
 
   useEffect(() => {
     clearPendingGoogleAuth();
@@ -106,7 +109,7 @@ const SignInForm = () => {
       setLastAuthMethod('email');
       try { feedbackActions.signin(); } catch {}
       toast.success('Successfully signed in!');
-      navigate('/home');
+      navigate(discoveryReturnPath ?? '/home');
     } catch (error: any) {
       setFormError(getFriendlyAuthError(error.message || 'Error signing in'));
       console.error(error);
@@ -146,7 +149,7 @@ const SignInForm = () => {
       {!showEmailForm ? (
         /* ── Initial view: two method buttons ── */
         <CardContent className="space-y-3 pt-0">
-          <GoogleSignInButton showLastUsed={lastMethod === 'google'} />
+          <GoogleSignInButton showLastUsed={lastMethod === 'google'} redirectPath={discoveryReturnPath} />
 
           <div className="relative">
             {isEmailLastUsed && (

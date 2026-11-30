@@ -32,7 +32,7 @@ export const transformReviewForUI = (review: ReviewWithUser) => ({
   }))
 });
 
-export type ReviewSortKey = 'mostRecent' | 'highestRated' | 'lowestRated' | 'mostHelpful';
+export type ReviewSortKey = 'forYou' | 'mostRecent' | 'highestRated' | 'lowestRated' | 'mostHelpful';
 
 type SortableReview = { id: string; created_at: string; rating: number; latest_rating?: number | null; likes?: number | null; has_timeline?: boolean | null; latest_activity_at?: string | null };
 
@@ -46,7 +46,7 @@ const activityTime = (r: SortableReview) => r.has_timeline
 const byRecencyThenId = (a: SortableReview, b: SortableReview) =>
   time(b) - time(a) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 
-export const compareReviews = (sortBy: ReviewSortKey) => (a: SortableReview, b: SortableReview): number => {
+export const compareReviews = (sortBy: ReviewSortKey, options: { latestActivity?: boolean } = {}) => (a: SortableReview, b: SortableReview): number => {
   switch (sortBy) {
     case 'mostHelpful':
       return (b.likes || 0) - (a.likes || 0) || activityTime(b) - activityTime(a) || byRecencyThenId(a, b);
@@ -54,14 +54,19 @@ export const compareReviews = (sortBy: ReviewSortKey) => (a: SortableReview, b: 
       return currentRating(b) - currentRating(a) || activityTime(b) - activityTime(a) || byRecencyThenId(a, b);
     case 'lowestRated':
       return currentRating(a) - currentRating(b) || activityTime(b) - activityTime(a) || byRecencyThenId(a, b);
+    case 'forYou':
+      return activityTime(b) - activityTime(a) || byRecencyThenId(a, b);
     case 'mostRecent':
+      return options.latestActivity
+        ? activityTime(b) - activityTime(a) || byRecencyThenId(a, b)
+        : byRecencyThenId(a, b);
     default:
       return byRecencyThenId(a, b);
   }
 };
 
-export const sortReviews = <T extends SortableReview>(reviews: T[], sortBy: ReviewSortKey): T[] =>
-  [...reviews].sort(compareReviews(sortBy));
+export const sortReviews = <T extends SortableReview>(reviews: T[], sortBy: ReviewSortKey, options: { latestActivity?: boolean } = {}): T[] =>
+  [...reviews].sort(compareReviews(sortBy, options));
 
 /**
  * Session-stable ordering: ids already shown keep their previous relative
@@ -91,6 +96,7 @@ export const filterReviews = (reviews: ReviewWithUser[], filters: {
   hasTimeline?: boolean;
   hasMedia?: boolean;
   sortBy?: ReviewSortKey;
+  latestActivity?: boolean;
 }, userFollowingIds: string[] = []) => {
   let filtered = [...reviews];
 
@@ -161,7 +167,7 @@ export const filterReviews = (reviews: ReviewWithUser[], filters: {
 
   // Apply sorting (deterministic tie-breakers: created_at DESC, id DESC)
   if (filters.sortBy) {
-    filtered = sortReviews(filtered, filters.sortBy);
+    filtered = sortReviews(filtered, filters.sortBy, { latestActivity: filters.latestActivity });
   }
 
   return filtered;

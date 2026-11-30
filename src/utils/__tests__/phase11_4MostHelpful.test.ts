@@ -24,8 +24,9 @@ describe('Phase 11.4 Most Helpful ordering', () => {
       r('standard', 1, '2025-02-01', { latest_activity_at: '2099-01-01', updated_at: '2099-01-01' })];
     expect(sortReviews(rows, 'mostHelpful').map(x => x.id)).toEqual(['standard', 'timeline']);
   });
-  it('activity affects rating ties but not Most Recent', () => {
+  it('activity affects rating ties and chronological Most Recent', () => {
     const rows = [r('old', 1, '2025-01-01', { has_timeline: true, latest_activity_at: '2026-10-17' }), r('new', 1, '2025-02-01')];
+    expect(sortReviews(rows, 'mostRecent', { latestActivity: true }).map(x => x.id)).toEqual(['old', 'new']);
     expect(sortReviews(rows, 'mostRecent').map(x => x.id)).toEqual(['new', 'old']);
     for (const sort of ['highestRated', 'lowestRated'] as const) {
       expect(sortReviews(rows, sort).map(x => x.id)).toEqual(['old', 'new']);
@@ -93,5 +94,20 @@ describe('Phase 11.4 complete paged retrieval', () => {
   });
   it('chunks Helpful RPC ids into bounded batches', () => {
     expect(chunkIds(Array.from({ length: 450 }, (_, i) => i)).map(c => c.length)).toEqual([200, 200, 50]);
+  });
+});
+
+describe('shared activity chronology for discovery', () => {
+  it('For You and Most Recent share safe activity, root and ID ties, ignoring routine edits', () => {
+    const rows = [
+      r('timeline-invalid', 0, '2025-01-01', { has_timeline: true, latest_activity_at: 'not-a-date' }),
+      r('timeline-old', 0, '2025-02-01', { has_timeline: true, latest_activity_at: '2024-01-01' }),
+      r('standard-edited', 0, '2025-03-01', { latest_activity_at: '2099-01-01', updated_at: '2099-01-01' }),
+      r('a', 0, '2025-04-01', { has_timeline: true, latest_activity_at: '2026-01-01' }),
+      r('b', 0, '2025-04-01', { has_timeline: true, latest_activity_at: '2026-01-01' }),
+    ];
+    for (const sort of ['forYou', 'mostRecent'] as const) {
+      expect(sortReviews(rows, sort, { latestActivity: true }).map(r => r.id)).toEqual(['b', 'a', 'standard-edited', 'timeline-old', 'timeline-invalid']);
+    }
   });
 });

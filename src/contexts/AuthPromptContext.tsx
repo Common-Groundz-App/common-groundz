@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { trackGuestEvent } from '@/utils/guestConversionTracker';
 import AuthPromptModal from '@/components/auth/AuthPromptModal';
@@ -11,6 +11,11 @@ export interface AuthPromptConfig {
   recommendationId?: string;
   description?: string;
   surface: string;
+  /** Optional local intent lifecycle; never used to authorize the action. */
+  onDismiss?: () => void;
+  onAuthStart?: () => void;
+  /** Optional same-origin return path for a local action continuation. */
+  returnPath?: string;
 }
 
 interface AuthPromptContextValue {
@@ -54,6 +59,10 @@ export const AuthPromptProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setIsOpen(false);
     setConfig(null);
   }, []);
+
+  useEffect(() => {
+    if (user) handleClose();
+  }, [user, handleClose]);
 
   return (
     <AuthPromptContext.Provider value={{ showAuthPrompt, requireAuth }}>

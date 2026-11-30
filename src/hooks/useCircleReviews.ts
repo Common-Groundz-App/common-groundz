@@ -20,6 +20,8 @@ export const useCircleReviews = (entityId: string): CircleReviewsData => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const scope = `${user?.id || 'guest'}:${entityId}`;
+  const [loadedScope, setLoadedScope] = useState(scope);
 
   // Visibility changes (Public <-> Private) emit the shared review event.
   useEffect(() => {
@@ -32,6 +34,10 @@ export const useCircleReviews = (entityId: string): CircleReviewsData => {
     let cancelled = false;
     const live = () => !cancelled;
     const fetchCircleReviews = async () => {
+      live() && setLoadedScope(scope);
+      live() && setCircleReviews([]);
+      live() && setCircleUserIds([]);
+      live() && setError(null);
       if (!user || !entityId) {
         live() && setCircleReviews([]);
         live() && setCircleUserIds([]);
@@ -153,9 +159,9 @@ export const useCircleReviews = (entityId: string): CircleReviewsData => {
   }, [entityId, user?.id, refreshTick]);
 
   return {
-    circleReviews,
-    circleUserIds,
-    isLoading,
-    error
+    circleReviews: loadedScope === scope && user ? circleReviews : [],
+    circleUserIds: loadedScope === scope && user && !error ? circleUserIds : [],
+    isLoading: !!user && (loadedScope !== scope || isLoading),
+    error: loadedScope === scope && user ? error : null
   };
 };

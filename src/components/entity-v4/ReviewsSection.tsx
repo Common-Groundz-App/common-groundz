@@ -18,8 +18,6 @@ import ReviewCard from "@/components/ReviewCard";
 import { ReviewWithUser } from '@/types/entities';
 import { 
   filterReviews, 
-  type ReviewSortKey,
-  getTimelineReviews
 } from '@/utils/reviewDataUtils';
 import { TimelineReviewCard } from './TimelineReviewCard';
 import { ReviewTimelineViewer } from '@/components/profile/reviews/ReviewTimelineViewer';
@@ -31,8 +29,8 @@ import { Entity } from '@/services/recommendation/types';
 import { useStableReviewOrder } from '@/hooks/reviews/use-stable-review-order';
 import { ShowMoreReviews } from '@/components/reviews/ShowMoreReviews';
 import { OwnerReviewSlot } from './OwnerReviewSlot';
+import { useReviewDiscoveryControls } from '@/hooks/reviews/use-review-discovery-controls';
 
-const DEFAULT_REGULAR_VISIBLE = 3;
 const HELPFUL_INITIAL_VISIBLE = 5;
 const HELPFUL_PAGE_STEP = 5;
 
@@ -63,7 +61,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
   onViewSibling
 }) => {
   const { user, isLoading: authLoading } = useAuth();
-  const { circleReviews, circleUserIds, isLoading: circleLoading } = useCircleReviews(entityId);
+  const { circleUserIds, isLoading: circleLoading, error: circleError } = useCircleReviews(entityId);
   const location = useLocation();
   const hasTrackedNetworkTeaser = useRef(false);
 
@@ -77,12 +75,10 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
     }
   }, [isAuthenticated, entityId]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<ReviewSortKey>('mostRecent');
   const [activeFilters, setActiveFilters] = useState({
     verified: false,
     starRating: null as number | null,
     starFilter: 'range' as 'exact' | 'range',
-    networkOnly: false,
     hasTimeline: false,
     hasMedia: false
   });
@@ -97,9 +93,18 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
       setSelectedTimelineReview(null);
     }
   };
+  const { sortBy, networkOnly, selectSort, toggleCircle, clearCircle, isInitializing } = useReviewDiscoveryControls(
+    entityId, location.pathname + location.search, user?.id ?? null, authLoading,
+    () => {
+      setHiddenReviewIds(new Set());
+      setSelectedTimelineReview(null);
+      setIsTimelineViewerOpen(false);
+    },
+  );
+  const setSortBy = selectSort;
   const allVisibleReviews = reviews.filter(r => !hiddenReviewIds.has(r.id));
   const pinnedPrivate =
-    ownerPrivateReview && user && ownerPrivateReview.user_id === user.id && !hiddenReviewIds.has(ownerPrivateReview.id)
+    ownerPrivateReview && isAuthenticated && user && ownerPrivateReview.user_id === user.id && !hiddenReviewIds.has(ownerPrivateReview.id)
       ? ownerPrivateReview
       : null;
   // Switching to Public is refused for reviews carrying a video.
@@ -115,27 +120,32 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
     : allVisibleReviews;
   const pinnedCanGoPublic = !!pinnedPrivate && !(pinnedPrivate.media || []).some(m => m?.type === 'video');
 
-  const hasCircleData = isAuthenticated && !circleLoading && circleUserIds.length > 0;
+  const hasCircleData = isAuthenticated && !circleLoading && !circleError && circleUserIds.length > 0;
+  const eligibleCircleIds = hasCircleData ? circleUserIds : [];
+  const awaitingCircle = authLoading || (isAuthenticated && circleLoading);
+  const discoveryLoading = isInitializing || (awaitingCircle && (sortBy === 'forYou' || sortBy === 'mostHelpful' || networkOnly));
 
   const filteredReviews = filterReviews(visibleReviews, {
     search: searchQuery || undefined,
     verified: activeFilters.verified || undefined,
     rating: activeFilters.starRating || undefined,
     starFilter: activeFilters.starFilter,
-    networkOnly: activeFilters.networkOnly || undefined,
+    networkOnly: networkOnly || undefined,
     hasTimeline: activeFilters.hasTimeline || undefined,
     hasMedia: activeFilters.hasMedia || undefined,
-    sortBy: sortBy
-  }, circleUserIds);
+    sortBy: sortBy,
+    latestActivity: true
+  }, eligibleCircleIds);
 
   // Phase 11.4 — Most Helpful: positions stay stable while voting; the
   // ranking is recomputed on sort/filter/search change or fresh navigation.
   const isMostHelpful = sortBy === 'mostHelpful';
-  const orderResetKey = JSON.stringify([entityId, sortBy, activeFilters, searchQuery, hasCircleData]);
+  const orderResetKey = JSON.stringify([entityId, user?.id, sortBy, activeFilters, networkOnly, searchQuery, hasCircleData, eligibleCircleIds]);
   const stableReviews = useStableReviewOrder(filteredReviews, orderResetKey, isMostHelpful);
-  const helpfulCircleGroup = isMostHelpful && hasCircleData
+  const isGrouped = isMostHelpful || sortBy === 'forYou';
+  const helpfulCircleGroup = isGrouped && hasCircleData
     ? stableReviews.filter(r => circleUserIds.includes(r.user_id)) : [];
-  const helpfulCommunityGroup = isMostHelpful
+  const helpfulCommunityGroup = isGrouped
     ? stableReviews.filter(r => !(hasCircleData && circleUserIds.includes(r.user_id))) : [];
   const [expanded, setExpanded] = useState({ key: orderResetKey, circle: 0, community: 0 });
   useEffect(() => {
@@ -147,28 +157,21 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
   const circleLimit = HELPFUL_INITIAL_VISIBLE + expansion.circle * HELPFUL_PAGE_STEP;
   const communityLimit = HELPFUL_INITIAL_VISIBLE + expansion.community * HELPFUL_PAGE_STEP;
 
-  const bypassPrioritySystem = sortBy === 'highestRated' || sortBy === 'lowestRated';
-  
-  const timelineReviews = getTimelineReviews(filteredReviews);
-  const allCircleReviews = hasCircleData ? 
-    filteredReviews.filter(review => circleUserIds.includes(review.user_id)) : [];
-  
-  const hybridReviews = timelineReviews.filter(review => allCircleReviews.some(cr => cr.id === review.id));
-  const circleOnlyReviews = allCircleReviews.filter(review => !timelineReviews.some(tr => tr.id === review.id));
-  const timelineOnlyReviews = timelineReviews.filter(review => !allCircleReviews.some(cr => cr.id === review.id));
-  const priorityIds = new Set([...hybridReviews, ...circleOnlyReviews, ...timelineOnlyReviews].map(r => r.id));
-  const regularReviews = filteredReviews.filter(review => !priorityIds.has(review.id));
-
-  // Preserve the default discovery hierarchy; explicit rating sorts bypass it.
-  const regularLimit = DEFAULT_REGULAR_VISIBLE + expansion.community * HELPFUL_PAGE_STEP;
-  const displayReviews = bypassPrioritySystem
-    ? filteredReviews.slice(0, communityLimit)
-    : [...hybridReviews, ...circleOnlyReviews, ...timelineOnlyReviews, ...regularReviews.slice(0, regularLimit)];
+  // All explicit metrics use a single sorted stream; For You has two audiences only.
+  const isForYou = sortBy === 'forYou';
+  const displayReviews = isForYou
+    ? [...helpfulCircleGroup.slice(0, circleLimit), ...helpfulCommunityGroup.slice(0, communityLimit)]
+    : filteredReviews.slice(0, communityLimit);
   const hiddenResultCount = filteredReviews.length - displayReviews.length;
 
   const emptyState = (
               <div className="text-center py-8">
-                {visibleReviews.length === 0 && pinnedPublic ? (
+                {networkOnly ? (
+                  <>
+                    <h4 className="text-base font-semibold text-foreground">No matching reviews from your Circle</h4>
+                    <Button variant="outline" className="mt-3" onClick={clearCircle}>Show community reviews</Button>
+                  </>
+                ) : visibleReviews.length === 0 && pinnedPublic ? (
                   <>
                     <h4 className="text-base font-semibold text-foreground">No other reviews yet</h4>
                     <p className="text-sm text-muted-foreground mt-1">Yours is the first review here.</p>
@@ -238,7 +241,8 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
     );
   };
 
-  const toggleFilter = (filter: keyof typeof activeFilters) => {
+  const toggleFilter = (filter: keyof typeof activeFilters | 'networkOnly') => {
+    if (filter === 'networkOnly') { toggleCircle(); return; }
     if (filter === 'starRating') return;
     setActiveFilters(prev => ({
       ...prev,
@@ -266,6 +270,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
 
   const getSortButtonText = () => {
     switch(sortBy) {
+      case 'forYou': return 'For You';
       case 'mostRecent': return 'Most Recent';
       case 'highestRated': return 'Highest Rated';
       case 'lowestRated': return 'Lowest Rated';
@@ -278,7 +283,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
     let count = 0;
     if (activeFilters.verified) count++;
     if (activeFilters.starRating !== null) count++;
-    if (activeFilters.networkOnly) count++;
+    if (networkOnly) count++;
     if (activeFilters.hasTimeline) count++;
     if (activeFilters.hasMedia) count++;
     return count;
@@ -299,12 +304,11 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
       verified: false,
       starRating: null,
       starFilter: 'range',
-      networkOnly: false,
       hasTimeline: false,
       hasMedia: false
     });
     setSearchQuery('');
-    setSortBy('mostRecent');
+    clearCircle();
   };
 
   const getTotalResultsCount = () => {
@@ -366,6 +370,10 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-background border shadow-lg z-50 min-w-[160px]">
+                  <DropdownMenuItem onClick={() => setSortBy('forYou')} className={sortBy === 'forYou' ? 'bg-accent text-accent-foreground' : ''}>
+                    {sortBy === 'forYou' && <span className="mr-2">✓</span>}
+                    For You
+                  </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => setSortBy('mostRecent')}
                     className={sortBy === 'mostRecent' ? "bg-blue-50 text-blue-700" : ""}
@@ -467,16 +475,16 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                     Photos & Videos
                   </DropdownMenuItem>
 
-                  {hasCircleData && (
+                  {(
                     <>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem 
                         onClick={() => toggleFilter('networkOnly')}
-                        className={activeFilters.networkOnly ? "bg-blue-50 text-blue-700" : ""}
+                        className={networkOnly ? "bg-blue-50 text-blue-700" : ""}
                       >
-                        {activeFilters.networkOnly && <span className="mr-2">✓</span>}
+                        {networkOnly && <span className="mr-2">✓</span>}
                         <Users className="w-3 h-3 mr-1" />
-                        My Circle ({circleUserIds.length})
+                        My Circle{hasCircleData ? ` (${eligibleCircleIds.length})` : ''}
                       </DropdownMenuItem>
                     </>
                   )}
@@ -560,7 +568,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                     </button>
                   </Badge>
                 )}
-                {activeFilters.networkOnly && (
+                {networkOnly && (
                   <Badge variant="secondary" className="text-xs">
                     My Circle
                     <button 
@@ -590,7 +598,17 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             </div>
           )}
 
-          {isMostHelpful ? (
+          {discoveryLoading ? (
+            <div role="status" aria-label="Loading reviews" className="space-y-6">
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </div>
+          ) : networkOnly && circleError ? (
+            <div role="status" className="py-8 text-center">
+              <p className="text-muted-foreground">Your Circle reviews are temporarily unavailable.</p>
+              <Button variant="outline" className="mt-3" onClick={clearCircle}>Show community reviews</Button>
+            </div>
+          ) : isMostHelpful ? (
             <>
               {helpfulCircleGroup.length > 0 && (
                 <section aria-label="From Your Circle" className="space-y-6">
@@ -616,10 +634,25 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             </>
           ) : (
             <>
-              {displayReviews.map(review => renderReviewCard(review, hasCircleData && circleUserIds.includes(review.user_id)))}
+              {circleError && isForYou && <p role="status" className="text-sm text-muted-foreground">Your Circle reviews are temporarily unavailable. Showing community reviews.</p>}
+              {displayReviews.flatMap((review, index) => {
+                const inCircle = hasCircleData && circleUserIds.includes(review.user_id);
+                const elements: React.ReactNode[] = [];
+                if (isForYou && helpfulCircleGroup.length > 0 && index === 0) {
+                  elements.push(<h4 key="circle-heading" className="text-sm font-semibold text-foreground">From Your Circle</h4>);
+                }
+                if (isForYou && helpfulCircleGroup.length > 0 && !inCircle && (index === 0 || circleUserIds.includes(displayReviews[index - 1].user_id))) {
+                  elements.push(<h4 key="community-heading" className="text-sm font-semibold text-foreground">Community Reviews</h4>);
+                }
+                elements.push(renderReviewCard(review, inCircle));
+                if (isForYou && inCircle && index === Math.min(helpfulCircleGroup.length, circleLimit) - 1 && helpfulCircleGroup.length > circleLimit) {
+                  elements.push(<ShowMoreReviews key="circle-more" remaining={helpfulCircleGroup.length - circleLimit} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('circle')} />);
+                }
+                return elements;
+              })}
               {filteredReviews.length === 0 && emptyState}
-              {hiddenResultCount > 0 && (
-                <ShowMoreReviews remaining={hiddenResultCount} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('community')} />
+              {(isForYou ? helpfulCommunityGroup.length > communityLimit : hiddenResultCount > 0) && (
+                <ShowMoreReviews remaining={isForYou ? helpfulCommunityGroup.length - communityLimit : hiddenResultCount} step={HELPFUL_PAGE_STEP} onShowMore={() => showMore('community')} />
               )}
             </>
           )}

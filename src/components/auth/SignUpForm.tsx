@@ -16,12 +16,16 @@ import { Separator } from '@/components/ui/separator';
 import { getLastAuthMethod } from '@/lib/lastAuthMethod';
 import { useTheme } from '@/contexts/ThemeContext';
 import { feedbackActions } from '@/services/feedbackService';
+import { useLocation } from 'react-router-dom';
+import { reviewDiscoveryReturnPath } from '@/utils/reviewDiscoveryAuthIntent';
 
 interface SignUpFormProps {
   onSwitchToSignIn?: () => void;
 }
 
 const SignUpForm = ({ onSwitchToSignIn }: SignUpFormProps) => {
+  const location = useLocation();
+  const discoveryReturnPath = reviewDiscoveryReturnPath(location.state);
   const { resolvedTheme } = useTheme();
   const [lastMethod] = useState(() => getLastAuthMethod());
   const [email, setEmail] = useState('');
@@ -121,7 +125,7 @@ const SignUpForm = ({ onSwitchToSignIn }: SignUpFormProps) => {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/`,
+            emailRedirectTo: `${window.location.origin}${discoveryReturnPath ?? '/'}`,
             data: {
               first_name: formattedFirstName,
               last_name: formattedLastName,
@@ -249,7 +253,7 @@ const SignUpForm = ({ onSwitchToSignIn }: SignUpFormProps) => {
             </span>
           </div>
         </div>
-        <GoogleSignInButton showLastUsed={lastMethod === 'google'} />
+        <GoogleSignInButton showLastUsed={lastMethod === 'google'} redirectPath={discoveryReturnPath} />
       </div>
     </Card>
   );

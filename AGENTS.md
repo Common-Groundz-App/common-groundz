@@ -37,4 +37,6 @@
 - Entity V4 expanded/loading Timeline cards and collapsed owner headers use `reviewCardSurfaceClasses` with the existing `has_timeline` format flag; semantic accent CSS explicitly owns side widths and left color so surface borders and class merging cannot erase the indicator.
 - Entity V4 pins the signed-in author's one review (Private preferred, else their Public row lifted out of the list) in `OwnerReviewSlot`, keyed by entity+viewer; filters/sorts/counts in the section apply to others only while entity aggregates still include it, so the author never sees a duplicate.
 
-- Entity V4 explicit rating sorts render one root-ID-keyed stream through the same card renderer as discovery, before progressive slicing; persisted server-recomputed latest_rating avoids competing capped hydration queries and keeps ring filters aligned.
+- Entity V4 For You uses two format-neutral audiences; explicit chronological/rating sorts use a single root-ID-keyed stream before progressive slicing; all reuse the eligible activity comparator, with Entity V4 opting into activity-based Most Recent while other callers retain root recency; persisted server-recomputed latest_rating avoids competing capped hydration queries and keeps ring filters aligned.
+
+- Review discovery auth continuations are one-time entity/path-scoped local intents, persisted only when authentication starts and canceled on dismissal/new choice; viewer changes reset Circle choices and local owner/Timeline state so redirects and late responses cannot carry another viewer’s context.

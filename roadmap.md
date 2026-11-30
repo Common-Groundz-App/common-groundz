@@ -1,5 +1,10 @@
 # Roadmap
 
+## Phase 11.5 For You / Most Recent refinement
+- [x] Implement inclusive Circle-first For You, chronological Most Recent, guest intent continuation/dismissal and viewer/loading isolation.
+- [x] Verified focused tests, full Vitest (134 files; 1,477 passed / 3 skipped), real guest desktop/mobile prompt dismissal and public-list preservation; automatic build OK. Independent TypeScript/production commands prohibited by harness instructions.
+- [ ] Real signed-in redirect/OAuth, logout, cross-account and Timeline mutation/playback browser QA — blocked by user-managed Supabase session minting; stop before final Phase 11 signoff.
+
 ## Phase 11.5 targeted rating-sort correction
 - [x] Render strict global Highest/Lowest Rated streams with activity/root/id ties; retain discovery and Helpful semantics, owner pinning and retained-card identity.
 - [x] Verify effective Timeline rating eligibility and deterministic chronology via canonical persisted score (92 roots, zero mismatches); test displayed order, filters and progressive Show More.

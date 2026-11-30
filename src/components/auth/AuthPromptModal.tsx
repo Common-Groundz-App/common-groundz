@@ -31,6 +31,8 @@ const ACTION_COPY: Record<string, { verb: string; description: string }> = {
   save_insight: { verb: 'save this', description: 'Keep track of insights that matter to you.' },
   create_post: { verb: 'create a post', description: 'Share your thoughts with the community.' },
   create_entity: { verb: 'add a place', description: 'Help the community discover new places.' },
+  review_for_you: { verb: 'see reviews For You', description: 'See reviews from people you follow, alongside community reviews.' },
+  review_circle: { verb: 'see your Circle’s reviews', description: 'See reviews from people you follow.' },
   generic: { verb: 'continue', description: 'Unlock all features on Common Groundz.' },
 };
 
@@ -60,23 +62,27 @@ const AuthPromptModal: React.FC<AuthPromptModalProps> = ({ isOpen, config, onClo
   };
 
   const handleGoogleClick = () => {
+    config.onAuthStart?.();
     trackGuestEvent('auth_prompt_google_clicked', analyticsPayload);
     // GoogleSignInButton handles its own OAuth flow — modal stays open until redirect
   };
 
   const handleEmailClick = () => {
+    config.onAuthStart?.();
     trackGuestEvent('auth_prompt_email_clicked', analyticsPayload);
     onClose();
-    navigate(buildAuthUrl('signup'));
+    navigate(buildAuthUrl('signup'), config.returnPath ? { state: { reviewDiscoveryReturnPath: config.returnPath } } : undefined);
   };
 
   const handleLoginClick = () => {
+    config.onAuthStart?.();
     trackGuestEvent('auth_prompt_login_clicked', analyticsPayload);
     onClose();
-    navigate(buildAuthUrl('login'));
+    navigate(buildAuthUrl('login'), config.returnPath ? { state: { reviewDiscoveryReturnPath: config.returnPath } } : undefined);
   };
 
   const handleDismiss = () => {
+    config.onDismiss?.();
     trackGuestEvent('auth_prompt_dismissed', analyticsPayload);
     onClose();
   };
@@ -116,7 +122,7 @@ const AuthPromptModal: React.FC<AuthPromptModalProps> = ({ isOpen, config, onClo
           {/* Actions */}
           <div className="w-full flex flex-col gap-3 mt-2">
             <div onClick={handleGoogleClick}>
-              <GoogleSignInButton className="w-full" />
+              <GoogleSignInButton className="w-full" redirectPath={config.returnPath} />
             </div>
 
             <Button

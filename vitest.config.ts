@@ -124,6 +124,8 @@ export default defineConfig({
           // Explicit, like the node list: `src` still holds scratch spec files
           // (e.g. LightboxPreview.handoff.test.tsx) with no executable tests.
           include: [
+            'src/components/auth/__tests__/reviewDiscoveryPrompt.test.tsx',
+            'src/hooks/__tests__/phase11_5CircleIsolation.test.tsx',
             'src/components/reviews/helpful/__tests__/phase11_4AHistoricalHelpful.test.tsx',
             'src/components/profile/reviews/__tests__/phase11_4AOwnerRanking.test.tsx',
             'src/components/reviews/__tests__/phase11_4ShowMore.test.tsx',
