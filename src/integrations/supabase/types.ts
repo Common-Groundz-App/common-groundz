@@ -4905,6 +4905,10 @@ export type Database = {
         }
         Returns: Json
       }
+      get_entity_decision_signals: {
+        Args: { p_entity_id: string }
+        Returns: Json
+      }
       get_entity_follower_names: {
         Args: { follower_limit?: number; input_entity_id: string }
         Returns: {

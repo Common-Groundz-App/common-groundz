@@ -550,11 +550,14 @@ cross-read between them.
 - [x] UI: compact Automatic Mux cleanup panel (orange healthy states), live worker first in Automation health, abnormal counts highlighted only when non-zero, Sweep/Dry Run/Inventory demoted to diagnostics, admin Run now via same worker path
 - [ ] Verify: first real cron telemetry row appears after the next :50 run; owner checks ON/OFF/Run now in the dashboard
 
-## Phase 12B (in progress)
+## Phase 12B (complete)
 - [x] Prepare complete executable Phase 12B SQL with 330 canonical definitions for approval; shared database untouched.
 - [x] Local PostgreSQL: 79 PASS / 0 FAIL / 0 SKIP; loaded vocabulary parity across 15 types; focused Vitest 9 passed; full Vitest 1,493 passed / 3 skipped. Evidence: docs/phase12b/verification.md.
-- [ ] Shared-database application and verification — waits for approval of the complete SQL.
+- [x] Applied to shared database; 330 definitions hash-identical to reviewed file; private schema/helpers denied to API roles; live guest RPC matches independent counts on 8 entities.
 - [x] Composer: required recommendation (review + Timeline "Would you recommend it now?"), Auto button removed; historical edits never re-prompted
 - [x] Database: every new review/update needs explicit Yes/Maybe/No (same v1 envelope reader, no role bypass); rollback-only verification 35/35 PASS
-- [ ] Client service + viewer-scoped hook and full invalidation matrix — held until SQL approval.
-- [ ] Post-approval service/shared-database verification; standalone typecheck/production build unavailable under harness restrictions (automatic build OK).
+- [x] decisionSignalService + useEntityDecisionSignals (viewer-keyed); invalidation on review/Timeline/visibility changes, follow/unfollow, account switch/logout.
+- [x] Full Vitest 1,497 passed / 3 skipped; automatic build OK. Signed-in Circle check against live API not run (no test session).
+
+## Phase 12C (next)
+- [ ] Authenticated Circle verification with a real session; fixture lifecycle tests on shared data; consumer wiring decisions.

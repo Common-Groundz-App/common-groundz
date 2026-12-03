@@ -89,6 +89,7 @@ const nodeIncludes = [
   'src/components/review-composer/__tests__/composerFoundation.test.ts',
   'src/components/review-composer/__tests__/requiredRecommendation.test.ts',
   'src/services/__tests__/decisionSignals.test.ts',
+  'src/services/__tests__/decisionSignalService.test.ts',
   'src/components/review-composer/__tests__/subjectCategory.test.ts',
   'src/components/review-composer/__tests__/phase2Prompts.test.ts',
   'src/components/review-composer/__tests__/composerPage3b.test.ts',
