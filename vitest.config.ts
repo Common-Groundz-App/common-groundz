@@ -129,6 +129,7 @@ export default defineConfig({
           include: [
             'src/components/auth/__tests__/reviewDiscoveryPrompt.test.tsx',
             'src/hooks/__tests__/phase11_5CircleIsolation.test.tsx',
+            'src/hooks/__tests__/phase12cDecisionSignalsCache.test.tsx',
             'src/components/reviews/helpful/__tests__/phase11_4AHistoricalHelpful.test.tsx',
             'src/components/profile/reviews/__tests__/phase11_4AOwnerRanking.test.tsx',
             'src/components/reviews/__tests__/phase11_4ShowMore.test.tsx',

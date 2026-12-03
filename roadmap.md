@@ -559,5 +559,7 @@ cross-read between them.
 - [x] decisionSignalService + useEntityDecisionSignals (viewer-keyed); invalidation on review/Timeline/visibility changes, follow/unfollow, account switch/logout.
 - [x] Full Vitest 1,497 passed / 3 skipped; automatic build OK. Signed-in Circle check against live API not run (no test session).
 
-## Phase 12C (next)
-- [ ] Authenticated Circle verification with a real session; fixture lifecycle tests on shared data; consumer wiring decisions.
+## Phase 12C (in progress — partially verified, see docs/phase12c/verification-report.md)
+- [x] Read-only parity (6 entities) + latency/payload; mocked cache harness 6/6; local PG17 79/79 + parity
+- [ ] Live authenticated Circle API with real sessions (waits on authorized test accounts)
+- [ ] Scale latency measurement (no large fixture)
