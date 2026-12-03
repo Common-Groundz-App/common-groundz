@@ -19,7 +19,11 @@ vi.mock('@/services/mediaService', () => ({ deleteMedia: vi.fn() }));
 vi.mock('@/services/muxAbandonment', () => ({ abandonMuxUploads: vi.fn(), flushMuxAbandonments: vi.fn(), sessionNewMuxIds: () => [] }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: () => ({ select: () => ({ eq: async () => ({ data: [] }) }) }) } }));
 vi.mock('@/components/ui/connected-rings', () => ({ ConnectedRingsRating: () => null }));
-vi.mock('@/components/profile/reviews/questionnaire/ChoiceChips', () => ({ default: () => null }));
+// Recommendation is required on new entries; these video tests answer it on mount.
+vi.mock('@/components/profile/reviews/questionnaire/ChoiceChips', async () => {
+  const { useEffect } = await import('react');
+  return { default: (p: any) => { useEffect(() => { if (!p.value) p.onChange('yes'); }, []); return null; } };
+});
 vi.mock('@/components/profile/reviews/steps/StepOne', () => ({ default: (p: any) => <button onClick={() => p.onChange(4)}>Rate four</button> }));
 vi.mock('@/components/profile/reviews/steps/SubjectSelectStep', () => ({ default: () => null }));
 vi.mock('@/components/profile/reviews/steps/StepFour', () => ({ default: (p: any) => <>{p.part === 'text' && <input aria-label="Review text" value={p.description} onChange={(e) => p.onDescriptionChange(e.target.value)} />}{p.part === 'details' && <input aria-label="Review title" value={p.title} onChange={(e) => p.onTitleChange(e.target.value)} />}</> }));

@@ -272,7 +272,7 @@ describe('section availability', () => {
   });
   it('mode-disabled sections never validate or block', () => {
     const s = hydrated('create-timeline-update', {});
-    const v = validateForSubmit({ ...s, values: { ...s.values, text: 'x', visibility: 'nope' as any } });
+    const v = validateForSubmit({ ...s, values: { ...s.values, text: 'x', visibility: 'nope' as any, recommendation: { baseOnRating: false, choice: 'yes' } } });
     expect(v.ok).toBe(true);
     expect(v.errors.visibility).toBeUndefined();
   });

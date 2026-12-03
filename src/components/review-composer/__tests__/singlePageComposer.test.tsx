@@ -123,6 +123,7 @@ describe('single-page review composer', () => {
     fireEvent.click(screen.getByText('Rate 4'));
     fireEvent.change(screen.getByLabelText('Your thoughts'), { target: { value: 'Great product' } });
     fireEvent.click(screen.getByText('Visibility private'));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(mock.save).toHaveBeenCalledOnce());

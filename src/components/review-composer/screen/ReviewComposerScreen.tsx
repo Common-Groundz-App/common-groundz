@@ -55,7 +55,7 @@ import { useMuxStatus } from '@/hooks/useMuxStatus';
 import { MuxUploadChip } from '@/components/feed/composer/MuxUploadChip';
 import { hasVideo, muxUploadIds, videoPickPolicy, videoSaveBlocker, visibilityLockReason } from '../reviewVideo';
 import { getCapabilities } from '../modes';
-import { getQuestionnaireContext, sectionAvailability } from '../sections';
+import { getQuestionnaireContext, RECOMMENDATION_REQUIRED_ERROR, sectionAvailability } from '../sections';
 import {
   canSubmit,
   hasUnsavedChanges,
@@ -399,7 +399,10 @@ export function ReviewComposerScreen(props: Props) {
     if (saveLock.current || !canSubmit(state) || isUploading || videoBlocker || unavailableVideo.blocked) return;
     const v = validateForSubmit(state);
     dispatch({ type: 'VALIDATED', sessionKey, errors: v.errors });
-    if (!v.ok) return focusSection(v.firstInvalid);
+    if (!v.ok) {
+      const recMissing = v.firstInvalid === 'questionnaire' && v.errors.questionnaire === RECOMMENDATION_REQUIRED_ERROR;
+      return focusSection(recMissing ? 'recommendation' : v.firstInvalid);
+    }
     const touched = new Set(state.questionnaireTouched);
     const built = isEdit
       ? buildEditReviewPayload({ values: state.values, stored: state.stored, questionnaireTouched: touched })
@@ -577,7 +580,7 @@ export function ReviewComposerScreen(props: Props) {
           <div id="composer-section-rating" tabIndex={-1} className="outline-none">
             <StepOne rating={state.values.rating ?? 0} onChange={(r) => setValue('rating', r)} showError={!!err('rating')} feedbackText={neutralRatingFeedback(state.values.rating ?? 0)} />
             {showRecommendation && (
-              <div id="composer-section-recommendation" className="mx-auto flex max-w-md flex-col items-center gap-1 px-4 pb-2 text-center [&_[role=group]]:justify-center">
+              <div id="composer-section-recommendation" tabIndex={-1} className="outline-none mx-auto flex max-w-md flex-col items-center gap-1 px-4 pb-2 text-center [&_[role=group]]:justify-center">
                 <ChoiceChips
                   fieldId={`composer-${WOULD_RECOMMEND_FIELD.id}`}
                   label={WOULD_RECOMMEND_FIELD.label}
@@ -585,7 +588,7 @@ export function ReviewComposerScreen(props: Props) {
                   value={state.values.questionnaire.choices[WOULD_RECOMMEND_FIELD.id]}
                   onChange={(value) => dispatch({ type: 'SET_QUESTIONNAIRE_CHOICE', sessionKey, fieldId: WOULD_RECOMMEND_FIELD.id, value: value ?? null })}
                 />
-                <p className="text-xs text-muted-foreground">Optional</p>
+                {err('questionnaire') === RECOMMENDATION_REQUIRED_ERROR && <FieldError message={RECOMMENDATION_REQUIRED_ERROR} />}
               </div>
             )}
           </div>

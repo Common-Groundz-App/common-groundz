@@ -26,7 +26,7 @@ import { ComposerMediaPreview } from '@/components/feed/composer/ComposerMediaPr
 import { composerMuxState, isNewMuxVideo, mediaIdentity, preparedComposerMedia } from '@/utils/composerVideoReadiness';
 import { EntityPreviewCard } from '@/components/common/EntityPreviewCard';
 import ChoiceChips from '@/components/profile/reviews/questionnaire/ChoiceChips';
-import { BASE_ON_RATING_ACTION_LABEL, RECOMMENDATION_INTENT_OPTIONS } from '@/services/review/recommendationResolver';
+import { RECOMMENDATION_INTENT_OPTIONS } from '@/services/review/recommendationResolver';
 import { addReviewUpdate, editLatestReviewUpdate } from '@/services/review/timeline';
 import { deleteMedia } from '@/services/mediaService';
 import { abandonMuxUploads, flushMuxAbandonments, sessionNewMuxIds } from '@/services/muxAbandonment';
@@ -210,7 +210,6 @@ export function TimelineComposerScreen(props: Props) {
     if (value === 'yes' || value === 'maybe' || value === 'no') setRec({ baseOnRating: false, choice: value });
     else setRec({ baseOnRating: rec.baseOnRating, choice: null });
   };
-  const onResetToRating = () => setRec({ baseOnRating: !rec.baseOnRating, choice: null });
 
   /* ---------------- saving ---------------- */
   const attemptRef = useRef<Record<string, unknown> | undefined>(undefined);
@@ -358,7 +357,7 @@ export function TimelineComposerScreen(props: Props) {
   /* ---------------- render ---------------- */
   if (state.status === 'loading') return <ComposerSkeleton />;
 
-  const err = (id: 'text' | 'media' | 'rating') => state.meta[id].error;
+  const err = (id: 'text' | 'media' | 'rating' | 'recommendation') => state.meta[id].error;
   const blocked = state.status === 'blocked' ? state.blockedReason : null;
   const last = state.lastResult?.status;
   const display = props.loaded.display;
@@ -461,15 +460,12 @@ export function TimelineComposerScreen(props: Props) {
         <div id="composer-section-recommendation" tabIndex={-1} className="space-y-2 outline-none">
           <ChoiceChips
             fieldId="timeline_would_recommend"
-            label="Would you still recommend it?"
-            helperText="Tap again to clear your answer."
+            label="Would you recommend it now?"
             options={RECOMMENDATION_INTENT_OPTIONS as readonly { value: string; label: string }[]}
             value={rec.baseOnRating ? undefined : rec.choice ?? undefined}
             onChange={onIntent}
           />
-          <Button type="button" variant={rec.baseOnRating ? 'default' : 'outline'} size="sm" onClick={onResetToRating}>
-            {BASE_ON_RATING_ACTION_LABEL}
-          </Button>
+          {err('recommendation') && <FieldError message={err('recommendation')!} />}
         </div>
 
         <div id="composer-section-text" tabIndex={-1} className="space-y-2 outline-none">

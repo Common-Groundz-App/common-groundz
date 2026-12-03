@@ -58,6 +58,12 @@ const TIMELINE_SECTIONS: Record<SectionId, Requirement> = {
   containsSpoilers: 'off',
 };
 
+// New updates must state a stance; historical edits keep it optional (never re-prompted).
+const TIMELINE_CREATE_SECTIONS: Record<SectionId, Requirement> = {
+  ...TIMELINE_SECTIONS,
+  recommendation: 'required',
+};
+
 const REVIEW_STEPS = [
   ['rating'],
   ['subject'],
@@ -94,7 +100,7 @@ export const MODES = {
     mode: 'create-timeline-update',
     entryType: 'timeline-update',
     operation: 'create',
-    sections: TIMELINE_SECTIONS,
+    sections: TIMELINE_CREATE_SECTIONS,
     subject: 'inherited',
     textKind: 'what-changed',
     submitLabel: 'Add update',

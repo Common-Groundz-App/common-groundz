@@ -135,8 +135,7 @@ export const WOULD_RECOMMEND_FIELD: QuestionnaireField = {
   id: 'would_recommend',
   kind: 'single-choice',
   label: 'Would you recommend it?',
-  helperText: 'This decides how your review is counted — your rating is only used if you skip it.',
-  required: false,
+  required: true,
   options: YES_MAYBE_NO,
 };
 

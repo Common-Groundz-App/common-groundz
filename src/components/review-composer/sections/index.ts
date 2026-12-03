@@ -108,6 +108,9 @@ const simpleAvailability =
 
 const MAX_MEDIA = 4;
 
+/** Shown when a new review or Timeline update has no Yes/Maybe/No answer. */
+export const RECOMMENDATION_REQUIRED_ERROR = 'Please choose Yes, Maybe or No.';
+
 function storedFoodTags(metadata: unknown): string[] {
   if (!isPlainMetadataObject(metadata)) return [];
   const raw = metadata.food_tags;
@@ -187,7 +190,15 @@ export const SECTIONS: { [K in SectionId]: SectionDefinition<K> } = {
       const read = readQuestionnaireEnvelope(review.metadata, review.category);
       return hydrateQuestionnaireAnswers(read, res.config);
     },
-    validate: () => null,
+    validate: (v, ctx) => {
+      // New Main Reviews must state a recommendation; historical edits are never re-prompted.
+      if (ctx.caps.operation !== 'create') return null;
+      const config = getQuestionnaireContext(ctx).resolution;
+      if (!config || config.mode === 'invalid') return null;
+      const asks = config.config.sections.some((s) => s.fields.some((f) => f.id === 'would_recommend'));
+      const c = v.choices.would_recommend;
+      return asks && c !== 'yes' && c !== 'maybe' && c !== 'no' ? RECOMMENDATION_REQUIRED_ERROR : null;
+    },
     availability: (ctx) => {
       if (modeOff(ctx, 'questionnaire')) return 'mode-disabled';
       const q = getQuestionnaireContext(ctx);
@@ -220,7 +231,8 @@ export const SECTIONS: { [K in SectionId]: SectionDefinition<K> } = {
       if (w === 'yes' || w === 'maybe' || w === 'no') return { baseOnRating: false, choice: w };
       return { baseOnRating: false, choice: null };
     },
-    validate: () => null,
+    validate: (v, ctx) =>
+      isRequired(ctx, 'recommendation') && !v.choice ? RECOMMENDATION_REQUIRED_ERROR : null,
     availability: simpleAvailability('recommendation'),
   },
   containsSpoilers: {

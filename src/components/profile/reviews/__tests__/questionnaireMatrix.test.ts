@@ -109,8 +109,8 @@ describe('frozen v1 questionnaire matrix', () => {
         expect(repeat?.label ?? null).toBe(expected.repeatIntentLabel);
       });
 
-      it('has no required questions — every answer is optional', () => {
-        expect(fields.every((f) => f.required === false)).toBe(true);
+      it('requires only the recommendation — every other answer is optional', () => {
+        expect(fields.filter((f) => f.required).map((f) => f.id)).toEqual(['would_recommend']);
       });
 
       it('uses the frozen stored codes for every choice field', () => {

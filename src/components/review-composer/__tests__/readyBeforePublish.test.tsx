@@ -9,7 +9,11 @@ vi.mock('@/hooks/useMuxStatus', () => ({ useMuxStatus: () => mock.statuses }));
 vi.mock('@/hooks/useAppConfig', () => ({ useReviewVideoFlags: () => ({ settingOn: false, muxUploadsOn: true }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mock.toast }) }));
 vi.mock('@/components/ui/connected-rings', () => ({ ConnectedRingsRating: () => null }));
-vi.mock('@/components/profile/reviews/questionnaire/ChoiceChips', () => ({ default: () => null }));
+// Recommendation is required on new entries; these video tests answer it on mount.
+vi.mock('@/components/profile/reviews/questionnaire/ChoiceChips', async () => {
+  const { useEffect } = await import('react');
+  return { default: (p: any) => { useEffect(() => { if (!p.value) p.onChange('yes'); }, []); return null; } };
+});
 vi.mock('@/components/common/EntityPreviewCard', () => ({ EntityPreviewCard: () => null }));
 vi.mock('@/components/common/ConfirmationDialog', () => ({ ConfirmationDialog: () => null }));
 vi.mock('@/services/mediaService', () => ({ deleteMedia: vi.fn() }));
