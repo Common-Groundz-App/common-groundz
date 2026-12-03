@@ -549,3 +549,9 @@ cross-read between them.
 - [x] Worker: record start/finish telemetry for every invocation incl. paused runs; server-derived trigger_source; finite error_category
 - [x] UI: compact Automatic Mux cleanup panel (orange healthy states), live worker first in Automation health, abnormal counts highlighted only when non-zero, Sweep/Dry Run/Inventory demoted to diagnostics, admin Run now via same worker path
 - [ ] Verify: first real cron telemetry row appears after the next :50 run; owner checks ON/OFF/Run now in the dashboard
+
+## Phase 12B (in progress)
+- [ ] Revise the decision-signals SQL based on ChatGPT review (gates, vocab validation, private helpers, effective counts, entity eligibility, split migrations, SQL assertions)
+- [ ] Composer: required recommendation (review + Timeline), remove Auto button
+- [ ] Client service + viewer-scoped hook
+- [ ] Tests, typecheck, build
