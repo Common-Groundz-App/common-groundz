@@ -551,8 +551,10 @@ cross-read between them.
 - [ ] Verify: first real cron telemetry row appears after the next :50 run; owner checks ON/OFF/Run now in the dashboard
 
 ## Phase 12B (in progress)
-- [ ] Revise the decision-signals SQL based on ChatGPT review (gates, vocab validation, private helpers, effective counts, entity eligibility, split migrations, SQL assertions)
+- [x] Prepare complete executable Phase 12B SQL with 330 canonical definitions for approval; shared database untouched.
+- [x] Local PostgreSQL: 79 PASS / 0 FAIL / 0 SKIP; loaded vocabulary parity across 15 types; focused Vitest 9 passed; full Vitest 1,493 passed / 3 skipped. Evidence: docs/phase12b/verification.md.
+- [ ] Shared-database application and verification — waits for approval of the complete SQL.
 - [x] Composer: required recommendation (review + Timeline "Would you recommend it now?"), Auto button removed; historical edits never re-prompted
 - [x] Database: every new review/update needs explicit Yes/Maybe/No (same v1 envelope reader, no role bypass); rollback-only verification 35/35 PASS
-- [ ] Client service + viewer-scoped hook
-- [ ] Tests, typecheck, build
+- [ ] Client service + viewer-scoped hook and full invalidation matrix — held until SQL approval.
+- [ ] Post-approval service/shared-database verification; standalone typecheck/production build unavailable under harness restrictions (automatic build OK).

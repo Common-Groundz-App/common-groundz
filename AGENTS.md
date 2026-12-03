@@ -41,3 +41,5 @@
 
 - Review discovery auth continuations are one-time entity/path-scoped local intents, persisted only when authentication starts and canceled on dismissal/new choice; viewer changes reset Circle choices and local owner/Timeline state so redirects and late responses cannot carry another viewer’s context.
 - New reviews and Timeline updates require explicit Yes/Maybe/No, enforced by INSERT-only triggers using `resolve_review_recommendation` with no role bypass; historical rows (including `auto`) stay editable so aggregation never sees new unanswered data.
+
+- Decision-signal SQL is generated from canonical app registries and verified against normalized database definitions; private safe-value helpers and a single eligible-root snapshot keep malformed history and duplicate Timeline events out of public consensus.
