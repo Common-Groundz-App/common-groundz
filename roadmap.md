@@ -552,6 +552,7 @@ cross-read between them.
 
 ## Phase 12B (in progress)
 - [ ] Revise the decision-signals SQL based on ChatGPT review (gates, vocab validation, private helpers, effective counts, entity eligibility, split migrations, SQL assertions)
-- [ ] Composer: required recommendation (review + Timeline), remove Auto button
+- [x] Composer: required recommendation (review + Timeline "Would you recommend it now?"), Auto button removed; historical edits never re-prompted
+- [x] Database: every new review/update needs explicit Yes/Maybe/No (same v1 envelope reader, no role bypass); rollback-only verification 35/35 PASS
 - [ ] Client service + viewer-scoped hook
 - [ ] Tests, typecheck, build

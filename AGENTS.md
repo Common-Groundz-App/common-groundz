@@ -40,3 +40,4 @@
 - Entity V4 For You uses two format-neutral audiences; explicit chronological/rating sorts use a single root-ID-keyed stream before progressive slicing; all reuse the eligible activity comparator, with Entity V4 opting into activity-based Most Recent while other callers retain root recency; persisted server-recomputed latest_rating avoids competing capped hydration queries and keeps ring filters aligned.
 
 - Review discovery auth continuations are one-time entity/path-scoped local intents, persisted only when authentication starts and canceled on dismissal/new choice; viewer changes reset Circle choices and local owner/Timeline state so redirects and late responses cannot carry another viewer’s context.
+- New reviews and Timeline updates require explicit Yes/Maybe/No, enforced by INSERT-only triggers using `resolve_review_recommendation` with no role bypass; historical rows (including `auto`) stay editable so aggregation never sees new unanswered data.
