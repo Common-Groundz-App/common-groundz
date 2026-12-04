@@ -559,10 +559,13 @@ cross-read between them.
 - [x] decisionSignalService + useEntityDecisionSignals (viewer-keyed); invalidation on review/Timeline/visibility changes, follow/unfollow, account switch/logout.
 - [x] Full Vitest 1,497 passed / 3 skipped; automatic build OK. Signed-in Circle check against live API not run (no test session).
 
-## Phase 12C (in progress — partially verified, see docs/phase12c/verification-report.md)
+## Phase 12C (development acceptance complete; release gates retained — see docs/phase12c/verification-report.md)
 - [x] Read-only parity (6 entities) + latency/payload; mocked cache harness 6/6; local PG17 79/79 + parity
-- [ ] Live authenticated Circle API with real sessions (waits on authorized test accounts)
+- [x] User-provided real-browser evidence: RS 4.3/3, Hana 2.7/3, Anitha empty/0, Guest null; Community 3.6/7 consistent; viewer keys/zero other partitions and settled logout. Authenticated blocker closed; not evidence of live races or mutation freshness.
 - [ ] Scale latency measurement (no large fixture; non-blocking for Phase 13 development, required before wider launch)
 - [x] Development-only read-only diagnostic harness, dynamic slug lookup, real hook/session and viewer/cache telemetry; gate unit/production-transform checks and real guest browser refresh PASS (docs/phase12c/diagnostic-harness.md).
-- [ ] User-accessible controlled development URL — hosted Lovable preview serves production assets (DEV=false); no supported hosted dev-server URL verified. Gate remains strict; local development checkout is the fallback.
-- [ ] Owner browser matrix: two followers, non-following viewer, guest, logout/account switch, delayed response and authorized follow/unfollow; no production-visible review fixtures.
+- [x] User accessed controlled development diagnostics, evidenced by four screenshots; hosted dev URL still not verified and strict production gate unchanged.
+- [x] Phase 12C scoped development acceptance: GO for Phase 13 development only; no Phase 13 implementation started. Preserve prior local and live evidence classifications.
+- [ ] Release gate: live same-runtime account switch, delayed-response isolation and authorized follow/unfollow/mutation freshness — awaits safe authorized browser sequences; no production-visible test reviews.
+- [ ] Release gate: deployed-stack lifecycle evidence in isolated safe environment and full production artifact diagnostic-exclusion check — no shared mutation fixture/full release artifact available in this verification.
+- [ ] Launch-blocking legacy privacy defect: fresh read-only audit confirms anon/authenticated can execute SECURITY DEFINER get_overall_rating without Public visibility filtering; requires separately authorized fix and verification, SQL unchanged here.
