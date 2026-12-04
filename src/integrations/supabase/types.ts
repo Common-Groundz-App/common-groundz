@@ -5062,7 +5062,6 @@ export type Database = {
           username: string
         }[]
       }
-      get_overall_rating: { Args: { p_entity_id: string }; Returns: number }
       get_owner_review_likes_batch: {
         Args: { p_review_ids: string[] }
         Returns: {

@@ -87,3 +87,10 @@ Previous harness checks: 14 focused tests passed; full Vitest 1,507 passed / 3 s
 Installed `public.get_overall_rating(p_entity_id uuid)` is `SECURITY DEFINER`, with `search_path=public`. Its definition computes `ROUND(AVG(rating), 1)` from `public.reviews` using only `entity_id = p_entity_id AND status = 'published'`; there is no Public visibility filter. Effective `EXECUTE` and public schema `USAGE` privileges are true for both `anon` and `authenticated`. Thus lack of an Entity V4 caller does not isolate the function from API callers, and owner-level execution can bypass ordinary caller RLS. This exposes aggregate private-review information, not reviewer identities.
 
 The audit did not call this RPC, create a private fixture or retrieve private review contents. Evidence establishes the unsafe installed definition and effective database authorization, not a new browser/PostgREST response capture. No SQL or grants were changed. Carry as a launch-blocking defect requiring a separately scoped fix and authorization/eligibility verification; do not substitute this function for any new or existing V4 metric.
+
+## 7. Security follow-up: legacy `get_overall_rating` — RESOLVED (2026-12-04)
+- Pre-check (live catalog, immediately before execution): exactly one overload `public.get_overall_rating(uuid)`, 0 pg_depend dependents; 0 references in views, matviews, routines, Edge Functions, `src/`.
+- Migration: `DROP FUNCTION IF EXISTS public.get_overall_rating(uuid) RESTRICT;` (no CASCADE).
+- Post-check (live API, anon): `get_overall_rating` → 404 PGRST202 (absent); `get_entity_live_stats` (Isha) → 7 reviews / 3.6 / 5 recommending [200]; `get_entity_decision_signals` → community 3.6/7, circle null [200].
+- Unchanged: Entity V4, Phase 12B SQL, reviews, Timeline Updates, triggers, RLS.
+- Limitation: catalog audit cannot rule out unknown external scripts; none known.
