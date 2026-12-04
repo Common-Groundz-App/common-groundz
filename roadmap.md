@@ -568,4 +568,4 @@ cross-read between them.
 - [x] Phase 12C scoped development acceptance: GO for Phase 13 development only; no Phase 13 implementation started. Preserve prior local and live evidence classifications.
 - [ ] Release gate: live same-runtime account switch, delayed-response isolation and authorized follow/unfollow/mutation freshness — awaits safe authorized browser sequences; no production-visible test reviews.
 - [ ] Release gate: deployed-stack lifecycle evidence in isolated safe environment and full production artifact diagnostic-exclusion check — no shared mutation fixture/full release artifact available in this verification.
-- [ ] Launch-blocking legacy privacy defect: fresh read-only audit confirms anon/authenticated can execute SECURITY DEFINER get_overall_rating without Public visibility filtering; requires separately authorized fix and verification, SQL unchanged here.
+- [x] Legacy privacy defect fixed 2026-12-04: get_overall_rating(uuid) dropped with RESTRICT after zero-dependency recheck; anon call now 404; live stats and decision signals verified.
