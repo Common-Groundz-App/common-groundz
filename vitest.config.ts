@@ -24,6 +24,7 @@ const alias = {
 };
 
 const nodeIncludes = [
+  'src/dev/decisionSignalsGate.test.ts',
   'src/utils/notificationGrouping.test.ts',
   'src/utils/notificationDestination.test.ts',
   'src/utils/notificationRealtime.test.ts',

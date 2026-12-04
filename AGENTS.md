@@ -44,3 +44,4 @@
 
 - Decision-signal SQL is generated from canonical app registries and verified against normalized database definitions; private safe-value helpers and a single eligible-root snapshot keep malformed history and duplicate Timeline events out of public consensus.
 - Decision signals are read only via `get_entity_decision_signals` through `decisionSignalService` (fail-closed parser) and `useEntityDecisionSignals`, keyed `['entity-decision-signals', entityId, viewerId|'guest']`; the review-change bridge invalidates them on review/follow changes and removes other viewers' partitions, so Circle data never crosses accounts.
+- Decision Signals diagnostics are lazy-loaded and route-registered only when DEV=true, PROD=false and MODE=development; production builds (including development-mode builds) cannot enable them, keeping read-only testing separate from Entity V4.

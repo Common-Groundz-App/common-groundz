@@ -50,6 +50,7 @@ import { networkStatusService } from '@/services/networkStatusService';
 import PrewarmFlagBridge from '@/components/system/PrewarmFlagBridge';
 import ReviewChangeInvalidationBridge from '@/components/system/ReviewChangeInvalidationBridge';
 import { ReviewHelpfulProvider } from '@/components/reviews/helpful/ReviewHelpfulContext';
+import { DecisionSignalsDiagnosticPage } from '@/dev/decisionSignalsGate';
 
 /**
  * Global Error & Network Policy:
@@ -119,6 +120,7 @@ function App() {
                 <ComposerFocusProvider>
                 <OfflineBanner />
                 <Routes>
+                  {DecisionSignalsDiagnosticPage && <Route path="/dev/decision-signals" element={<React.Suspense fallback={<div role="status">Loading diagnostics</div>}><DecisionSignalsDiagnosticPage /></React.Suspense>} />}
                   <Route path="/" element={<Index />} />
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/auth/reset-password" element={<ResetPassword />} />
