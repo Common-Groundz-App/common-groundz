@@ -36,7 +36,6 @@ import { findOwnReviewForEntity, type OwnReviewLookup } from '@/services/review/
 // Imported extracted components
 import { EntityHeader } from './EntityHeader';
 import { MediaPreviewSection } from './MediaPreviewSection';
-import { TrustSummaryCard } from './TrustSummaryCard';
 import { ReviewsSection } from './ReviewsSection';
 import { useUserEntityReview } from '@/hooks/useUserEntityReview';
 import { subjectRelationFromKnownEntity } from '@/services/reviewSubjectRelation';
@@ -690,11 +689,6 @@ const EntityV4 = () => {
                   onViewAll={handleViewAllChildren}
                   activeTab={activeTab}
                   onTabChange={setActiveTab}
-                />
-
-                {/* SECTION 4: Trust & Review Summary */}
-                <TrustSummaryCard 
-                  entityId={entity?.id || ''} 
                   userId={user?.id || null}
                 />
 

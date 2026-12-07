@@ -17,6 +17,7 @@ import { getEntityTypeLabel } from '@/services/entityTypeHelpers';
 import { getEntityStats } from '@/services/entityService';
 import PostFeedItem from '@/components/feed/PostFeedItem';
 import { useEntityPosts } from '@/hooks/use-entity-posts';
+import { TrustSummaryCard } from './TrustSummaryCard';
 
 /**
  * EntityTabsContent - Controlled tab system for entity details (V4 only).
@@ -59,6 +60,8 @@ interface EntityTabsContentProps {
   /** Controlled tab state (owned by the parent so CTAs can deep-link tabs). */
   activeTab?: string;
   onTabChange?: (tab: string) => void;
+  /** Signed-in viewer id (null for guests), forwarded to TrustSummaryCard. */
+  userId?: string | null;
 }
 
 export const EntityTabsContent: React.FC<EntityTabsContentProps> = ({
@@ -68,7 +71,8 @@ export const EntityTabsContent: React.FC<EntityTabsContentProps> = ({
   onViewChild,
   onViewAll,
   activeTab,
-  onTabChange
+  onTabChange,
+  userId
 }) => {
   const [childrenStats, setChildrenStats] = useState<Record<string, EntityStats>>({});
   const [internalTab, setInternalTab] = useState('overview');
@@ -243,30 +247,9 @@ export const EntityTabsContent: React.FC<EntityTabsContentProps> = ({
           </CardContent>
         </Card>
 
-        {/* Stats Cards */}
-        {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card>
-              <CardContent className="pt-6">
-                <div className="text-2xl font-bold">{stats.reviewCount}</div>
-                <p className="text-xs text-muted-foreground">Total Reviews</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-6">
-                <div className="text-2xl font-bold">{stats.recommendationCount}</div>
-                <p className="text-xs text-muted-foreground">Recommendations</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-6">
-                <div className="text-2xl font-bold">
-                  {stats.averageRating ? stats.averageRating.toFixed(1) : '0.0'}
-                </div>
-                <p className="text-xs text-muted-foreground">Average Rating</p>
-              </CardContent>
-            </Card>
-          </div>
+        {/* Trust & Review Summary — Overview only */}
+        {entity?.id && (
+          <TrustSummaryCard entityId={entity.id} userId={userId ?? null} />
         )}
       </TabsContent>
       {hasChildren && (
