@@ -4,7 +4,7 @@
 
 - Replace displayed Circle Certified with Your Circle Recommends; add Community Recommends.
 - Preserve existing slim Progress styling and exact server rates, with explicit Yes/total response counts. Maybe/No are respondents, not Yes; inferred historical values never enter these rows.
-- Both insufficient signed-in scopes share one message: “Not enough direct recommendations yet.” No empty recommendation bars are rendered for sparse scopes. Guest lock teaser and signed-in empty Circle remain separate states.
+- Sparse scopes now retain muted ghost tracks with individual “Not enough responses yet” subcaptions. Empty Circle uses “No reviews from your Circle yet.”; guest lock teaser remains separate. The standalone shared sentence is removed. Decorative ghost tracks are hidden from assistive technology rather than announced as real 0% results.
 - Keep the two approved short explanations using the unchanged shared InfoTooltip implementation.
 - Decision signals load alongside existing trust metrics without gating the existing header, rating breakdown or rating evolution. Initial signal failures have an isolated inline unavailable state; background failures retain cached same-viewer results.
 - No changes to EntityHeader, useTrustMetrics, SQL, Phase 12B contracts, diagnostic gate, shared tooltip behavior or Repurchase Rate placeholder. Step 2B not started.
@@ -35,6 +35,15 @@
 | Genuine signed-in sparse/eligible rendering, logout/account switch | UNVERIFIED | Authorized session command refused: user-managed Supabase sessions cannot be minted here; no credentials requested or identities simulated as live evidence |
 
 Live guest Isha and Cosmix both returned insufficient explicit recommendation data; no percentage or consensus bar was fabricated. Existing Rating Breakdown and Rating Evolution remained visible.
+
+## Focused sparse-state polish — 2026-12-08
+
+- Scope: RecommendationMetrics presentation only, two concrete response-denominator regression tests, and task/evidence tracking. No tooltip, SQL, calculation, threshold, Rating Breakdown, Rating Evolution or Repurchase placeholder changes; Step 2B remains unstarted.
+- PASS — focused recommendation suite: 10 tests; includes one Yes/one Maybe/one No as three eligible respondents, and three No/Maybe responses as a genuine eligible 0% result. Existing server-authority, missing-rate and viewer-loading tests remain passing.
+- PASS — full regression suite: 140 files, 1,517 passed / 3 skipped.
+- PASS — real guest browser at localhost:8080, Isha Overview at 1280×1800 and 393×851: ghost tracks, row-bound caption, guest signup, unchanged rating metrics; inspected desktop/mobile card screenshots, no horizontal overflow or page errors.
+- UNVERIFIED — genuine signed-in Circle sparse/empty/eligible visual checks: session minting refused for the user-managed Supabase project. Automated presentation/adapter tests are not live authenticated evidence.
+- Separate follow-up: mobile Rating Evolution/Last Updated wrapping recorded in roadmap; explicitly not changed in this task. Phase 12C release gates remain open.
 
 ## Follow-up
 

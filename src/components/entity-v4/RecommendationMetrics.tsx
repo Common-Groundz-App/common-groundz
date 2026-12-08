@@ -25,7 +25,6 @@ export function RecommendationMetrics({ entityId, decisionSignals }: {
   const ready = !authLoading && !!data && data.entity_eligible;
   const circle = ready && data.circle ? recommendationDisplay(data.circle) : null;
   const community = ready ? recommendationDisplay(data.community) : null;
-  const sharedSparse = !!user && circle?.kind === 'sparse' && community?.kind !== 'eligible';
 
   return (
     <div className="space-y-4 mb-4">
@@ -60,17 +59,19 @@ export function RecommendationMetrics({ entityId, decisionSignals }: {
               </>
             ) : authLoading || (isPending && !data) ? (
               <Skeleton className="h-2 w-full" />
-            ) : ready && !sharedSparse ? (
-              <p className="text-xs text-muted-foreground">
-                {metric.scope === 'circle' && display?.kind === 'empty'
-                  ? 'No reviews from your Circle yet.'
-                  : 'Not enough direct recommendations yet.'}
-              </p>
+            ) : ready ? (
+              <>
+                <Progress value={0} className="opacity-50" role="presentation" aria-hidden="true" />
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  {metric.scope === 'circle' && display?.kind === 'empty'
+                    ? 'No reviews from your Circle yet.'
+                    : 'Not enough responses yet'}
+                </p>
+              </>
             ) : null}
           </div>
         );
       })}
-      {sharedSparse && <p className="text-xs text-muted-foreground">Not enough direct recommendations yet.</p>}
       {!data && isError && <p className="text-xs text-muted-foreground">Recommendations are temporarily unavailable.</p>}
       {data && !data.entity_eligible && <p className="text-xs text-muted-foreground">Recommendations are unavailable.</p>}
     </div>

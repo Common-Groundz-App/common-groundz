@@ -575,3 +575,10 @@ cross-read between them.
 - [x] Verification: 18 focused tests; full suite 1,515 passed / 3 skipped; automatic build OK; real guest Isha/Cosmix desktop/mobile and hover/tap/auto-dismiss tooltip checks passed. See docs/phase13/step2a-verification.md.
 - [ ] Live signed-in sparse/eligible states, logout and account-switch browser verification — blocked by unavailable authorized user-managed Supabase session.
 - Step 2B not started; Phase 12C release gates above remain open.
+
+## Phase 13 Step 2A — focused sparse-state visual polish
+- [x] Restore muted ghost tracks and per-row subcaptions; preserve guest, empty Circle, eligible including 0%, loading/error and tooltip behavior; remove the standalone shared sentence.
+- [x] Verify focused regression tests (10) and full suite (1,517 passed / 3 skipped); inspect live guest Isha desktop/mobile screenshots, no overflow or page errors.
+- [ ] Genuine signed-in Circle sparse/empty/eligible browser checks — blocked by unavailable authorized user-managed Supabase session; automated evidence is not live authenticated verification.
+- [ ] Separate mobile polish: stack Rating Evolution and Last Updated to avoid awkward wrapping — deferred by the user's explicit scope; requires a future authorized task.
+- Step 2B remains unstarted; no calculation, RPC, threshold or rating-metric changes.

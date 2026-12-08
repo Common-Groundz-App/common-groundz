@@ -46,6 +46,12 @@ describe('explicit recommendation presentation rules', () => {
   it('counts Maybe and No as explicit respondents without treating them as Yes', () => {
     expect(recommendationDisplay(scope(4, 1, 0, true, 80))).toEqual({ kind: 'eligible', rate: 80, yes: 4, respondents: 5 });
   });
+  it('keeps one Yes, one Maybe and one No eligible when the server allows display', () => {
+    expect(recommendationDisplay(scope(1, 1, 1, true, 33.3))).toEqual({ kind: 'eligible', rate: 33.3, yes: 1, respondents: 3 });
+  });
+  it('keeps three explicit No or Maybe responses eligible at zero percent', () => {
+    expect(recommendationDisplay(scope(0, 1, 2, true, 0))).toEqual({ kind: 'eligible', rate: 0, yes: 0, respondents: 3 });
+  });
   it('distinguishes an empty Circle from historical reviews without explicit responses', () => {
     expect(recommendationDisplay(scope(0, 0, 0, false, null, 0))).toEqual({ kind: 'empty' });
     expect(recommendationDisplay(scope())).toEqual({ kind: 'sparse' });
