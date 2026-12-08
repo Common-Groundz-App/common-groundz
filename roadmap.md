@@ -569,3 +569,9 @@ cross-read between them.
 - [ ] Release gate: live same-runtime account switch, delayed-response isolation and authorized follow/unfollow/mutation freshness — awaits safe authorized browser sequences; no production-visible test reviews.
 - [ ] Release gate: deployed-stack lifecycle evidence in isolated safe environment and full production artifact diagnostic-exclusion check — no shared mutation fixture/full release artifact available in this verification.
 - [x] Legacy privacy defect fixed 2026-12-04: get_overall_rating(uuid) dropped with RESTRICT after zero-dependency recheck; anon call now 404; live stats and decision signals verified.
+
+## Phase 13 Step 2A — explicit recommendation rows only
+- [x] Replace displayed Circle Certified with explicit Circle/Community rows; retain existing slim bars, tooltips, guest signup/analytics, rating metrics and Repurchase placeholder.
+- [x] Verification: 18 focused tests; full suite 1,515 passed / 3 skipped; automatic build OK; real guest Isha/Cosmix desktop/mobile and hover/tap/auto-dismiss tooltip checks passed. See docs/phase13/step2a-verification.md.
+- [ ] Live signed-in sparse/eligible states, logout and account-switch browser verification — blocked by unavailable authorized user-managed Supabase session.
+- Step 2B not started; Phase 12C release gates above remain open.

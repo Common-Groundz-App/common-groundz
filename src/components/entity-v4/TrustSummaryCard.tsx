@@ -1,7 +1,5 @@
 
 import React, { useEffect, useRef } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Lock } from 'lucide-react';
 import { trackGuestEvent } from '@/utils/guestConversionTracker';
 import { Award, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +10,8 @@ import { RatingRingIcon } from "@/components/ui/rating-ring-icon";
 import { useTrustMetrics } from "@/hooks/useTrustMetrics";
 import { getSentimentColor } from "@/utils/ratingColorUtils";
 import { formatRelativeDate } from "@/utils/dateUtils";
+import { RecommendationMetrics } from './RecommendationMetrics';
+import { useEntityDecisionSignals } from '@/hooks/useEntityDecisionSignals';
 
 interface TrustSummaryCardProps {
   entityId: string;
@@ -23,7 +23,7 @@ export const TrustSummaryCard: React.FC<TrustSummaryCardProps> = ({
   userId 
 }) => {
   const { data: trustMetrics, isLoading, error } = useTrustMetrics(entityId, userId);
-  const location = useLocation();
+  const decisionSignals = useEntityDecisionSignals(entityId);
   const hasTrackedTrustTeaser = useRef(false);
 
   // Track trust summary teaser impression for guests
@@ -91,13 +91,6 @@ export const TrustSummaryCard: React.FC<TrustSummaryCardProps> = ({
     );
   }
 
-  // Format Circle Certified display
-  const getCircleCertifiedDisplay = () => {
-    if (!userId) return { value: "locked", color: "text-muted-foreground" };
-    if (trustMetrics?.circleCertified === null) return { value: "No circle data", color: "text-muted-foreground" };
-    return { value: `${trustMetrics.circleCertified}%`, color: "text-green-600" };
-  };
-
   // Format Rating Evolution display
   const getRatingEvolutionDisplay = () => {
     if (!trustMetrics?.ratingEvolution || trustMetrics.ratingEvolution.length === 0) {
@@ -114,7 +107,6 @@ export const TrustSummaryCard: React.FC<TrustSummaryCardProps> = ({
     return formatRelativeDate(trustMetrics.lastUpdated);
   };
 
-  const circleCertifiedDisplay = getCircleCertifiedDisplay();
   const hasRatingData = Object.keys(trustMetrics?.ratingBreakdown || {}).length > 0;
 
   return (
@@ -128,31 +120,7 @@ export const TrustSummaryCard: React.FC<TrustSummaryCardProps> = ({
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            {/* Circle Certified */}
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">Circle Certified</span>
-                <InfoTooltip content="Share of people you follow who currently recommend this, based on each person's most recent public review." />
-              </div>
-              {circleCertifiedDisplay.value === "locked" ? (
-                <Link
-                  to={`/auth?tab=signup&returnTo=${encodeURIComponent(location.pathname + location.search + location.hash)}`}
-                  className="flex items-center gap-1 text-xs text-brand-orange hover:text-brand-orange/80 font-medium hover:underline transition-colors"
-                  onClick={() => trackGuestEvent('guest_clicked_signup_from_entity', { entityId, surface: 'trust_summary_teaser' })}
-                >
-                  <Lock className="w-3 h-3" />
-                  Sign up to unlock
-                </Link>
-              ) : (
-                <span className={`text-sm font-semibold ${circleCertifiedDisplay.color}`}>
-                  {circleCertifiedDisplay.value}
-                </span>
-              )}
-            </div>
-            <Progress 
-              value={trustMetrics?.circleCertified || 0} 
-              className={`mb-4 ${!userId || trustMetrics?.circleCertified === null ? 'opacity-50' : ''}`} 
-            />
+            <RecommendationMetrics entityId={entityId} decisionSignals={decisionSignals} />
             
             {/* Repurchase Rate - Coming Soon */}
             <div className="flex items-center justify-between mb-2">
