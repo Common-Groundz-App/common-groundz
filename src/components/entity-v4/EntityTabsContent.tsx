@@ -249,7 +249,7 @@ export const EntityTabsContent: React.FC<EntityTabsContentProps> = ({
 
         {/* Trust & Review Summary — Overview only */}
         {entity?.id && (
-          <TrustSummaryCard entityId={entity.id} userId={userId ?? null} />
+          <TrustSummaryCard entityId={entity.id} userId={userId ?? null} entityType={entity.type ?? null} />
         )}
       </TabsContent>
       {hasChildren && (

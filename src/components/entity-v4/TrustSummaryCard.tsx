@@ -11,16 +11,20 @@ import { useTrustMetrics } from "@/hooks/useTrustMetrics";
 import { getSentimentColor } from "@/utils/ratingColorUtils";
 import { formatRelativeDate } from "@/utils/dateUtils";
 import { RecommendationMetrics } from './RecommendationMetrics';
+import { RepeatIntentMetric } from './RepeatIntentMetric';
 import { useEntityDecisionSignals } from '@/hooks/useEntityDecisionSignals';
 
 interface TrustSummaryCardProps {
   entityId: string;
   userId?: string | null;
+  /** Canonical entity type, used only to word the repeat-intent row. */
+  entityType?: string | null;
 }
 
 export const TrustSummaryCard: React.FC<TrustSummaryCardProps> = ({ 
   entityId, 
-  userId 
+  userId,
+  entityType
 }) => {
   const { data: trustMetrics, isLoading, error } = useTrustMetrics(entityId, userId);
   const decisionSignals = useEntityDecisionSignals(entityId);
@@ -122,15 +126,7 @@ export const TrustSummaryCard: React.FC<TrustSummaryCardProps> = ({
           <div>
             <RecommendationMetrics entityId={entityId} decisionSignals={decisionSignals} />
             
-            {/* Repurchase Rate - Coming Soon */}
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-muted-foreground">Repurchase Rate</span>
-                <InfoTooltip content="What percentage of people are repurchasing this product or buying from this brand again within a year." />
-              </div>
-              <span className="text-sm font-semibold text-muted-foreground">Coming Soon</span>
-            </div>
-            <Progress value={0} className="mb-4 opacity-50" />
+            <RepeatIntentMetric entityType={entityType} decisionSignals={decisionSignals} />
           </div>
 
           <div>
