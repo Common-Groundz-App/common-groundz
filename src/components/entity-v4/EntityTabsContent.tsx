@@ -18,6 +18,8 @@ import { getEntityStats } from '@/services/entityService';
 import PostFeedItem from '@/components/feed/PostFeedItem';
 import { useEntityPosts } from '@/hooks/use-entity-posts';
 import { TrustSummaryCard } from './TrustSummaryCard';
+import { ReviewHighlightsCard } from './ReviewHighlightsCard';
+import { useEntityDecisionSignals } from '@/hooks/useEntityDecisionSignals';
 
 /**
  * EntityTabsContent - Controlled tab system for entity details (V4 only).
@@ -76,6 +78,7 @@ export const EntityTabsContent: React.FC<EntityTabsContentProps> = ({
 }) => {
   const [childrenStats, setChildrenStats] = useState<Record<string, EntityStats>>({});
   const [internalTab, setInternalTab] = useState('overview');
+  const decisionSignals = useEntityDecisionSignals(entity?.id);
 
   const currentTab = activeTab ?? internalTab;
   const handleTabChange = (tab: string) => {
@@ -249,7 +252,10 @@ export const EntityTabsContent: React.FC<EntityTabsContentProps> = ({
 
         {/* Trust & Review Summary — Overview only */}
         {entity?.id && (
-          <TrustSummaryCard entityId={entity.id} userId={userId ?? null} entityType={entity.type ?? null} />
+          <>
+            <ReviewHighlightsCard entityId={entity.id} entityType={entity.type ?? null} decisionSignals={decisionSignals} />
+            <TrustSummaryCard entityId={entity.id} userId={userId ?? null} entityType={entity.type ?? null} decisionSignals={decisionSignals} />
+          </>
         )}
       </TabsContent>
       {hasChildren && (

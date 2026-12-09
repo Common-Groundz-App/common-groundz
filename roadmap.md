@@ -588,4 +588,10 @@ cross-read between them.
 - [x] Verification: 30 focused tests; full suite 1,547 passed / 3 skipped; build OK; guest browser checks on Isha (place), Cosmix (brand), a product and a movie at 1280 and 393 wide. See docs/phase13/step2b-verification.md.
 - [ ] Live eligible / real 0% / course states — no live entity has enough repeat-intent answers and no course entity exists; shown only with substituted example responses in the browser.
 - [ ] Genuine signed-in browser check of the row — blocked by unavailable authorized user-managed Supabase session.
-- Curated highlights and category attributes not started; mobile Rating Evolution wrapping polish still deferred.
+- Category attributes not started; mobile Rating Evolution wrapping polish still deferred.
+
+## Phase 13 Step 3A — What Reviewers Mention
+- [x] Share the unchanged decision query in Overview; canonical-only community groups, server ordering/flags, desktop 3/2/3/3 and mobile six-tag diversity, passive accessible counts and expansion keyed by entity/viewer.
+- [x] Verification: 16 new + 40 metric tests; full suite 1,563 passed / 3 skipped; automatic build OK; live guest sparse pages and eligible place/food fixtures desktop/mobile/light/dark, one decision RPC per navigation. See docs/phase13/step3a-verification.md; expected asynchronous insertion shift measured, not zero-jank.
+- [ ] Genuine authenticated browser acceptance — blocked by unavailable authorized user-managed Supabase session.
+- Composer internal whitespace is not collapsed by current NFC + trim normalization; separate follow-up, no composer changes in this step.

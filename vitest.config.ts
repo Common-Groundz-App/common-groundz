@@ -137,6 +137,7 @@ export default defineConfig({
             'src/components/entity-v4/__tests__/ownerReviewPin.test.tsx',
             'src/components/entity-v4/__tests__/recommendationMetrics.test.tsx',
             'src/components/entity-v4/__tests__/repeatIntentMetric.test.tsx',
+            'src/components/entity-v4/__tests__/curatedHighlights.test.tsx',
             'src/components/entity-v4/__tests__/ownerTimelinePersistence.test.tsx',
             'src/utils/__tests__/muxVideoUnavailable.test.tsx',
             'src/components/review-composer/__tests__/unavailableVideoRecovery.test.tsx',

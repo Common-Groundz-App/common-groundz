@@ -12,22 +12,23 @@ import { getSentimentColor } from "@/utils/ratingColorUtils";
 import { formatRelativeDate } from "@/utils/dateUtils";
 import { RecommendationMetrics } from './RecommendationMetrics';
 import { RepeatIntentMetric } from './RepeatIntentMetric';
-import { useEntityDecisionSignals } from '@/hooks/useEntityDecisionSignals';
+import type { DecisionSignalsState } from './curatedHighlightsDisplay';
 
 interface TrustSummaryCardProps {
   entityId: string;
   userId?: string | null;
   /** Canonical entity type, used only to word the repeat-intent row. */
   entityType?: string | null;
+  decisionSignals: DecisionSignalsState;
 }
 
 export const TrustSummaryCard: React.FC<TrustSummaryCardProps> = ({ 
   entityId, 
   userId,
-  entityType
+  entityType,
+  decisionSignals
 }) => {
   const { data: trustMetrics, isLoading, error } = useTrustMetrics(entityId, userId);
-  const decisionSignals = useEntityDecisionSignals(entityId);
   const hasTrackedTrustTeaser = useRef(false);
 
   // Track trust summary teaser impression for guests

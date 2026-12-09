@@ -1,0 +1,148 @@
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import type { EntityDecisionSignals, CuratedFieldSignal } from '@/services/decisionSignalService';
+import { curatedHighlightsDisplay, visibleMentions } from '../curatedHighlightsDisplay';
+
+const state = vi.hoisted(() => ({ user: null as { id: string } | null, loading: false, mobile: false, fetch: vi.fn() }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: state.user, isLoading: state.loading }) }));
+vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => state.mobile }));
+vi.mock('@/services/decisionSignalService', () => ({ fetchEntityDecisionSignals: (...args: unknown[]) => state.fetch(...args) }));
+vi.mock('@/hooks/useTrustMetrics', () => ({ useTrustMetrics: () => ({ data: { ratingBreakdown: {}, ratingEvolution: [] }, isLoading: false }) }));
+vi.mock('@/hooks/use-entity-posts', () => ({ useEntityPosts: () => ({ items: [], isLoading: false, fetchFirst: vi.fn(), fetchNext: vi.fn(), reset: vi.fn() }) }));
+vi.mock('@/components/ui/info-tooltip', () => ({ InfoTooltip: () => null }));
+vi.mock('@/utils/guestConversionTracker', () => ({ trackGuestEvent: vi.fn() }));
+import { ReviewHighlightsCard } from '../ReviewHighlightsCard';
+import { EntityTabsContent } from '../EntityTabsContent';
+
+function field(prefix: string, count = 5): CuratedFieldSignal {
+  return { respondents: 8, display_eligible: true, tags: Array.from({ length: count }, (_, index) => ({ id: `${prefix}_${index}`, label: `${prefix} ${index}`, emoji: '✨', sentiment: null, reviewers: 8 - index, display_eligible: true })) };
+}
+function payload(entity_id = 'e1'): EntityDecisionSignals {
+  return { version: 1, entity_id, entity_eligible: true, circle: null, community: {
+    total_reviews: 20,
+    recommendation: { yes: 4, maybe: 1, no: 0, explicit_respondents: 5, display_eligible: true, yes_rate: 80, inferred_yes: 0, inferred_no: 0, unknown: 0 },
+    repeat_intent: { applicable: true, yes: 3, maybe: 1, no: 1, respondents: 5, display_eligible: true, yes_rate: 60 },
+    rating: { respondents: 0, average: null, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
+    timeline: { reviews_with_updates: 0, total_updates: 0 }, attributes: [],
+    curated: { liked: field('liked'), could_be_better: field('watch'), best_for: field('best'), food_tags: field('food') },
+  } };
+}
+const query = (data?: EntityDecisionSignals, isPending = false, isError = false) => ({ data, isPending, isError });
+const props = (data = payload(), entityId = 'e1', entityType = 'food') => ({ entityId, entityType, decisionSignals: query(data) });
+beforeEach(() => { state.user = null; state.loading = false; state.mobile = false; state.fetch.mockReset(); });
+afterEach(cleanup);
+
+describe('server-authoritative curated display', () => {
+  it('requires the field display flag even with eight respondents', () => {
+    const data = payload(); data.community.curated.liked.display_eligible = false;
+    expect(curatedHighlightsDisplay(data, 'food').map(g => g.field)).not.toContain('liked');
+  });
+  it('requires the tag display flag even with eight reviewers', () => {
+    const data = payload(); data.community.curated.liked.tags[0].display_eligible = false;
+    expect(curatedHighlightsDisplay(data, 'food')[0].tags.map(t => t.id)).not.toContain('liked_0');
+  });
+  it('preserves server order without inventing an ordinal or a new ranking', () => {
+    const data = payload(); data.community.curated.liked.tags.reverse();
+    expect(curatedHighlightsDisplay(data, 'food')[0].tags.map(t => t.id)).toEqual(['liked_4', 'liked_3', 'liked_2', 'liked_1', 'liked_0']);
+  });
+  it('suppresses duplicate ids without adding their reviewer counts', () => {
+    const data = payload(); data.community.curated.liked.tags.push(data.community.curated.liked.tags[0]);
+    const tags = curatedHighlightsDisplay(data, 'food')[0].tags;
+    expect(tags).toHaveLength(5); expect(tags[0].reviewers).toBe(8);
+  });
+  it('hides food descriptors on non-food entities and ignores unknown fields', () => {
+    const data = payload(); data.community.curated.custom = field('custom');
+    expect(curatedHighlightsDisplay(data, 'place').map(g => g.field)).toEqual(['liked', 'could_be_better', 'best_for']);
+  });
+  it('does not read Circle tags or custom-only observations', () => {
+    const data = payload(); data.circle = data.community; data.community = { ...data.community, curated: {} };
+    expect(curatedHighlightsDisplay(data, 'food')).toEqual([]);
+  });
+  it('applies exact desktop initial limits 3/2/3/3', () => {
+    const shown = visibleMentions(curatedHighlightsDisplay(payload(), 'food'), false, false);
+    expect(shown.groups.map(g => g.tags.length)).toEqual([3, 2, 3, 3]); expect(shown.hidden).toBe(9);
+  });
+  it('caps mobile at six and reserves a slot for every eligible group', () => {
+    const shown = visibleMentions(curatedHighlightsDisplay(payload(), 'food'), true, false);
+    expect(shown.groups.map(g => g.tags.length)).toEqual([2, 2, 1, 1]); expect(shown.hidden).toBe(14);
+  });
+  it('fills spare mobile capacity without exceeding per-group caps', () => {
+    const groups = curatedHighlightsDisplay(payload(), 'place').filter(g => g.field === 'liked');
+    expect(visibleMentions(groups, true, false).groups[0].tags).toHaveLength(3);
+  });
+  it('expands all eligible tags, retaining each server-ordered list', () => {
+    const groups = curatedHighlightsDisplay(payload(), 'food');
+    const shown = visibleMentions(groups, true, true);
+    expect(shown.groups).toEqual(groups); expect(shown.hidden).toBe(0);
+  });
+  it('hides an ineligible entity and empty fields', () => {
+    const data = payload(); data.entity_eligible = false;
+    expect(curatedHighlightsDisplay(data, 'food')).toEqual([]);
+    data.entity_eligible = true; data.community.curated = {};
+    expect(curatedHighlightsDisplay(data, 'food')).toEqual([]);
+  });
+});
+
+describe('progressive disclosure and partition boundaries', () => {
+  it('shows six mobile mentions and expands/collapses all twenty eligible mentions', () => {
+    state.mobile = true; render(<ReviewHighlightsCard {...props()} />);
+    const region = screen.getByRole('region');
+    expect(within(region).getAllByRole('listitem')).toHaveLength(6);
+    fireEvent.click(within(region).getByRole('button'));
+    expect(within(region).getAllByRole('listitem')).toHaveLength(20);
+    fireEvent.click(within(region).getByRole('button'));
+    expect(within(region).getAllByRole('listitem')).toHaveLength(6);
+  });
+  it('resets expansion on entity and account changes before showing the next partition', () => {
+    const view = render(<ReviewHighlightsCard {...props()} />);
+    fireEvent.click(screen.getByRole('button'));
+    view.rerender(<ReviewHighlightsCard {...props(payload('e2'), 'e2')} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(11);
+    fireEvent.click(screen.getByRole('button'));
+    state.user = { id: 'B' };
+    view.rerender(<ReviewHighlightsCard {...props(payload('e2'), 'e2')} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(11);
+  });
+  it('rejects previous entity data and stays quiet during initial loading/error/auth settling', () => {
+    const view = render(<ReviewHighlightsCard {...props(payload(), 'e2')} />);
+    expect(screen.queryByRole('region')).toBeNull();
+    view.rerender(<ReviewHighlightsCard entityId="e1" decisionSignals={query(undefined, true)} />);
+    expect(screen.queryByRole('region')).toBeNull();
+    view.rerender(<ReviewHighlightsCard entityId="e1" decisionSignals={query(undefined, false, true)} />);
+    expect(screen.queryByRole('region')).toBeNull();
+    state.loading = true; view.rerender(<ReviewHighlightsCard {...props()} />);
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+  it('keeps same-entity cached mentions during a background refresh error', () => {
+    render(<ReviewHighlightsCard {...props()} decisionSignals={query(payload(), false, true)} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(11);
+  });
+});
+
+it('shares one real query between highlights and existing metrics, preserving viewer-keyed refresh', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  state.fetch.mockResolvedValue(payload());
+  const entity = { id: 'e1', name: 'Example', type: 'food' } as React.ComponentProps<typeof EntityTabsContent>['entity'];
+  const tree = () => <QueryClientProvider client={client}><MemoryRouter><EntityTabsContent entity={entity} /></MemoryRouter></QueryClientProvider>;
+  const view = render(tree());
+  await waitFor(() => expect(screen.getByRole('region')).toBeInTheDocument());
+  expect(state.fetch).toHaveBeenCalledTimes(1);
+  expect(screen.getAllByRole('progressbar').map(bar => bar.getAttribute('aria-valuenow')).filter(value => value !== null)).toEqual(['80', '60']);
+  view.rerender(tree());
+  expect(state.fetch).toHaveBeenCalledTimes(1);
+  await client.invalidateQueries({ queryKey: ['entity-decision-signals', 'e1', 'guest'] });
+  expect(state.fetch).toHaveBeenCalledTimes(2);
+  let resolve: ((value: EntityDecisionSignals) => void) | undefined;
+  state.fetch.mockImplementation(() => new Promise<EntityDecisionSignals>(done => { resolve = done; }));
+  state.user = { id: 'B' }; view.rerender(tree());
+  await waitFor(() => expect(state.fetch).toHaveBeenCalledTimes(3));
+  expect(screen.queryByRole('region')).toBeNull();
+  expect(screen.queryAllByRole('progressbar').filter(bar => bar.hasAttribute('aria-valuenow'))).toHaveLength(0);
+  resolve?.({ ...payload(), circle: payload().community });
+  await waitFor(() => expect(screen.getByRole('region')).toBeInTheDocument());
+  expect(state.fetch.mock.calls[2].slice(0, 2)).toEqual(['e1', 'B']);
+  view.unmount(); client.clear();
+});
