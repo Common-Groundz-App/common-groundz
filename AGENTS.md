@@ -41,6 +41,7 @@
 
 - Review discovery auth continuations are one-time entity/path-scoped local intents, persisted only when authentication starts and canceled on dismissal/new choice; viewer changes reset Circle choices and local owner/Timeline state so redirects and late responses cannot carry another viewer’s context.
 - New reviews and Timeline updates require explicit Yes/Maybe/No, enforced by INSERT-only triggers using `resolve_review_recommendation` with no role bypass; historical rows (including `auto`) stay editable so aggregation never sees new unanswered data.
+- Trigger functions that call a client-restricted helper (e.g. `reviews_require_recommendation` → `resolve_review_recommendation`) are SECURITY DEFINER with an empty search path and no client EXECUTE; an invoker trigger fails every signed-in save with 42501, and granting the helper to clients would expose it.
 
 - Decision-signal SQL is generated from canonical app registries and verified against normalized database definitions; private safe-value helpers and a single eligible-root snapshot keep malformed history and duplicate Timeline events out of public consensus.
 - Decision signals are read only via `get_entity_decision_signals` through `decisionSignalService` (fail-closed parser) and `useEntityDecisionSignals`, keyed `['entity-decision-signals', entityId, viewerId|'guest']`; the review-change bridge invalidates them on review/follow changes and removes other viewers' partitions, so Circle data never crosses accounts.

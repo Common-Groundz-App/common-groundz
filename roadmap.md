@@ -1,5 +1,9 @@
 # Roadmap
 
+## Review publishing permission fix (42501)
+- [x] Review validator made SECURITY DEFINER (body, owner, trigger scope unchanged); resolver stays client-restricted; Timeline validator untouched. API checks passed with no rows created (docs/verification/review-publish-permission-fix.md).
+- [ ] Owner retry of the Kapoor's Cafe draft from a real signed-in session — signed-in sessions cannot be minted for this project.
+
 ## Phase 11.5 For You / Most Recent refinement
 - [x] Implement inclusive Circle-first For You, chronological Most Recent, guest intent continuation/dismissal and viewer/loading isolation.
 - [x] Verified focused tests, full Vitest (134 files; 1,477 passed / 3 skipped), real guest desktop/mobile prompt dismissal and public-list preservation; automatic build OK. Independent TypeScript/production commands prohibited by harness instructions.
