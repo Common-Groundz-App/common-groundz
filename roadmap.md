@@ -607,5 +607,8 @@ cross-read between them.
 - [ ] Admin functions called by a real signed-in admin, and refusal for a real user/moderator, on the live database — signed-in sessions cannot be minted for this project (covered in the isolated database only).
 - [ ] Admin screen for blocking phrases (tracked separately; owner wants a practical takedown process before wider rollout — today: owner path or admin functions).
 - [ ] Polish: "Show 1 more mentions" should read "mention" for one; on phones the six initial tags are all predefined on Kapoor's Cafe, so typed phrases appear only after Show more — owner decision.
+- [x] Step 3B close-out (2026-12-11): phone selection shows up to two reviewer-typed phrases among six (group leaders kept, one per group); "Show 1 more mention" grammar; 127 entity-v4 tests pass; preview guest desktop/phone checked.
+- [ ] Publish needed: the published site still serves the pre-Phase-13 Overview (shows "Circle Certified", no "What Reviewers Mention"); waits on the owner asking to publish, then re-check the published address.
+- [ ] Signed-in Overview/Circle and admin block/unblock by a real admin: cannot be automated (no session can be created for this project); owner confirmed custom tags appear when signed in; admin RPC check waits on the owner running it.
 - [ ] Step 3B.1 custom food descriptors for food entities — after 3B. Step 3C category-aware suggestions and restaurant food questions — later.
 - No admin screen for phrase blocks yet; RPC only.

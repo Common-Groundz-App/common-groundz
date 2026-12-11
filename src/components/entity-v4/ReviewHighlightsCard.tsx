@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { curatedHighlightsDisplay, visibleMentions, type DecisionSignalsState, type MentionField } from './curatedHighlightsDisplay';
+import { curatedHighlightsDisplay, showMoreLabel, visibleMentions, type DecisionSignalsState, type MentionField } from './curatedHighlightsDisplay';
 
 interface Props { entityId: string; entityType?: string | null; decisionSignals: DecisionSignalsState }
 const icons = { liked: Sparkles, could_be_better: TriangleAlert, best_for: Target, food_tags: Utensils };
@@ -65,7 +65,7 @@ function HighlightsContent({ entityId, entityType, decisionSignals }: Props) {
         </div>
         {collapsed.hidden > 0 && (
           <Button type="button" variant="ghost" size="sm" className="mt-3 min-h-11 text-muted-foreground" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>
-            {expanded ? 'Show fewer' : `Show ${shown.hidden} more mentions`}
+            {expanded ? 'Show fewer' : showMoreLabel(collapsed.hidden)}
             {expanded ? <ChevronUp aria-hidden="true" className="ml-1 h-4 w-4" /> : <ChevronDown aria-hidden="true" className="ml-1 h-4 w-4" />}
           </Button>
         )}

@@ -82,3 +82,11 @@ So a block applies to the next database read; **a page that is already open keep
 - The admin RPCs called by a real signed-in admin, and refusal for a real ordinary user and a real moderator (covered only in the isolated database: guest, identity-less, user, moderator, NULL role refused; admin allowed). Signed-in sessions cannot be minted for this project.
 - Signed-in page view (Circle scope with custom phrases); guest view only.
 - Published site: checked through the preview against the live database.
+
+## Close-out (2026-12-11, frontend only)
+- Phone selection (`mobileSelection`): each group keeps its first server-ranked mention; up to two places go to the reviewer-typed phrases with the most reviewers (one per group, never above a group limit, a typed group leader counts towards the two); remaining places go to the next server-ranked mention with the most reviewers, preferring the group showing fewest. Six in total. Desktop and expanded lists are unchanged server prefixes. Counts and eligibility untouched.
+- Kapoor's Cafe, phone, preview against live data: Highlights "Great ambience 3, Quite place 3"; Watch-outs "Hard to find 3, pricey 2"; Best For "Family 3, Celebrations 3"; button "Show 3 more mentions"; expanded shows all nine in server order. Desktop: unchanged 3/2/3, button "Show 1 more mention".
+- Tests: `bunx vitest run src/components/entity-v4` 127 passed (curatedHighlights 27, of which 9 new).
+- Published site (https://common-groundz.lovable.app), guest: serves an older build — Trust Summary still shows "Circle Certified" and the "What Reviewers Mention" card is absent. Phase 13 frontend work is not published. NOT VERIFIED until published.
+- Signed-in Overview/Circle: `lovable auth-session --self` refused (user-managed backend). Owner reports signing in and seeing custom tags. Circle scope not independently verified.
+- Admin block/unblock by a real admin and refusal for a real ordinary user: NOT VERIFIED on live (same reason). Owner-level takedown path unchanged.

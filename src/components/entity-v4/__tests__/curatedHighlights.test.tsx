@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { EntityDecisionSignals, CuratedFieldSignal } from '@/services/decisionSignalService';
-import { curatedHighlightsDisplay, visibleMentions } from '../curatedHighlightsDisplay';
+import { curatedHighlightsDisplay, showMoreLabel, visibleMentions } from '../curatedHighlightsDisplay';
 
 const state = vi.hoisted(() => ({ user: null as { id: string } | null, loading: false, mobile: false, fetch: vi.fn() }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: state.user, isLoading: state.loading }) }));
@@ -100,6 +100,80 @@ describe('recurring custom phrases from the server', () => {
     const data = payload();
     data.community.curated.liked.tags.unshift({ id: 'custom:liked:abc', label: 'Once only', sentiment: 'positive', emoji: null, reviewers: 1, display_eligible: false, source: 'custom' });
     expect(curatedHighlightsDisplay(data, 'food')[0].tags.map(t => t.label)).not.toContain('Once only');
+  });
+});
+
+describe('phone places for reviewer-typed phrases', () => {
+  const tag = (label: string, reviewers: number, typed = false) => ({ id: `${typed ? 'custom:' : ''}${label}`, label, emoji: null, sentiment: null, reviewers, display_eligible: true, ...(typed ? { source: 'custom' as const } : { source: 'canonical' as const }) });
+  const kapoor = () => {
+    const data = payload();
+    data.community.curated = {
+      liked: { respondents: 3, display_eligible: true, tags: [tag('Great ambience', 3), tag('Good service', 3), tag('Very clean', 3), tag('Quite place', 3, true)] },
+      could_be_better: { respondents: 3, display_eligible: true, tags: [tag('Hard to find', 3), tag('pricey', 2, true)] },
+      best_for: { respondents: 3, display_eligible: true, tags: [tag('Family', 3), tag('Celebrations', 3), tag('party', 2, true)] },
+    };
+    return data;
+  };
+  const labels = (data: EntityDecisionSignals, mobile = true, expanded = false) => {
+    const shown = visibleMentions(curatedHighlightsDisplay(data, 'place'), mobile, expanded);
+    return { labels: shown.groups.map(g => g.tags.map(t => t.label)), hidden: shown.hidden, tags: shown.groups.flatMap(g => g.tags) };
+  };
+
+  it('shows two typed phrases among six on a phone, keeping every group leader and server order', () => {
+    const shown = labels(kapoor());
+    expect(shown.labels).toEqual([['Great ambience', 'Quite place'], ['Hard to find', 'pricey'], ['Family', 'Celebrations']]);
+    expect(shown.hidden).toBe(3);
+  });
+  it('never changes the reviewer counts it is given', () => {
+    expect(labels(kapoor()).tags.map(t => t.reviewers)).toEqual([3, 3, 3, 2, 3, 3]);
+  });
+  it('leaves the desktop selection and the expanded list in server order', () => {
+    expect(labels(kapoor(), false).labels).toEqual([['Great ambience', 'Good service', 'Very clean'], ['Hard to find', 'pricey'], ['Family', 'Celebrations', 'party']]);
+    expect(labels(kapoor(), true, true).labels[0]).toEqual(['Great ambience', 'Good service', 'Very clean', 'Quite place']);
+  });
+  it('gives typed phrases at most two places and one per group, choosing the most reviewers', () => {
+    const data = kapoor();
+    data.community.curated.liked.tags.push(tag('roomy', 2, true));
+    data.community.curated.best_for.tags[2] = tag('party', 3, true);
+    const shown = labels(data);
+    expect(shown.labels).toEqual([['Great ambience', 'Good service', 'Quite place'], ['Hard to find'], ['Family', 'party']]);
+    expect(shown.tags.filter(t => t.source === 'custom')).toHaveLength(2);
+  });
+  it('counts a typed phrase that already leads its group towards the two places', () => {
+    const data = kapoor();
+    data.community.curated.could_be_better.tags = [tag('pricey', 3, true), tag('Hard to find', 2)];
+    expect(labels(data).tags.filter(t => t.source === 'custom').map(t => t.label)).toEqual(['Quite place', 'pricey']);
+  });
+  it('keeps the previous phone selection when no typed phrase is eligible', () => {
+    const data = kapoor();
+    Object.values(data.community.curated).forEach(f => { f.tags = f.tags.filter(t => t.source !== 'custom'); });
+    expect(labels(data).labels).toEqual([['Great ambience', 'Good service', 'Very clean'], ['Hard to find'], ['Family', 'Celebrations']]);
+  });
+  it('never exceeds six mentions or a group limit', () => {
+    const data = payload();
+    Object.values(data.community.curated).forEach(f => f.tags.forEach((t, i) => { if (i > 0) t.source = 'custom'; }));
+    const shown = visibleMentions(curatedHighlightsDisplay(data, 'food'), true, false);
+    expect(shown.groups.map(g => g.tags.length)).toEqual([2, 2, 1, 1]);
+    expect(shown.groups.flatMap(g => g.tags).filter(t => t.source === 'custom')).toHaveLength(2);
+  });
+});
+
+describe('show more wording', () => {
+  it('uses the singular for one hidden mention and the plural otherwise', () => {
+    expect(showMoreLabel(1)).toBe('Show 1 more mention');
+    expect(showMoreLabel(2)).toBe('Show 2 more mentions');
+    expect(showMoreLabel(14)).toBe('Show 14 more mentions');
+  });
+  it('renders the singular, then Show fewer once expanded', () => {
+    const data = payload();
+    data.community.curated = { liked: field('liked', 4) };
+    render(<ReviewHighlightsCard {...props(data)} />);
+    const button = screen.getByRole('button');
+    expect(button.textContent).toBe('Show 1 more mention');
+    fireEvent.click(button);
+    expect(button.textContent).toBe('Show fewer');
+    fireEvent.click(button);
+    expect(button.textContent).toBe('Show 1 more mention');
   });
 });
 
