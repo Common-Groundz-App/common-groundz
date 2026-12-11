@@ -237,3 +237,30 @@ it('shares one real query between highlights and existing metrics, preserving vi
   expect(state.fetch.mock.calls[2].slice(0, 2)).toEqual(['e1', 'B']);
   view.unmount(); client.clear();
 });
+
+describe('typed food descriptors (Step 3B.1 server shape)', () => {
+  // Shape returned by the deployed aggregation for a reviewer-typed descriptor:
+  // custom id, no sentiment, no emoji, source "custom".
+  const typed = { id: 'custom:food_tags:' + 'a'.repeat(64), label: 'Garlicky', sentiment: null, emoji: null, reviewers: 3, display_eligible: true, source: 'custom' as const };
+  const single = { ...typed, id: 'custom:food_tags:' + 'b'.repeat(64), label: 'Smoky', reviewers: 1, display_eligible: false };
+  const spicy = { id: 'Spicy', label: 'Spicy', sentiment: null, emoji: '🌶️', reviewers: 2, display_eligible: true, source: 'canonical' as const };
+  const food = () => { const data = payload(); data.community.curated.food_tags = { respondents: 3, display_eligible: true, tags: [typed, spicy, single] }; return data; };
+
+  it('passes the fail-closed parser unchanged', async () => {
+    const { parseEntityDecisionSignals } = await vi.importActual<typeof import('@/services/decisionSignalService')>('@/services/decisionSignalService');
+    expect(parseEntityDecisionSignals(JSON.parse(JSON.stringify(food())), true).community.curated.food_tags.tags[0]).toEqual(typed);
+  });
+  it('shows an eligible typed descriptor beside predefined ones in server order, for food entities only', () => {
+    const group = curatedHighlightsDisplay(food(), 'food').find(g => g.field === 'food_tags');
+    expect(group?.tags.map(t => [t.label, t.reviewers])).toEqual([['Garlicky', 3], ['Spicy', 2]]);
+    expect(curatedHighlightsDisplay(food(), 'place').map(g => g.field)).not.toContain('food_tags');
+  });
+  it('renders it as plain text with its count and no badge', () => {
+    render(<ReviewHighlightsCard {...props(food())} />);
+    const chip = screen.getByText('Garlicky').closest('li');
+    expect(chip).not.toBeNull();
+    expect(chip?.textContent).toContain('3');
+    expect(chip?.textContent?.toLowerCase()).not.toContain('custom');
+    expect(screen.queryByText('Smoky')).toBeNull();
+  });
+});

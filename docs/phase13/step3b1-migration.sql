@@ -1,4 +1,4 @@
--- DRAFT, NOT APPLIED. Phase 13 Step 3B.1: recurring reviewer-typed food descriptors.
+-- APPLIED 2026-12-11 as supabase/migrations/20261211090032_1a26a192-bab9-4e31-a7c0-fa0b2696ab41.sql (unchanged apart from this line). Phase 13 Step 3B.1: recurring reviewer-typed food descriptors.
 -- Extends the Step 3B custom-phrase aggregation to metadata.food_tags (food
 -- entities only) and lets the phrase blocklist target that field.
 -- No stored review data changes. No new objects. get_entity_decision_signals,

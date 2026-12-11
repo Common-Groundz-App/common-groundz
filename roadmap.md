@@ -616,4 +616,6 @@ cross-read between them.
 ## Phase 13 Step 3B.1 — typed food descriptors
 - [x] Draft `docs/phase13/step3b1-migration.sql` (constraint, admin field list, three edits in `aggregate_scope`) plus two-part non-destructive rollback.
 - [x] Isolated verification: 12B 79/79, 3B 91/91, 3B.1 47/47, non-food parity 48/48 real + 16/16 synthetic, rollback rehearsed with and without block records. See docs/phase13/step3b1-verification.md.
-- [ ] Apply to the live database — waits on the owner's approval of the tested SQL; then re-check installed definitions and live parity.
+- [x] Applied to the live database 2026-12-11 (`20261211090032_…`): installed definitions equal the tested ones; guest output 49/49 identical before/after; blocks/history preserved; food-field takedown checked through the owner path; 3 frontend fixture tests added.
+- [ ] Admin block/unblock for food descriptors by a real signed-in admin — cannot be automated here; waits on the owner.
+- [ ] Owner closes Step 3B.1; Step 3C not started.
