@@ -1,3 +1,4 @@
+-- APPLIED 2026-12-11 as supabase/migrations/20261211074712_c6328d4e-8a27-4c18-a6ef-652e0d28b534.sql (kept as the reviewed reference).
 -- Phase 13 Step 3B: custom observation aggregation (liked / could_be_better /
 -- best_for) plus a phrase blocklist with append-only history.
 -- No stored review data changes. food_tags aggregation is untouched (Step 3B.1).

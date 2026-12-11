@@ -1,6 +1,6 @@
-# Phase 13 Step 3B — recurring custom phrases (draft verified in isolation, 2026-12-11)
+# Phase 13 Step 3B — recurring custom phrases
 
-**Status: NOT applied to the shared database.** The draft is `docs/phase13/step3b-migration.sql`; everything below ran on a throwaway PostgreSQL 17.12 cluster (`bash scripts/phase13/step3b/run-local.sh`, locale en_US.UTF-8 as in production 17.6).
+**Status: APPLIED to the shared database on 2026-12-11 (migration `20261211074712_c6328d4e…`). See "Deployment" at the end; the sections before it record the isolated verification done first.** The script is `docs/phase13/step3b-migration.sql`; everything below ran on a throwaway PostgreSQL 17.12 cluster (`bash scripts/phase13/step3b/run-local.sh`, locale en_US.UTF-8 as in production 17.6).
 
 ## Decisions fixed in this draft
 - **Scope of aggregation:** custom entries of `liked`, `could_be_better`, `best_for` only. `food_tags` path is unchanged (Step 3B.1).
@@ -44,3 +44,41 @@ Step 3B assertions cover: whitespace/Unicode/case normalization; negation, spell
 - Nothing has run on the shared database; the admin RPCs have not been called by a real signed-in admin.
 - No browser check of real custom chips (they do not exist until the draft is applied).
 - `private_decision_engine` tables are owner-only; operating blocks today needs an admin session calling the RPC or the owner's SQL editor.
+
+## Deployment (2026-12-11)
+| Step | Result |
+|---|---|
+| Baseline before applying: installed source md5 of aggregate, reader, resolver | identical to the tested baseline (`8e4f90a7…`, `4e2c07fa…`, `08e82634…`) |
+| Rollback | `docs/phase13/step3b-rollback.sql`; rehearsed locally: restores both functions to the baseline md5, removes Step 3B objects, Phase 12B 79 / 79 afterwards. It drops the history table, so export history first. |
+| Local re-run immediately before applying | Phase 12B 79 / 79, Step 3B 91 / 91, real-data parity as before |
+| Applied | one transaction through the migration tool, the reviewed script unchanged |
+| Installed definitions | source md5 of all 9 new/replaced functions equals the locally tested ones (`aggregate_scope b04e2212…`, reader `e528ba4f…`); helpers and resolver untouched |
+| Rights | private helpers and both tables: owner only, RLS on, no policies; reader: anon + authenticated; admin RPCs: authenticated only (role check inside); 4 triggers present |
+| Live guest RPC, all 49 entities, after vs locally tested output | 49 / 49 identical |
+| Live before vs after (custom tags and `source` removed) | 47 identical; 2 differ in respondents only (the two expected entities); recommendation, repeat intent, rating, timeline, attributes identical for all 49 |
+| Eligible custom phrases on live data | only Kapoor's Cafe: "Quite place" 3 (Highlights), "pricey" 2 (Watch-outs), "party" 2 (Best For); "roomy", "charging" stay 1 and hidden; no curated/custom duplicates |
+| Guest calls to both admin RPCs (live) | refused, 42501 |
+| Browser, live data, guest, 1280 and 390 wide | desktop collapsed 3 / 2 / 3 with "pricey" and "party" visible and "Show 1 more mentions" revealing "Quite place"; phone collapsed 3 / 1 / 2 (six tags, all curated because they rank first), "Show 3 more mentions" reveals the three custom phrases; Show fewer works; plain text, no badge; no horizontal overflow; Trust Summary unchanged |
+| Takedown on live data (owner path, because no signed-in session can be minted here) | blocked "party" for Best For 07:51–07:54 UTC: tag gone from the RPC and from a fresh page load; respondents 3 / 3 / 3 unchanged; every other tag and all 48 other entities unchanged; after unblocking, 49 / 49 identical to the post-deployment snapshot; history holds both rows (ids 1, 2) |
+| Linter | 2 notes "RLS enabled, no policy" (intended: owner-only tables) and 2 warnings "signed-in users can execute SECURITY DEFINER" for the admin RPCs (intended: the admin check is inside and fails closed) |
+
+### Freshness (measured in the browser with a controlled clock)
+The decision-signals query has `staleTime` 60 s, no polling, and window-focus refetch is off app-wide. Measured request counts:
+- page left open for 10 minutes: 0 new requests; tab refocused: 0;
+- leaving the entity page and returning after more than 60 s: refetch; within 60 s: none (cached);
+- full reload: refetch. Also refetches after a network reconnect and when a review or follow changes in that tab.
+
+So a block applies to the next database read; **a page that is already open keeps showing the phrase until it is reloaded or revisited.** There is no maximum delay for an open tab.
+
+### Operating a takedown (no admin screen yet)
+- Scope: one field (`liked`, `could_be_better`, `best_for`) or all three (`*`); applies to every entity; typed phrases only, never curated tags. Matching ignores capitals and extra spaces.
+- Verified path: the database owner adds or removes a row in `private_decision_engine.blocked_phrases` (ask in the Lovable chat, or run in the SQL editor):
+  `INSERT INTO private_decision_engine.blocked_phrases(field, normalized_phrase, reason) VALUES ('*', private_decision_engine.phrase_key('the phrase'), 'why');`
+  `DELETE FROM private_decision_engine.blocked_phrases WHERE field = '*' AND normalized_phrase = private_decision_engine.phrase_key('the phrase');`
+  History: `SELECT * FROM private_decision_engine.blocked_phrase_audit ORDER BY id;` (owner-path entries have no actor).
+- Admin RPC path (records the admin as actor): `admin_set_decision_phrase_block(p_phrase, p_blocked, p_field, p_reason)` and `admin_list_decision_phrase_blocks()` from a signed-in admin session. Not exercised on the live database.
+
+### Still not verified on the live database
+- The admin RPCs called by a real signed-in admin, and refusal for a real ordinary user and a real moderator (covered only in the isolated database: guest, identity-less, user, moderator, NULL role refused; admin allowed). Signed-in sessions cannot be minted for this project.
+- Signed-in page view (Circle scope with custom phrases); guest view only.
+- Published site: checked through the preview against the live database.

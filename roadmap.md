@@ -603,7 +603,9 @@ cross-read between them.
 ## Phase 13 Step 3B — recurring custom phrases
 - [x] Draft `docs/phase13/step3b-migration.sql`: custom `liked`/`could_be_better`/`best_for` aggregation, shared normalization, full SHA-256 ids, `source`, blocklist with append-only history, fail-closed admin RPCs.
 - [x] Isolated verification: Phase 12B 79/79 before and after (one intended expectation change), Step 3B 91/91, production vs local parity 49/49 entities, 47/49 unchanged apart from custom tags (2 respondent-only changes). See docs/phase13/step3b-verification.md.
-- [ ] Apply the draft to the shared database — awaits the owner's approval of the reviewed draft.
-- [ ] After applying: check Kapoor's Cafe chips in the browser and one real admin block/unblock.
+- [x] Applied to the live database 2026-12-11 (baseline re-checked, rollback script rehearsed); installed definitions equal the tested ones; live output 49/49 equal to the tested output; Kapoor's Cafe shows "Quite place" 3, "pricey" 2, "party" 2; guest desktop/phone browser check passed; block/unblock verified through the owner path with unchanged respondents. See docs/phase13/step3b-verification.md "Deployment".
+- [ ] Admin functions called by a real signed-in admin, and refusal for a real user/moderator, on the live database — signed-in sessions cannot be minted for this project (covered in the isolated database only).
+- [ ] Admin screen for blocking phrases (tracked separately; owner wants a practical takedown process before wider rollout — today: owner path or admin functions).
+- [ ] Polish: "Show 1 more mentions" should read "mention" for one; on phones the six initial tags are all predefined on Kapoor's Cafe, so typed phrases appear only after Show more — owner decision.
 - [ ] Step 3B.1 custom food descriptors for food entities — after 3B. Step 3C category-aware suggestions and restaurant food questions — later.
 - No admin screen for phrase blocks yet; RPC only.
