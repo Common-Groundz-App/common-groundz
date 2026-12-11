@@ -610,5 +610,10 @@ cross-read between them.
 - [x] Step 3B close-out (2026-12-11): phone selection shows up to two reviewer-typed phrases among six (group leaders kept, one per group); "Show 1 more mention" grammar; 127 entity-v4 tests pass; preview guest desktop/phone checked.
 - [ ] Publish needed: the published site still serves the pre-Phase-13 Overview (shows "Circle Certified", no "What Reviewers Mention"); waits on the owner asking to publish, then re-check the published address.
 - [ ] Signed-in Overview/Circle and admin block/unblock by a real admin: cannot be automated (no session can be created for this project); owner confirmed custom tags appear when signed in; admin RPC check waits on the owner running it.
-- [ ] Step 3B.1 custom food descriptors for food entities — after 3B. Step 3C category-aware suggestions and restaurant food questions — later.
+- [ ] Step 3C category-aware suggestions and restaurant food questions — later.
 - No admin screen for phrase blocks yet; RPC only.
+
+## Phase 13 Step 3B.1 — typed food descriptors
+- [x] Draft `docs/phase13/step3b1-migration.sql` (constraint, admin field list, three edits in `aggregate_scope`) plus two-part non-destructive rollback.
+- [x] Isolated verification: 12B 79/79, 3B 91/91, 3B.1 47/47, non-food parity 48/48 real + 16/16 synthetic, rollback rehearsed with and without block records. See docs/phase13/step3b1-verification.md.
+- [ ] Apply to the live database — waits on the owner's approval of the tested SQL; then re-check installed definitions and live parity.
