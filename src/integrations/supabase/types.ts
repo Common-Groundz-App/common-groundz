@@ -4309,6 +4309,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_list_decision_phrase_blocks: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_list_media_deletion_candidates: {
         Args: { p_limit?: number; p_status?: string }
         Returns: {
@@ -4457,6 +4461,15 @@ export type Database = {
       }
       admin_run_mux_dry_run: { Args: { p_batch?: number }; Returns: Json }
       admin_run_mux_sweep: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_set_decision_phrase_block: {
+        Args: {
+          p_blocked: boolean
+          p_field?: string
+          p_phrase: string
+          p_reason?: string
+        }
+        Returns: boolean
+      }
       admin_set_mux_live_deletion: {
         Args: { p_enabled: boolean }
         Returns: Json
