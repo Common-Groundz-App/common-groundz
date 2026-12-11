@@ -86,6 +86,23 @@ describe('server-authoritative curated display', () => {
   });
 });
 
+describe('recurring custom phrases from the server', () => {
+  it('shows a custom phrase like any other mention: plain text, server count, no source badge', () => {
+    const data = payload();
+    data.community.curated.liked.tags.unshift({ id: 'custom:liked:abc', label: '<img src=x> Quite place', sentiment: 'positive', emoji: null, reviewers: 9, display_eligible: true, source: 'custom' });
+    render(<ReviewHighlightsCard {...props(data)} />);
+    const first = within(screen.getByRole('list', { name: 'Highlights' })).getAllByRole('listitem')[0];
+    expect(first.textContent).toBe('<img src=x> Quite place · 9, 9 reviewers');
+    expect(first.querySelector('img')).toBeNull();
+    expect(screen.getByRole('region').textContent).not.toMatch(/custom/i);
+  });
+  it('still requires the server display flag for a custom phrase', () => {
+    const data = payload();
+    data.community.curated.liked.tags.unshift({ id: 'custom:liked:abc', label: 'Once only', sentiment: 'positive', emoji: null, reviewers: 1, display_eligible: false, source: 'custom' });
+    expect(curatedHighlightsDisplay(data, 'food')[0].tags.map(t => t.label)).not.toContain('Once only');
+  });
+});
+
 describe('progressive disclosure and partition boundaries', () => {
   it('shows six mobile mentions and expands/collapses all twenty eligible mentions', () => {
     state.mobile = true; render(<ReviewHighlightsCard {...props()} />);

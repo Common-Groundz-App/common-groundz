@@ -27,6 +27,8 @@ export interface RatingSignal {
 export interface CuratedTagSignal {
   id: string; label: string; sentiment: string | null; emoji: string | null;
   reviewers: number; display_eligible: boolean;
+  /** Step 3B: 'custom' = a recurring reviewer-typed phrase. Internal only; never shown as a badge. */
+  source?: 'canonical' | 'custom';
 }
 export interface CuratedFieldSignal { respondents: number; display_eligible: boolean; tags: CuratedTagSignal[] }
 export interface AttributeSignal { id: string; label: string; respondents: number; average: number }

@@ -599,3 +599,11 @@ cross-read between them.
 - [x] Verification: 16 new + 40 metric tests; full suite 1,563 passed / 3 skipped; automatic build OK; live guest sparse pages and eligible place/food fixtures desktop/mobile/light/dark, one decision RPC per navigation. See docs/phase13/step3a-verification.md; expected asynchronous insertion shift measured, not zero-jank.
 - [ ] Genuine authenticated browser acceptance — blocked by unavailable authorized user-managed Supabase session.
 - Composer internal whitespace is not collapsed by current NFC + trim normalization; separate follow-up, no composer changes in this step.
+
+## Phase 13 Step 3B — recurring custom phrases
+- [x] Draft `docs/phase13/step3b-migration.sql`: custom `liked`/`could_be_better`/`best_for` aggregation, shared normalization, full SHA-256 ids, `source`, blocklist with append-only history, fail-closed admin RPCs.
+- [x] Isolated verification: Phase 12B 79/79 before and after (one intended expectation change), Step 3B 91/91, production vs local parity 49/49 entities, 47/49 unchanged apart from custom tags (2 respondent-only changes). See docs/phase13/step3b-verification.md.
+- [ ] Apply the draft to the shared database — awaits the owner's approval of the reviewed draft.
+- [ ] After applying: check Kapoor's Cafe chips in the browser and one real admin block/unblock.
+- [ ] Step 3B.1 custom food descriptors for food entities — after 3B. Step 3C category-aware suggestions and restaurant food questions — later.
+- No admin screen for phrase blocks yet; RPC only.
