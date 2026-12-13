@@ -41,6 +41,7 @@ product (Anti Dandruff Shampoo). `good_texture` also exists for food (separate c
   Step 3B.1 47, Step 3C.2 15 assertions pass; registry parity 342; idempotent; rollback refuses when
   a review uses a tag, otherwise restores the baseline (Step 3C.1 11 pass again).
 - Focused app tests: 135 passed (classification/vocabulary 112, composer lifecycle 23).
+- Full suite: 143 files; 1,713 passed, 3 skipped (the seed-parity test now also reads this draft). Build OK.
 
 ## Still to do after owner approval of the SQL
 
