@@ -610,7 +610,7 @@ cross-read between them.
 - [x] Step 3B close-out (2026-12-11): phone selection shows up to two reviewer-typed phrases among six (group leaders kept, one per group); "Show 1 more mention" grammar; 127 entity-v4 tests pass; preview guest desktop/phone checked.
 - [ ] Publish needed: the published site still serves the pre-Phase-13 Overview (shows "Circle Certified", no "What Reviewers Mention"); waits on the owner asking to publish, then re-check the published address.
 - [ ] Signed-in Overview/Circle and admin block/unblock by a real admin: cannot be automated (no session can be created for this project); owner confirmed custom tags appear when signed in; admin RPC check waits on the owner running it.
-- [ ] Step 3C category-aware suggestions and restaurant food questions — later.
+- [ ] Step 3C category-aware suggestions and restaurant food questions — in progress as Step 3C.1 (see below).
 - No admin screen for phrase blocks yet; RPC only.
 
 ## Phase 13 Step 3B.1 — typed food descriptors
@@ -618,4 +618,10 @@ cross-read between them.
 - [x] Isolated verification: 12B 79/79, 3B 91/91, 3B.1 47/47, non-food parity 48/48 real + 16/16 synthetic, rollback rehearsed with and without block records. See docs/phase13/step3b1-verification.md.
 - [x] Applied to the live database 2026-12-11 (`20261211090032_…`): installed definitions equal the tested ones; guest output 49/49 identical before/after; blocks/history preserved; food-field takedown checked through the owner path; 3 frontend fixture tests added.
 - [ ] Admin block/unblock for food descriptors by a real signed-in admin — cannot be automated here; waits on the owner.
-- [ ] Owner closes Step 3B.1; Step 3C not started.
+- [x] Owner closed Step 3B.1 (2026-12-13).
+
+## Phase 13 Step 3C.1 — subtype-aware suggestions (dining first)
+- [x] Checkpoint A — classification foundation (type inventory, profile families, resolver; nothing activated; 75 tests; live read-only run). See docs/phase13/step3c1-checkpoint-a.md.
+- [ ] Checkpoint B — five dining tags: app vocabulary + additive migration that fails on conflicting definitions, regression tests, targeted rollback; present tested SQL for approval before applying.
+- [ ] Checkpoint C — after backend registration: activate dining, pass place details through every composer entry path (search/quick-add still to verify), historical edits, Decision Signals check.
+- [ ] Separate: Places API (New) migration assessment; admin moderation screen; republish (owner approval only).

@@ -68,6 +68,7 @@ const nodeIncludes = [
   'src/components/profile/reviews/__tests__/phase3dCompatibility.test.ts',
   'src/components/profile/reviews/__tests__/reviewSubjectPolicy.test.ts',
   'src/components/profile/reviews/__tests__/questionnaireResolution.test.ts',
+  'src/components/profile/reviews/__tests__/phase13Step3cClassification.test.ts',
 
   'src/services/__tests__/offeringPairParity.test.ts',
   'src/services/review/__tests__/recommendationResolver.test.ts',
