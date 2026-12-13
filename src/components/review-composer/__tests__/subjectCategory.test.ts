@@ -66,3 +66,40 @@ describe('dining activation (Checkpoint C)', () => {
     expect(getQuestionnaireContext({ caps: MODES['edit-review'], values: reopened, stored, subjectOrigin: 'loaded' }).activeProfile).toBe('dining');
   });
 });
+
+/* Step 3C.2 Checkpoint 1: haircare. Suggestions only; storage stays canonical. */
+const HAIRCARE_CATEGORY = '3b249ad9-3781-40e5-be37-72abce650a4a';
+const HAIRCARE_IDS = ['gentle_on_scalp', 'pleasant_fragrance', 'good_texture', 'feels_drying', 'causes_buildup', 'overpowering_scent', 'poor_packaging'];
+const shampoo = { id: 'shampoo-id', name: 'Shampoo', type: 'product', metadata: null, providerName: null, categoryId: HAIRCARE_CATEGORY };
+
+describe('haircare lifecycle (Step 3C.2)', () => {
+  it('carries the category from a loaded or picked entity row into the subject', () => {
+    expect(toSubject({ id: 'e', name: 'Shampoo', type: 'product', category_id: HAIRCARE_CATEGORY } as never, null).categoryId).toBe(HAIRCARE_CATEGORY);
+  });
+  it('keeps product questions, attributes and saved category unchanged', () => {
+    const q = getQuestionnaireContext({ caps: MODES['create-review'], values: { ...emptyComposerValues(), subject: shampoo }, stored: null, subjectOrigin: 'user-selected' });
+    expect(q.category).toBe('product');
+    expect(q.resolution?.mode === 'canonical' && q.resolution.config).toBe(QUESTIONNAIRE_REGISTRY.product);
+  });
+  it.each(HAIRCARE_IDS)('saves, reopens and edits %s without changing historical answers', (id) => {
+    const field = ['gentle_on_scalp', 'pleasant_fragrance', 'good_texture'].includes(id) ? 'liked' : 'could_be_better';
+    const values = { ...emptyComposerValues(), subject: shampoo, rating: 4, questionnaire: { choices: { would_recommend: 'yes' }, curated: { [field]: { selected: [id, 'durable'], custom: ['typed'] } } } };
+    const created = buildCreateReviewPayload({ values, userId: 'owner', subjectOrigin: 'entity-page', questionnaireTouched: new Set([field, 'would_recommend']) });
+    expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error('create rejected');
+    expect(created.payload.category).toBe('product');
+    const answers = (created.payload.metadata!.questionnaire as any).answers;
+    expect(answers[field]).toEqual({ selected: [id, 'durable'], custom: ['typed'] });
+    const metadata = { ...created.payload.metadata, questionnaire: { ...(created.payload.metadata!.questionnaire as any), answers: { ...answers, stood_out: { selected: ['packaging'], custom: ['old'] }, future_field: 'preserve' } } };
+    const stored = { ...created.payload, id: 'review', entity: shampoo, status: 'published', metadata } as unknown as StoredReviewRecord;
+    const reopened = hydrateValues({ review: stored }, MODES['edit-review']);
+    expect(reopened.questionnaire.curated[field]).toEqual({ selected: [id, 'durable'], custom: ['typed'] });
+    const edited = buildEditReviewPayload({ values: reopened, stored, questionnaireTouched: new Set([field]) });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) throw new Error('edit rejected');
+    const after = (edited.payload.metadata!.questionnaire as any).answers;
+    expect(after[field]).toEqual({ selected: [id, 'durable'], custom: ['typed'] });
+    expect(after.stood_out).toEqual({ selected: ['packaging'], custom: ['old'] });
+    expect(after.future_field).toBe('preserve');
+  });
+});

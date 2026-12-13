@@ -49,9 +49,10 @@ export const GOOGLE_LEGACY_TABLE_2 = [
 
 /**
  * Domain types per family, in subtype-priority order (the first matching entry
- * names `resolvedSubtype`; provider array order is never used).
+ * names `resolvedSubtype`; provider array order is never used). A family that is
+ * selected by category only (e.g. haircare) has no provider types and is absent.
  */
-const FAMILY_TYPES: Record<Exclude<ProfileFamilyId, 'general'>, { legacy: readonly string[]; new: readonly string[] }> = {
+const FAMILY_TYPES: Partial<Record<Exclude<ProfileFamilyId, 'general'>, { legacy: readonly string[]; new: readonly string[] }>> = {
   dining: {
     legacy: ['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'meal_delivery'],
     new: ['coffee_shop', 'fast_food_restaurant', 'pizza_restaurant', 'steak_house', 'sandwich_shop', 'ice_cream_shop', 'pub', 'wine_bar'],

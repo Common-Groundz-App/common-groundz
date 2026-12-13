@@ -466,6 +466,16 @@ const PROFILE_ADDITIONS: Partial<Record<ObservationType, readonly CuratedTag[]>>
     { value: 'bland_food', label: 'Bland food', emoji: '😐', sentiment: 'negative', profile: 'dining' },
     { value: 'small_portions', label: 'Small portions', emoji: '🤏', sentiment: 'negative', profile: 'dining' },
   ],
+  // Phase 13 Step 3C.2 Checkpoint 1 — haircare products.
+  product: [
+    { value: 'gentle_on_scalp', label: 'Gentle on scalp', emoji: '🌿', sentiment: 'positive', profile: 'haircare' },
+    { value: 'pleasant_fragrance', label: 'Pleasant fragrance', emoji: '🌸', sentiment: 'positive', profile: 'haircare' },
+    { value: 'good_texture', label: 'Good texture', emoji: '🧴', sentiment: 'positive', profile: 'haircare' },
+    { value: 'feels_drying', label: 'Feels drying', emoji: '🌵', sentiment: 'negative', profile: 'haircare' },
+    { value: 'causes_buildup', label: 'Causes buildup', emoji: '🌫️', sentiment: 'negative', profile: 'haircare' },
+    { value: 'overpowering_scent', label: 'Overpowering scent', emoji: '👃', sentiment: 'negative', profile: 'haircare' },
+    { value: 'poor_packaging', label: 'Poor packaging', emoji: '📦', sentiment: 'negative', profile: 'haircare' },
+  ],
 };
 
 function profileAdditions(type: ObservationType, sentiment: TagSentiment): readonly CuratedTag[] {
@@ -579,11 +589,26 @@ export const DINING_SUGGESTION_IDS: Partial<Record<CuratedTagSet, readonly strin
   'best_for:place': ['family', 'friends', 'couples', 'celebrations', 'quick_stop', 'solo'],
 };
 
+/** Haircare leaves Best For on the general product list (not customised yet). */
+export const HAIRCARE_SUGGESTION_IDS: Partial<Record<CuratedTagSet, readonly string[]>> = {
+  'liked:product': ['works_as_described', 'gentle_on_scalp', 'pleasant_fragrance', 'good_texture'],
+  'could_be_better:product': ['feels_drying', 'causes_buildup', 'overpowering_scent', 'poor_packaging'],
+};
+
+/** Per-profile ordered subsets; a tag set a profile does not list keeps its general suggestions. */
+export const PROFILE_SUGGESTION_IDS: Readonly<Record<string, Partial<Record<CuratedTagSet, readonly string[]>>>> = {
+  dining: DINING_SUGGESTION_IDS,
+  haircare: HAIRCARE_SUGGESTION_IDS,
+};
+
 export function getSuggestedVocabulary(tagSet: CuratedTagSet, activeProfile: string | null = null): readonly CuratedTag[] {
-  const ids = activeProfile === 'dining' ? DINING_SUGGESTION_IDS[tagSet] : null;
+  const subsets = activeProfile && Object.prototype.hasOwnProperty.call(PROFILE_SUGGESTION_IDS, activeProfile)
+    ? PROFILE_SUGGESTION_IDS[activeProfile]
+    : null;
+  const ids = subsets?.[tagSet];
   if (ids) return ids.map((id) => {
     const tag = findCuratedTag(tagSet, id);
-    if (!tag) throw new Error(`Missing dining suggestion: ${tagSet}/${id}`);
+    if (!tag) throw new Error(`Missing ${activeProfile} suggestion: ${tagSet}/${id}`);
     return tag;
   });
   return CURATED_TAG_VOCABULARIES[tagSet].filter((t) => !t.profile || t.profile === activeProfile);

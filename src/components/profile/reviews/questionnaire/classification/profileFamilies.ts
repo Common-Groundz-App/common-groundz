@@ -7,7 +7,8 @@
  * `active` is the activation gate: only an active family may select a
  * specialised questionnaire profile. Inactive families still take part in
  * classification, so a hotel with a restaurant is seen as a conflict instead
- * of being treated as a restaurant. Only dining is active after backend vocabulary registration.
+ * of being treated as a restaurant. A family is switched on only after its tags
+ * are registered in the database vocabulary.
  */
 import type { CanonicalEntityType } from '@/services/entityType';
 
@@ -29,6 +30,7 @@ export const PROFILE_FAMILIES = {
   local_services: { canonicalType: 'place', label: 'Local services', active: false },
   education: { canonicalType: 'place', label: 'Education', active: false },
   civic: { canonicalType: 'place', label: 'Civic', active: false },
+  haircare: { canonicalType: 'product', label: 'Haircare', active: false },
 } as const satisfies Record<string, { canonicalType: CanonicalEntityType; label: string; active: boolean }>;
 
 export type SpecificProfileFamilyId = keyof typeof PROFILE_FAMILIES;
@@ -44,8 +46,30 @@ export function familyAppliesTo(family: SpecificProfileFamilyId, type: Canonical
 }
 
 /**
- * Explicit category → family mappings, keyed by `categories.id`.
- * A populated `category_id` is NOT evidence by itself; only an id listed here
- * counts. Empty today: no live category reliably identifies a family.
+ * Explicit category → family mappings. This is the ONLY place a category is
+ * tied to a family; composer code never checks a category itself.
+ *
+ * - Matching is by `categories.id`, which every way into the review form
+ *   already carries, so no caller has to supply a slug.
+ * - `slug` and `entityType` record which category the id is expected to be;
+ *   the database change that registers a family's tags refuses to run unless
+ *   the live category still has that identity.
+ * - No inheritance: a parent, sibling or child category is mapped only by
+ *   adding its own row here. Skincare, Personal Hygiene and the broad
+ *   Beauty & Personal Care parent are deliberately absent.
+ * - A populated `category_id` that is not listed is NOT evidence of anything.
  */
-export const CATEGORY_PROFILE_FAMILIES: Readonly<Record<string, SpecificProfileFamilyId>> = {};
+export interface CategoryProfileMapping {
+  categoryId: string;
+  family: SpecificProfileFamilyId;
+  slug: string;
+  entityType: CanonicalEntityType;
+}
+
+export const CATEGORY_PROFILE_MAPPINGS: readonly CategoryProfileMapping[] = [
+  { categoryId: '3b249ad9-3781-40e5-be37-72abce650a4a', family: 'haircare', slug: 'haircare', entityType: 'product' },
+];
+
+export const CATEGORY_PROFILE_FAMILIES: Readonly<Record<string, SpecificProfileFamilyId>> = Object.fromEntries(
+  CATEGORY_PROFILE_MAPPINGS.map((m) => [m.categoryId, m.family]),
+);

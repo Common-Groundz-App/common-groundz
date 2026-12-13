@@ -1,5 +1,11 @@
 # Roadmap
 
+## Phase 13 Step 3C.2 — category-aware suggestions beyond dining
+- [x] Checkpoint 1 (Haircare, product) prepared: family + category mapping, seven tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c2-checkpoint-1.md)
+- [ ] Checkpoint 1: owner approval of the exact SQL → apply unchanged → verify live → switch haircare on → lifecycle checks → owner signed-in acceptance
+- [ ] Checkpoint 2 (Lodging, place) — separate release after Haircare acceptance; resolve "Maintenance issues" vs existing "Poorly maintained" first
+- Deferred, tracked separately: restaurant dish capture; Skincare and other product profiles; haircare-specific Best For.
+
 ## Review publishing permission fix (42501)
 - [x] Review validator made SECURITY DEFINER (body, owner, trigger scope unchanged); resolver stays client-restricted; Timeline validator untouched. API checks passed with no rows created (docs/verification/review-publish-permission-fix.md).
 - [ ] Owner retry of the Kapoor's Cafe draft from a real signed-in session — signed-in sessions cannot be minted for this project.
