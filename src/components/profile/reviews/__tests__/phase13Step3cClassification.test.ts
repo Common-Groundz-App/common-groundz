@@ -209,3 +209,78 @@ describe('existing questionnaire is untouched by Checkpoint A', () => {
     if (r.mode === 'canonical') expect(r.config).toBe(QUESTIONNAIRE_REGISTRY[type]);
   });
 });
+
+/* ---------------- Checkpoint B — dining vocabulary (registered, not offered) ---------------- */
+import { readFileSync } from 'node:fs';
+import { canonicalDefinitions } from '../../../../../scripts/phase12b/registry';
+import { CURATED_TAG_VOCABULARIES, findCuratedTag, getSuggestedVocabulary, type CuratedTagSet } from '../questionnaire/vocabularies';
+import { addCustomTag } from '../questionnaire/curatedTagInput';
+import { hydrateQuestionnaireAnswers, readQuestionnaireEnvelope } from '../questionnaire/envelope';
+
+const DINING_IDS = ['delicious_food', 'generous_portions', 'slow_service', 'bland_food', 'small_portions'];
+const SETS = Object.keys(CURATED_TAG_VOCABULARIES) as CuratedTagSet[];
+
+describe('dining vocabulary (Checkpoint B)', () => {
+  it('registers exactly five profile-only tags, all for place and the dining family', () => {
+    const found = SETS.flatMap((s) => CURATED_TAG_VOCABULARIES[s].filter((t) => t.profile).map((t) => `${s}/${t.value}/${t.profile}`));
+    expect(found.sort()).toEqual([
+      'could_be_better:place/bland_food/dining',
+      'could_be_better:place/slow_service/dining',
+      'could_be_better:place/small_portions/dining',
+      'liked:place/delicious_food/dining',
+      'liked:place/generous_portions/dining',
+    ]);
+    for (const s of SETS) for (const t of CURATED_TAG_VOCABULARIES[s]) if (t.profile) expect(PROFILE_FAMILIES).toHaveProperty(t.profile);
+  });
+
+  it('appends them after the existing place tags, so no existing position moves', () => {
+    expect(CURATED_TAG_VOCABULARIES['liked:place'].map((t) => t.value)).toEqual([
+      'great_ambience', 'good_service', 'very_clean', 'convenient_location', 'good_value', 'helpful_staff',
+      'delicious_food', 'generous_portions',
+    ]);
+    expect(CURATED_TAG_VOCABULARIES['could_be_better:place'].map((t) => t.value)).toEqual([
+      'hard_to_find', 'long_wait', 'overpriced', 'poor_upkeep', 'unhelpful_service',
+      'slow_service', 'bland_food', 'small_portions',
+    ]);
+  });
+
+  it('offers none of them while no profile is active, and leaves every other list as it was', () => {
+    for (const s of SETS) {
+      const offered = getSuggestedVocabulary(s);
+      expect(offered.some((t) => DINING_IDS.includes(t.value)), s).toBe(false);
+      expect(offered).toEqual(CURATED_TAG_VOCABULARIES[s].filter((t) => !t.profile));
+    }
+    expect(getSuggestedVocabulary('liked:place').length).toBe(6);
+    expect(getSuggestedVocabulary('could_be_better:place').length).toBe(5);
+    expect(getSuggestedVocabulary('liked:place', 'dining').length).toBe(8);
+    expect(getSuggestedVocabulary('liked:place', 'lodging').length).toBe(6);
+  });
+
+  it('keeps typed text as typed text until the tag is offered', () => {
+    const typed = addCustomTag({ selected: [], custom: [] }, 'Slow service', undefined, getSuggestedVocabulary('could_be_better:place'));
+    expect(typed.answer).toEqual({ selected: [], custom: ['Slow service'] });
+  });
+
+  it('recognises and keeps a saved dining tag on any place review', () => {
+    expect(findCuratedTag('liked:place', 'delicious_food')?.label).toBe('Delicious food');
+    const hydrated = hydrateQuestionnaireAnswers(
+      readQuestionnaireEnvelope(
+        { questionnaire: { version: 1, type: 'place', answers: { liked: { selected: ['delicious_food', 'very_clean', 'retired_tag'], custom: ['x'] } } } },
+        'place',
+      ),
+      QUESTIONNAIRE_REGISTRY.place,
+    );
+    expect(hydrated.curated.liked).toEqual({ selected: ['delicious_food', 'very_clean', 'retired_tag'], custom: ['x'] });
+  });
+
+  it('matches the drafted database rows exactly', () => {
+    const sql = readFileSync('docs/phase13/step3c1-migration.sql', 'utf8');
+    const wanted = JSON.parse(sql.slice(sql.indexOf("jsonb := '") + 10, sql.indexOf("]';") + 1));
+    const app = canonicalDefinitions().filter((d) => DINING_IDS.includes(d.id));
+    const key = (d: { field: string; id: string }) => `${d.field}/${d.id}`;
+    expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual(
+      [...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))),
+    );
+    expect(canonicalDefinitions().length).toBe(335);
+  });
+});

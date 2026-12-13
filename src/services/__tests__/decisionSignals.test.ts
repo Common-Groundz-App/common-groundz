@@ -6,7 +6,10 @@ import { CANONICAL_ENTITY_TYPES } from '../entityType';
 const sql = readFileSync('docs/phase12b/decision-signals.sql','utf8');
 const match = sql.match(/\$canonical_seed\$\s*([\s\S]*?)\s*\$canonical_seed\$::jsonb/);
 if (!match) throw new Error('Complete canonical seed not found in approval migration');
-const seed: Definition[] = JSON.parse(match[1]);
+// Phase 13 Step 3C.1 adds five place rows on top of the Phase 12B seed (additive migration).
+const step3c1 = readFileSync('docs/phase13/step3c1-migration.sql','utf8');
+const additions: Definition[] = JSON.parse(step3c1.slice(step3c1.indexOf("jsonb := '") + 10, step3c1.indexOf("]';") + 1));
+const seed: Definition[] = [...JSON.parse(match[1]), ...additions];
 const expected = normalizeDefinitions(canonicalDefinitions());
 
 describe('Phase 12B complete canonical vocabulary parity', () => {

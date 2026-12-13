@@ -19,7 +19,7 @@ import {
   type CuratedTagMutation,
 } from './curatedTagInput';
 import { humanizeTagId } from './curatedTagInput';
-import { getCuratedTagLimits, getCuratedVocabulary, type CuratedTagSet } from './vocabularies';
+import { getCuratedTagLimits, getCuratedVocabulary, getSuggestedVocabulary, type CuratedTagSet } from './vocabularies';
 
 interface CuratedTagSelectorProps {
   tagSet: CuratedTagSet;
@@ -44,6 +44,8 @@ const CuratedTagSelector: React.FC<CuratedTagSelectorProps> = ({
   const [hint, setHint] = useState<string | null>(null);
 
   const vocabulary = getCuratedVocabulary(tagSet);
+  // Offered tags only; profile-only tags stay recognised above but are not offered or matched while typing.
+  const suggested = getSuggestedVocabulary(tagSet);
   const limits = getCuratedTagLimits(tagSet);
   const atCombined = isAtCombinedCap(value, limits);
   const atCustom = isAtCustomCap(value, limits);
@@ -75,7 +77,7 @@ const CuratedTagSelector: React.FC<CuratedTagSelectorProps> = ({
       label={label}
       helperText={helperText}
       hideLabel={hideLabel}
-      suggestions={vocabulary.map((t) => ({ id: t.value, label: t.label, emoji: t.emoji }))}
+      suggestions={suggested.map((t) => ({ id: t.value, label: t.label, emoji: t.emoji }))}
       selectedSuggestionIds={value.selected}
       selectedTags={selectedTags}
       onToggleSuggestion={(id) => apply(toggleCuratedTag(value, id, limits))}
@@ -86,7 +88,7 @@ const CuratedTagSelector: React.FC<CuratedTagSelectorProps> = ({
           apply(removeCustomTag(value, key.slice(CUSTOM_PREFIX.length)));
         }
       }}
-      onSubmitCustom={(draft) => apply(addCustomTag(value, draft, limits, vocabulary))}
+      onSubmitCustom={(draft) => apply(addCustomTag(value, draft, limits, suggested))}
       atLimit={atCombined}
       customDisabled={atCombined || atCustom}
       limitPlaceholder={

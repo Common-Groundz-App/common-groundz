@@ -25,6 +25,12 @@ export interface CuratedTag {
   emoji: string;
   /** Registry metadata only — never persisted. */
   sentiment: TagSentiment;
+  /**
+   * Phase 13 Step 3C.1 — when set, the tag is part of the full vocabulary
+   * (recognised, labelled, aggregated) but is only OFFERED as a suggestion when
+   * this questionnaire profile is active. Never persisted.
+   */
+  profile?: string;
 }
 
 export interface CuratedTagLimits {
@@ -447,6 +453,25 @@ const NEGATIVE_ADDITIONS: Partial<Record<ObservationType, readonly CuratedTag[]>
   others: [{ value: 'poor_quality', label: 'Poor quality', emoji: '👎', sentiment: 'negative' }],
 };
 
+/**
+ * Phase 13 Step 3C.1 — profile-only additions (new stable ids), appended after
+ * the type-wide tags so existing ordinals never move. Each id must exist in the
+ * database vocabulary before its profile is activated.
+ */
+const PROFILE_ADDITIONS: Partial<Record<ObservationType, readonly CuratedTag[]>> = {
+  place: [
+    { value: 'delicious_food', label: 'Delicious food', emoji: '😋', sentiment: 'positive', profile: 'dining' },
+    { value: 'generous_portions', label: 'Generous portions', emoji: '🍽️', sentiment: 'positive', profile: 'dining' },
+    { value: 'slow_service', label: 'Slow service', emoji: '🐢', sentiment: 'negative', profile: 'dining' },
+    { value: 'bland_food', label: 'Bland food', emoji: '😐', sentiment: 'negative', profile: 'dining' },
+    { value: 'small_portions', label: 'Small portions', emoji: '🤏', sentiment: 'negative', profile: 'dining' },
+  ],
+};
+
+function profileAdditions(type: ObservationType, sentiment: TagSentiment): readonly CuratedTag[] {
+  return (PROFILE_ADDITIONS[type] ?? []).filter((t) => t.sentiment === sentiment);
+}
+
 /** Presentation-only relabels; ids unchanged. */
 const LABEL_OVERRIDES: Record<string, string> = { touristy: 'Too touristy' };
 
@@ -456,13 +481,17 @@ function relabel(tag: CuratedTag): CuratedTag {
 }
 
 function likedFor(type: ObservationType): readonly CuratedTag[] {
-  return STOOD_OUT_BY_TYPE[type].filter((t) => t.sentiment === 'positive').map(relabel);
+  return [
+    ...STOOD_OUT_BY_TYPE[type].filter((t) => t.sentiment === 'positive').map(relabel),
+    ...profileAdditions(type, 'positive'),
+  ];
 }
 
 function couldBeBetterFor(type: ObservationType): readonly CuratedTag[] {
   return [
     ...STOOD_OUT_BY_TYPE[type].filter((t) => t.sentiment === 'negative').map(relabel),
     ...(NEGATIVE_ADDITIONS[type] ?? []),
+    ...profileAdditions(type, 'negative'),
   ];
 }
 
@@ -537,6 +566,14 @@ export type CuratedTagSet = keyof typeof CURATED_TAG_VOCABULARIES;
 
 export function getCuratedVocabulary(tagSet: CuratedTagSet): readonly CuratedTag[] {
   return CURATED_TAG_VOCABULARIES[tagSet];
+}
+
+/**
+ * Tags OFFERED in the composer. Profile-only tags are left out unless their
+ * profile is the active one; the full vocabulary above still recognises them.
+ */
+export function getSuggestedVocabulary(tagSet: CuratedTagSet, activeProfile: string | null = null): readonly CuratedTag[] {
+  return CURATED_TAG_VOCABULARIES[tagSet].filter((t) => !t.profile || t.profile === activeProfile);
 }
 
 /** Label lookup for rendering stored codes. Unknown codes are NOT invented here. */

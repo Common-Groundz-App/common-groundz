@@ -622,6 +622,7 @@ cross-read between them.
 
 ## Phase 13 Step 3C.1 — subtype-aware suggestions (dining first)
 - [x] Checkpoint A — classification foundation (type inventory, profile families, resolver; nothing activated; 75 tests; live read-only run). See docs/phase13/step3c1-checkpoint-a.md.
-- [ ] Checkpoint B — five dining tags: app vocabulary + additive migration that fails on conflicting definitions, regression tests, targeted rollback; present tested SQL for approval before applying.
+- [x] Checkpoint B prepared — five dining tags registered in the app (not offered), additive SQL with conflict guards and targeted rollback drafted and verified in isolation. See docs/phase13/step3c1-checkpoint-b.md.
+- [ ] Owner approves docs/phase13/step3c1-migration.sql; then apply unchanged and verify live.
 - [ ] Checkpoint C — after backend registration: activate dining, pass place details through every composer entry path (search/quick-add still to verify), historical edits, Decision Signals check.
 - [ ] Separate: Places API (New) migration assessment; admin moderation screen; republish (owner approval only).

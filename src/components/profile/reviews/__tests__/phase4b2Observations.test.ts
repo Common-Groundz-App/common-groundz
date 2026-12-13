@@ -52,7 +52,8 @@ describe('observation vocabularies', () => {
     };
     for (const type of TYPES) {
       const legacyNeg = vocab(`stood_out:${type}`).filter((t) => t.sentiment === 'negative').length;
-      const extra = ids(`could_be_better:${type}`).slice(legacyNeg);
+      // Type-wide additions only; profile-only tags (Phase 13 Step 3C.1) are checked in their own suite.
+      const extra = vocab(`could_be_better:${type}`).filter((t) => !t.profile).map((t) => t.value).slice(legacyNeg);
       expect(extra).toEqual(added[type] ? [added[type]] : []);
     }
   });
