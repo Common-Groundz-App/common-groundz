@@ -1,6 +1,6 @@
 # Phase 13 Step 3C.2 — Checkpoint 1 (Haircare)
 
-Date: 2026-12-13. Status: prepared and tested; database change NOT applied; haircare NOT switched on.
+Date: 2026-12-13. Status: database change applied unchanged (owner-approved) and verified live; haircare switched on in the app; owner signed-in acceptance pending. Not published.
 Lodging is a separate later checkpoint. No publishing, Places API, taxonomy, attribute or Best For changes.
 
 ## Scope approved by the owner
@@ -15,7 +15,7 @@ Lodging is a separate later checkpoint. No publishing, Places API, taxonomy, att
 
 ## Implementation
 
-- `classification/profileFamilies.ts`: `haircare` family (inactive) and
+- `classification/profileFamilies.ts`: `haircare` family (active since the live vocabulary was verified) and
   `CATEGORY_PROFILE_MAPPINGS` (id + expected slug/type); `CATEGORY_PROFILE_FAMILIES` derives from it.
 - `vocabularies.ts`: seven `profile: 'haircare'` product tags appended; `PROFILE_SUGGESTION_IDS`
   holds per-profile ordered subsets for any tag set (Best For included when a profile lists it).
@@ -41,9 +41,24 @@ product (Anti Dandruff Shampoo). `good_texture` also exists for food (separate c
   Step 3B.1 47, Step 3C.2 15 assertions pass; registry parity 342; idempotent; rollback refuses when
   a review uses a tag, otherwise restores the baseline (Step 3C.1 11 pass again).
 - Focused app tests: 135 passed (classification/vocabulary 112, composer lifecycle 23).
-- Full suite: 143 files; 1,713 passed, 3 skipped (the seed-parity test now also reads this draft). Build OK.
+- Full suite after activation: 144 files; 1,722 passed, 3 skipped.
 
-## Still to do after owner approval of the SQL
+## Applied and activated (2026-12-13)
 
-Apply unchanged → verify live rows and checksum → set `haircare` active → composer/browser
-lifecycle checks → full suite → owner signed-in acceptance on Anti Dandruff Shampoo.
+- Owner approved the exact SQL; applied unchanged as migration `20261213173512_…` (the draft file is byte-identical).
+- Live: 342 definitions; the seven rows match id/field/label/sentiment/emoji/position; existing product
+  positions 0–4 and 0–3 unmoved. Order-independent fingerprint of all 342 live rows equals the app
+  registry (`bf16ac4a1216f41333457aaeb877d8d3`). Live guest Decision Signals for Anti Dandruff Shampoo
+  still return the same shape and values (1 review, no curated tags yet).
+- `haircare` set active. New checks: composer context offers haircare for the Haircare category from
+  search and the entity page and on reopening each saved tag; Skincare, Beauty & Personal Care,
+  Personal Hygiene and uncategorised stay general; the real review screen receives the profile on
+  create and historical edit; the real tag picker offers the approved subsets, saves canonical ids
+  (clicked or typed) and keeps earlier general selections.
+- The migration reported 448 pre-existing security findings and no new ones; left untouched.
+
+## Acceptance still open
+
+Owner signed-in check on Anti Dandruff Shampoo (create, save, reopen, edit) — signed-in sessions
+cannot be created from the sandbox for this project. Rollback stays available until then:
+`docs/phase13/step3c2-haircare-rollback.sql` (refuses once a review stores one of the tags).

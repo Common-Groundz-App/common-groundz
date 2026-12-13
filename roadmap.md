@@ -2,7 +2,8 @@
 
 ## Phase 13 Step 3C.2 — category-aware suggestions beyond dining
 - [x] Checkpoint 1 (Haircare, product) prepared: family + category mapping, seven tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c2-checkpoint-1.md)
-- [ ] Checkpoint 1: owner approval of the exact SQL → apply unchanged → verify live → switch haircare on → lifecycle checks → owner signed-in acceptance
+- [x] Checkpoint 1: SQL approved, applied unchanged, verified live (342 definitions, registry fingerprint match), haircare switched on, lifecycle checks pass
+- [ ] Checkpoint 1: owner signed-in acceptance on Anti Dandruff Shampoo (create, save, reopen, edit) — sandbox cannot sign in for this project
 - [ ] Checkpoint 2 (Lodging, place) — separate release after Haircare acceptance; resolve "Maintenance issues" vs existing "Poorly maintained" first
 - Deferred, tracked separately: restaurant dish capture; Skincare and other product profiles; haircare-specific Best For.
 

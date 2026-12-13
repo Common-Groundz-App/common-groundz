@@ -158,3 +158,21 @@ describe('dining profile reaches the real review screen', () => {
     expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('dining');
   });
 });
+
+describe('haircare profile reaches the real review screen', () => {
+  const HAIRCARE = '3b249ad9-3781-40e5-be37-72abce650a4a';
+  const shampoo = { ...subject, categoryId: HAIRCARE };
+  it('passes haircare through a preselected entity-page/direct-route subject', () => {
+    render(<ReviewComposerScreen {...createProps} preselected={{ subject: shampoo, display: shampoo }} />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('haircare');
+  });
+  it('passes haircare through a loaded historical edit', () => {
+    render(<ReviewComposerScreen mode="edit-review" userId="owner" loaded={{ ...loaded, record: { ...record, entity: shampoo } }} cancelTo="/" />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('haircare');
+  });
+  it.each([['Skincare', '14ea47ee-08f9-4025-ae04-837d4420f46a'], ['no category', null]])('keeps general suggestions for %s', (_l, categoryId) => {
+    const other = { ...subject, categoryId };
+    render(<ReviewComposerScreen {...createProps} preselected={{ subject: other, display: other }} />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('general');
+  });
+});

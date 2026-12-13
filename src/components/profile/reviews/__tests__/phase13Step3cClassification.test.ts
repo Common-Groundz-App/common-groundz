@@ -44,7 +44,7 @@ describe('provider type inventory', () => {
 
 describe('profile registry (dining activation)', () => {
   it('activates dining only (haircare waits for its database tags) and maps exactly one category', () => {
-    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id)).toEqual(['dining']);
+    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id)).toEqual(['dining', 'haircare']);
     expect(CATEGORY_PROFILE_FAMILIES).toEqual({ '3b249ad9-3781-40e5-be37-72abce650a4a': 'haircare' });
   });
 

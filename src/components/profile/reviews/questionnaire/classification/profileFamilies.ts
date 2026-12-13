@@ -30,7 +30,7 @@ export const PROFILE_FAMILIES = {
   local_services: { canonicalType: 'place', label: 'Local services', active: false },
   education: { canonicalType: 'place', label: 'Education', active: false },
   civic: { canonicalType: 'place', label: 'Civic', active: false },
-  haircare: { canonicalType: 'product', label: 'Haircare', active: false },
+  haircare: { canonicalType: 'product', label: 'Haircare', active: true },
 } as const satisfies Record<string, { canonicalType: CanonicalEntityType; label: string; active: boolean }>;
 
 export type SpecificProfileFamilyId = keyof typeof PROFILE_FAMILIES;
