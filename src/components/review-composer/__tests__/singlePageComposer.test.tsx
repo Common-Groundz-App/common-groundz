@@ -32,6 +32,7 @@ vi.mock('@/components/profile/reviews/steps/StepFour', () => ({
     return <>
       {p.part === 'text' && <textarea aria-label="Your thoughts" value={p.description} onChange={(e) => p.onDescriptionChange(e.target.value)} />}
       {p.part === 'details' && <>
+        <output aria-label="Suggestion profile">{p.activeProfile ?? 'general'}</output>
         {!p.hideHeadline && <input aria-label="Review headline" value={p.title} onChange={(e) => p.onTitleChange(e.target.value)} />}
         <input aria-label="Custom tag draft" value={draft} onChange={(e) => setDraft(e.target.value)} />
       </>}
@@ -141,5 +142,19 @@ describe('single-page review composer', () => {
     expect(mock.payload.rating).toBe(3);
     expect(mock.payload.subtitle).toBe('Old headline');
     if (mock.payload.metadata) expect(mock.payload.metadata.questionnaire.answers.future_key).toBe('keep');
+  });
+});
+
+describe('dining profile reaches the real review screen', () => {
+  it('passes dining through a preselected entity-page/direct-route subject', () => {
+    const dining = { ...subject, type: 'place', metadata: { types: ['restaurant'] } };
+    render(<ReviewComposerScreen {...createProps} preselected={{ subject: dining, display: dining }} />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('dining');
+  });
+  it('passes dining through a loaded historical edit', () => {
+    const dining = { ...subject, type: 'place', metadata: { types: ['cafe'] } };
+    const review = { ...record, category: 'place', entity: dining };
+    render(<ReviewComposerScreen mode="edit-review" userId="owner" loaded={{ ...loaded, record: review }} cancelTo="/" />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('dining');
   });
 });

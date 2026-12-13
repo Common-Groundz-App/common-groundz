@@ -572,7 +572,20 @@ export function getCuratedVocabulary(tagSet: CuratedTagSet): readonly CuratedTag
  * Tags OFFERED in the composer. Profile-only tags are left out unless their
  * profile is the active one; the full vocabulary above still recognises them.
  */
+/** Ordered suggestion subsets only; every saved ID remains in the full vocabulary. */
+export const DINING_SUGGESTION_IDS: Partial<Record<CuratedTagSet, readonly string[]>> = {
+  'liked:place': ['delicious_food', 'great_ambience', 'good_service', 'generous_portions', 'good_value', 'very_clean'],
+  'could_be_better:place': ['slow_service', 'long_wait', 'overpriced', 'bland_food', 'small_portions', 'poor_upkeep'],
+  'best_for:place': ['family', 'friends', 'couples', 'celebrations', 'quick_stop', 'solo'],
+};
+
 export function getSuggestedVocabulary(tagSet: CuratedTagSet, activeProfile: string | null = null): readonly CuratedTag[] {
+  const ids = activeProfile === 'dining' ? DINING_SUGGESTION_IDS[tagSet] : null;
+  if (ids) return ids.map((id) => {
+    const tag = findCuratedTag(tagSet, id);
+    if (!tag) throw new Error(`Missing dining suggestion: ${tagSet}/${id}`);
+    return tag;
+  });
   return CURATED_TAG_VOCABULARIES[tagSet].filter((t) => !t.profile || t.profile === activeProfile);
 }
 

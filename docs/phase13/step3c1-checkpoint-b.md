@@ -1,8 +1,9 @@
 # Phase 13 Step 3C.1 — Checkpoint B (dining vocabulary)
 
-Date: 2026-12-13. The database change below is DRAFTED AND TESTED IN ISOLATION ONLY.
-Nothing was applied to the shared database. No profile is active; no review form
-shows a new tag.
+Date: 2026-12-13. The owner approved the exact tested SQL and it was applied unchanged.
+Live verification: all five rows match; all 335 definitions match the app checksum
+`0fd650efe8c6c786f4779ff9a134d684`. Dining activation is recorded in Checkpoint C.
+The isolation results below describe the pre-approval preparation.
 
 ## Files
 
@@ -83,6 +84,5 @@ Identical existing rows are accepted, so re-running is a no-op.
 
 ## Not done / not verified
 
-- Not applied to the shared database; awaiting approval of the exact SQL.
-- No browser check (no visible change intended). Signed-in checks not run.
-- Checkpoint C not started.
+- Live registration verified after owner approval; no review/entity data was changed.
+- Checkpoint C has isolated real-control browser evidence; real signed-in acceptance remains unavailable.

@@ -85,6 +85,8 @@ interface CreatedEntityShape {
   name: string;
   type: string;
   image_url?: string;
+  metadata?: EntityAdapter['metadata'];
+  category_id?: string | null;
 }
 
 const MAX_RESULTS_PER_CATEGORY = 5;
@@ -379,6 +381,7 @@ export function UnifiedEntitySelector({
         description: entity.description || undefined,
         venue: entity.venue || undefined,
         category_id: entity.category_id ?? null,
+        ...(isSubjectMode ? { metadata: entity.metadata ?? undefined } : {}),
       });
     } catch (err) {
       console.error('Error selecting external result:', err);
@@ -456,6 +459,7 @@ export function UnifiedEntitySelector({
         name: entity.name,
         type: entity.type,
         image_url: entity.image_url,
+        ...(isSubjectMode ? { metadata: entity.metadata, category_id: entity.category_id ?? null } : {}),
       };
       if (!selectedEntities.some(e => e.id === adapter.id)) {
         const newEntities = [...selectedEntities, adapter];
@@ -576,6 +580,7 @@ export function UnifiedEntitySelector({
         description: it.description || undefined,
         venue: it.venue || undefined,
         category_id: it.category_id ?? null,
+        ...(isSubjectMode ? { metadata: it.metadata ?? undefined } : {}),
       });
     } else {
       handleExternalSelect({ ...it, type: it.type || target.categoryKey.replace(/s$/, '') });
@@ -961,6 +966,7 @@ export function UnifiedEntitySelector({
                                   description: item.description || undefined,
                                   venue: item.venue || undefined,
                                   category_id: item.category_id ?? null,
+                                  ...(isSubjectMode ? { metadata: item.metadata ?? undefined } : {}),
                                 })
                             : () => handleExternalSelect({ ...item, type: item.type || cat.key.replace(/s$/, '') });
                         return renderEntityRow(

@@ -642,6 +642,7 @@ export function ReviewComposerScreen(props: Props) {
                 </div>
               ) : null}
               config={renderedConfig}
+              activeProfile={q.activeProfile}
               thoughtsLabel={thoughtsPrompt.label}
               thoughtsPlaceholder={thoughtsPrompt.placeholder}
               answers={{
@@ -773,6 +774,7 @@ export function ReviewComposerScreen(props: Props) {
             <StepFour
               part="details"
               config={renderedConfig}
+              activeProfile={q.activeProfile}
               hideHeadline
               excludeFieldIds={[WOULD_RECOMMEND_FIELD.id]}
               answers={{
@@ -816,6 +818,7 @@ export function ReviewComposerScreen(props: Props) {
             <StepFour
               part="visibility"
               config={renderedConfig}
+              activeProfile={q.activeProfile}
               answers={{
                 tags: { food_tags: state.values.foodTags },
                 text: {},

@@ -1,5 +1,5 @@
 /**
- * Phase 13 Step 3C.1 (Checkpoint A) — profile family registry.
+ * Phase 13 Step 3C.1 — profile family registry.
  *
  * A family is a provider-neutral kind of subject ("dining", "lodging") inside
  * ONE canonical entity type. Families never change the canonical type.
@@ -7,14 +7,14 @@
  * `active` is the activation gate: only an active family may select a
  * specialised questionnaire profile. Inactive families still take part in
  * classification, so a hotel with a restaurant is seen as a conflict instead
- * of being treated as a restaurant. Checkpoint A activates nothing.
+ * of being treated as a restaurant. Only dining is active after backend vocabulary registration.
  */
 import type { CanonicalEntityType } from '@/services/entityType';
 
 export const GENERAL_FAMILY = 'general' as const;
 
 export const PROFILE_FAMILIES = {
-  dining: { canonicalType: 'place', label: 'Dining', active: false },
+  dining: { canonicalType: 'place', label: 'Dining', active: true },
   lodging: { canonicalType: 'place', label: 'Lodging', active: false },
   grooming: { canonicalType: 'place', label: 'Grooming & wellness', active: false },
   fitness: { canonicalType: 'place', label: 'Fitness', active: false },

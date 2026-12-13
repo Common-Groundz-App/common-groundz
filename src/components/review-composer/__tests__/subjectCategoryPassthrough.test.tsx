@@ -17,7 +17,7 @@ vi.mock('@/components/editor/RichTextEditor', () => ({
 }));
 vi.mock('@/components/entity/EntityCategoryBadge', () => ({ EntityCategoryBadge: () => null }));
 vi.mock('@/components/ui/connected-rings', () => ({ ConnectedRingsRating: () => null }));
-vi.mock('@/components/admin/CreateEntityDialog', () => ({ CreateEntityDialog: () => null }));
+vi.mock('@/components/admin/CreateEntityDialog', () => ({ CreateEntityDialog: ({ onEntityCreated }: any) => <button onClick={() => onEntityCreated({ id: 'created', name: 'Created Cafe', type: 'place', metadata: { types: ['cafe'] }, category_id: 'created-cat' })}>Create fixture subject</button> }));
 vi.mock('@/components/search/RecentSearchesPanel', () => ({ RecentSearchesPanel: () => null }));
 
 const searchState = vi.hoisted(() => ({
@@ -71,21 +71,23 @@ beforeEach(() => {
 
 describe('subject category pass-through (Phase 5C)', () => {
   it('mouse pick of a local entity keeps its category_id', async () => {
-    searchState.results.entities = [{ id: 'e1', name: 'Dune Part Two', type: 'movie', image_url: null, category_id: 'cat-scifi' }];
+    searchState.results.entities = [{ id: 'e1', name: 'Dune Part Two', type: 'movie', image_url: null, category_id: 'cat-scifi', metadata: { types: ['restaurant'] } }];
     const onChange = vi.fn();
     renderSelector(onChange);
     fireEvent.click(await screen.findByText('Dune'));
     expect(lastSubject(onChange).categoryId).toBe('cat-scifi');
+    expect(lastSubject(onChange).metadata).toEqual({ types: ['restaurant'] });
   });
 
   it('keyboard pick of a local entity keeps its category_id', async () => {
-    searchState.results.entities = [{ id: 'e1', name: 'Dune Part Two', type: 'movie', image_url: null, category_id: 'cat-scifi' }];
+    searchState.results.entities = [{ id: 'e1', name: 'Dune Part Two', type: 'movie', image_url: null, category_id: 'cat-scifi', metadata: { types: ['restaurant'] } }];
     const onChange = vi.fn();
     renderSelector(onChange);
     await screen.findByText('Dune');
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(lastSubject(onChange).categoryId).toBe('cat-scifi');
+    expect(lastSubject(onChange).metadata).toEqual({ types: ['restaurant'] });
   });
 
   it('uncategorized local entity yields null, never an inferred category', async () => {
@@ -98,12 +100,13 @@ describe('subject category pass-through (Phase 5C)', () => {
 
   it('external result resolving to an already-categorized entity keeps the persisted category', async () => {
     searchState.results.categorized.movies = [{ name: 'Dune Messiah', api_source: 'tmdb', api_ref: '42', type: 'movie' }];
-    importMock.findOrCreateExternalEntity.mockResolvedValue({ id: 'e3', name: 'Dune Messiah', type: 'movie', category_id: 'cat-persisted' });
+    importMock.findOrCreateExternalEntity.mockResolvedValue({ id: 'e3', name: 'Dune Messiah', type: 'movie', category_id: 'cat-persisted', metadata: { types: ['cafe'] } });
     const onChange = vi.fn();
     renderSelector(onChange);
     fireEvent.click(await screen.findByText('Dune'));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(lastSubject(onChange).categoryId).toBe('cat-persisted');
+    expect(lastSubject(onChange).metadata).toEqual({ types: ['cafe'] });
   });
 
   it('external result resolving to an uncategorized entity yields null', async () => {
@@ -115,4 +118,12 @@ describe('subject category pass-through (Phase 5C)', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(lastSubject(onChange).categoryId).toBeNull();
   });
+});
+
+it('inline-created subject preserves supplied persisted metadata and category', () => {
+  const onChange = vi.fn();
+  renderSelector(onChange);
+  fireEvent.click(screen.getByRole('button', { name: 'Create fixture subject' }));
+  expect(lastSubject(onChange).metadata).toEqual({ types: ['cafe'] });
+  expect(lastSubject(onChange).categoryId).toBe('created-cat');
 });

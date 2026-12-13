@@ -65,7 +65,7 @@ import { Search as SearchIcon, Link2 } from 'lucide-react';
 interface CreateEntityDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onEntityCreated: (entity?: { id: string; name: string; type: string; image_url?: string }) => void;
+  onEntityCreated: (entity?: { id: string; name: string; type: string; image_url?: string; metadata?: Record<string, any>; category_id?: string | null }) => void;
   variant?: 'admin' | 'user';        // Default: 'admin' (backward compatible)
   showPreviewTab?: boolean;           // Default: true (backward compatible)
   prefillName?: string;               // Optional: search query to prefill
@@ -2424,6 +2424,8 @@ export const CreateEntityDialog: React.FC<CreateEntityDialogProps> = ({
         name: newEntity.name,
         type: newEntity.type,
         image_url: newEntity.image_url || undefined,
+        metadata: newEntity.metadata as Record<string, any> | undefined,
+        category_id: newEntity.category_id ?? null,
       } : undefined);
 
       // Phase 3.4D — for non-admin (variant === 'user') creations, show the

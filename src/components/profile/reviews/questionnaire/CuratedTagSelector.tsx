@@ -23,6 +23,7 @@ import { getCuratedTagLimits, getCuratedVocabulary, getSuggestedVocabulary, type
 
 interface CuratedTagSelectorProps {
   tagSet: CuratedTagSet;
+  activeProfile?: string | null;
   label: string;
   helperText?: string;
   hideLabel?: boolean;
@@ -35,6 +36,7 @@ const CUSTOM_PREFIX = 'custom:';
 
 const CuratedTagSelector: React.FC<CuratedTagSelectorProps> = ({
   tagSet,
+  activeProfile = null,
   label,
   helperText,
   hideLabel,
@@ -44,8 +46,8 @@ const CuratedTagSelector: React.FC<CuratedTagSelectorProps> = ({
   const [hint, setHint] = useState<string | null>(null);
 
   const vocabulary = getCuratedVocabulary(tagSet);
-  // Offered tags only; profile-only tags stay recognised above but are not offered or matched while typing.
-  const suggested = getSuggestedVocabulary(tagSet);
+  // Only this subject’s suggested subset is offered/matched while typing; saved IDs use the full vocabulary.
+  const suggested = getSuggestedVocabulary(tagSet, activeProfile);
   const limits = getCuratedTagLimits(tagSet);
   const atCombined = isAtCombinedCap(value, limits);
   const atCustom = isAtCustomCap(value, limits);

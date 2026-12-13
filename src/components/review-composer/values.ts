@@ -27,7 +27,7 @@ export interface ComposerSubject {
   /** Raw type as stored/returned; parsed at the boundary by the questionnaire resolver. */
   type: CanonicalEntityType | string | null;
   venue?: string | null;
-  metadata?: { formatted_address?: string | null } | null;
+  metadata?: ({ formatted_address?: string | null } & Record<string, unknown>) | null;
   /** Provider (parent) name resolved from the hierarchy, when applicable. */
   providerName?: string | null;
   /** Entity category link (`entities.category_id`); context only, not used for suggestions yet. */

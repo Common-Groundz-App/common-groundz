@@ -14,6 +14,7 @@ import type { CuratedTagAnswer } from '@/components/profile/reviews/questionnair
 interface StepFourProps {
   /** Registry config for the resolved questionnaire (type-specific sections). */
   config: QuestionnaireConfig;
+  activeProfile?: string | null;
   answers: QuestionnaireAnswers;
   onAddTag: (fieldId: string, tag: string) => void;
   onRemoveTag: (fieldId: string, tag: string) => void;
@@ -48,6 +49,7 @@ interface StepFourProps {
 
 const StepFour = ({
   config,
+  activeProfile,
   answers,
   onAddTag,
   onRemoveTag,
@@ -134,6 +136,7 @@ const StepFour = ({
       {/* Type-specific sections, driven by the questionnaire registry. */}
       <QuestionnaireSections
         config={config}
+        activeProfile={activeProfile}
         answers={answers}
         onAddTag={onAddTag}
         onRemoveTag={onRemoveTag}

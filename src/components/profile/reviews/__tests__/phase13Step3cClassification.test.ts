@@ -42,9 +42,9 @@ describe('provider type inventory', () => {
   });
 });
 
-describe('profile registry (Checkpoint A)', () => {
-  it('activates no specialised profile and maps no category yet', () => {
-    expect(Object.values(PROFILE_FAMILIES).some((f) => f.active)).toBe(false);
+describe('profile registry (dining activation)', () => {
+  it('activates dining only and maps no category yet', () => {
+    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id)).toEqual(['dining']);
     expect(Object.keys(CATEGORY_PROFILE_FAMILIES)).toEqual([]);
   });
 
@@ -244,7 +244,7 @@ describe('dining vocabulary (Checkpoint B)', () => {
     ]);
   });
 
-  it('offers none of them while no profile is active, and leaves every other list as it was', () => {
+  it('offers none of them without a dining lens, and leaves every other list as it was', () => {
     for (const s of SETS) {
       const offered = getSuggestedVocabulary(s);
       expect(offered.some((t) => DINING_IDS.includes(t.value)), s).toBe(false);
@@ -252,7 +252,7 @@ describe('dining vocabulary (Checkpoint B)', () => {
     }
     expect(getSuggestedVocabulary('liked:place').length).toBe(6);
     expect(getSuggestedVocabulary('could_be_better:place').length).toBe(5);
-    expect(getSuggestedVocabulary('liked:place', 'dining').length).toBe(8);
+    expect(getSuggestedVocabulary('liked:place', 'dining').length).toBe(6);
     expect(getSuggestedVocabulary('liked:place', 'lodging').length).toBe(6);
   });
 

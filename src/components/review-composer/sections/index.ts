@@ -24,6 +24,7 @@ import {
 } from '@/components/profile/reviews/questionnaire/envelope';
 import { resolvePersistedCategory, type SubjectOrigin } from '@/components/profile/reviews/categoryPersistence';
 import { hasSpoilerFlag, supportsSpoilerToggle } from '@/utils/spoilers';
+import { classifyEntity } from '@/components/profile/reviews/questionnaire/classification';
 import { isPlainMetadataObject } from '@/components/profile/reviews/questionnaire/metadata';
 
 /**
@@ -67,6 +68,8 @@ export interface QuestionnaireContext {
   writable: boolean;
   hasFoodTags: boolean;
   hasQuestions: boolean;
+  /** Suggestion lens only; never changes category, questions or attributes. */
+  activeProfile: string | null;
 }
 
 export function getQuestionnaireContext(ctx: SectionContext): QuestionnaireContext {
@@ -75,8 +78,10 @@ export function getQuestionnaireContext(ctx: SectionContext): QuestionnaireConte
   const subjectType = isEdit ? ctx.stored?.entity?.type ?? null : ctx.values.subject?.type ?? null;
 
   if (!isEdit && !ctx.values.subject) {
-    return { resolution: null, category: null, writable: false, hasFoodTags: false, hasQuestions: false };
+    return { resolution: null, category: null, writable: false, hasFoodTags: false, hasQuestions: false, activeProfile: null };
   }
+  const subject = isEdit ? ctx.stored?.entity : ctx.values.subject;
+  const classification = classifyEntity({ type: subjectType, metadata: subject?.metadata, categoryId: subject?.categoryId });
   const resolution = resolveQuestionnaire({ entityId, subjectType });
   const canonical = resolution.mode === 'canonical' ? resolution.type : null;
   const category = resolvePersistedCategory({
@@ -94,6 +99,7 @@ export function getQuestionnaireContext(ctx: SectionContext): QuestionnaireConte
     writable: isQuestionnaireWritable(category, canonical),
     hasFoodTags,
     hasQuestions,
+    activeProfile: classification.isActiveProfile ? classification.questionnaireProfile : null,
   };
 }
 

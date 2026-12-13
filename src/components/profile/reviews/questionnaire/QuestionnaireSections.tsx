@@ -34,6 +34,7 @@ export interface QuestionnaireAnswers {
 
 export interface QuestionnaireSectionsProps {
   config: QuestionnaireConfig;
+  activeProfile?: string | null;
   answers: QuestionnaireAnswers;
   onAddTag: (fieldId: string, tag: string) => void;
   onRemoveTag: (fieldId: string, tag: string) => void;
@@ -46,13 +47,14 @@ export interface QuestionnaireSectionsProps {
 
 const FieldRenderer: React.FC<{
   field: QuestionnaireField;
+  activeProfile?: string | null;
   answers: QuestionnaireAnswers;
   onAddTag: (fieldId: string, tag: string) => void;
   onRemoveTag: (fieldId: string, tag: string) => void;
   onTextChange: (fieldId: string, value: string) => void;
   onChoiceChange: (fieldId: string, value: string | undefined) => void;
   onCuratedChange: (fieldId: string, value: CuratedTagAnswer) => void;
-}> = ({ field, answers, onAddTag, onRemoveTag, onTextChange, onChoiceChange, onCuratedChange }) => {
+}> = ({ field, activeProfile, answers, onAddTag, onRemoveTag, onTextChange, onChoiceChange, onCuratedChange }) => {
   switch (field.kind) {
     case 'tags': {
       if (!field.tagSet) return null;
@@ -70,6 +72,7 @@ const FieldRenderer: React.FC<{
       return (
         <CuratedTagSelector
           tagSet={field.tagSet}
+          activeProfile={activeProfile}
           label={field.label}
           helperText={field.helperText}
           hideLabel={field.hideLabel}
@@ -149,6 +152,7 @@ const FieldRenderer: React.FC<{
 
 const QuestionnaireSections: React.FC<QuestionnaireSectionsProps> = ({
   config,
+  activeProfile,
   answers,
   onAddTag,
   onRemoveTag,
@@ -180,6 +184,7 @@ const QuestionnaireSections: React.FC<QuestionnaireSectionsProps> = ({
               <FieldRenderer
                 key={field.id}
                 field={field}
+                activeProfile={activeProfile}
                 answers={answers}
                 onAddTag={onAddTag}
                 onRemoveTag={onRemoveTag}
