@@ -44,6 +44,7 @@ Mixed, unknown, missing and mapped-inactive evidence uses general suggestions.
   390×844. All five picked, local payload saved/reopened, old Convenient location
   retained even outside dining suggestions; mixed/lodging retain general suggestions
   without dropping selected dining IDs. No page errors and no live writes.
+- Full regression suite: 143 files passed, 1,673 tests passed, 3 skipped.
 - Automatic build OK after code/type fixes.
 
 ## Acceptance still open
