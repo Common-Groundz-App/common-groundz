@@ -1,7 +1,7 @@
 # Phase 13 Step 3C.2 — Checkpoint 2 (Lodging)
 
-Date: 2026-12-14. Status: prepared and tested in isolation; SQL awaiting owner approval. Nothing applied,
-lodging not switched on, not published. No Places API, taxonomy, attribute or Best For changes.
+Date: 2026-12-14. Status: SQL approved and applied unchanged on 2026-12-14, verified live, lodging switched on in
+the preview; owner signed-in acceptance open; not published. No Places API, taxonomy, attribute or Best For changes.
 
 ## Tag audit against existing place tags
 
@@ -45,7 +45,19 @@ bypassed. Live lodging places: Citrus Classic Bengaluru (lodging only → lodgin
   when a review uses a tag, otherwise restores the baseline.
 - App tests before activation: full suite 144 files; 1,751 passed, 3 skipped (29 new lodging checks).
 
-## Next (after approval)
+## Applied and activated (2026-12-14)
 
-Apply unchanged, verify live rows and fingerprint, set `lodging` active, update activation tests
-(composer context, tag picker, lifecycle), run the full suite, then owner signed-in acceptance.
+- Owner approved the exact SQL; applied unchanged through the migration tool.
+- Live: 346 definitions; the four rows present with the approved id/field/label/sentiment/emoji/position
+  (place liked 8–9, could_be_better 8–9); existing place rows 0–7 unmoved in both fields. Order-independent
+  fingerprint of all 346 live rows `aed37e649d9867948d8366a529d56b89` equals the app registry.
+- Live guest `get_entity_decision_signals` for Citrus Classic Bengaluru still answers with the normal shape.
+- `lodging` set `active: true`. Activation tests added: composer context (search and entity-page origins,
+  stay+spa / stay+restaurant / unknown type / Hotels & Stays category stay general), real review screen
+  (preselected and loaded edit), real tag picker (`lodgingTagSelector.test.tsx`), save → reopen → edit for
+  each new id with earlier selections, custom text and legacy `stood_out` kept.
+- Full suite after activation: 145 files; 1,770 passed, 3 skipped.
+- Not checked from the sandbox: a signed-in create → save → reopen → edit in the browser (owner acceptance on
+  Citrus Classic Bengaluru; Mulberry Shades must stay general). Neither place has a review yet.
+- Rollback `step3c2-lodging-rollback.sql` stays usable until a review stores one of the four ids; set
+  `lodging` back to inactive first.

@@ -43,8 +43,8 @@ describe('provider type inventory', () => {
 });
 
 describe('profile registry (dining activation)', () => {
-  it('activates dining only (haircare waits for its database tags) and maps exactly one category', () => {
-    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id)).toEqual(['dining', 'haircare']);
+  it('activates dining, lodging and haircare only and maps exactly one category', () => {
+    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id).sort()).toEqual(['dining', 'haircare', 'lodging']);
     expect(CATEGORY_PROFILE_FAMILIES).toEqual({ '3b249ad9-3781-40e5-be37-72abce650a4a': 'haircare' });
   });
 
@@ -141,7 +141,6 @@ describe('classifyEntity — provider type lists', () => {
 
   it('classifies inactive families without activating a profile', () => {
     for (const [types, family] of [
-      [['lodging'], 'lodging'],
       [['hair_care', 'point_of_interest'], 'grooming'],
       [['museum', 'tourist_attraction'], 'culture'],
       [['hindu_temple', 'place_of_worship'], 'worship'],
@@ -428,6 +427,7 @@ describe('lodging classification (Step 3C.2)', () => {
     expect(place(['establishment', 'lodging', 'point_of_interest'])).toMatchObject({
       profileFamily: 'lodging', resolvedSubtype: 'lodging', source: 'provider_types', fallbackReason: null,
     });
+    expect(place(['establishment', 'lodging', 'point_of_interest'])).toMatchObject({ isActiveProfile: true, questionnaireProfile: 'lodging' });
     expect(CATEGORY_PROFILE_MAPPINGS.some((m) => m.family === 'lodging')).toBe(false);
   });
 

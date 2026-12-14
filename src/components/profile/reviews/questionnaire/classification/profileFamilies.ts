@@ -16,7 +16,7 @@ export const GENERAL_FAMILY = 'general' as const;
 
 export const PROFILE_FAMILIES = {
   dining: { canonicalType: 'place', label: 'Dining', active: true },
-  lodging: { canonicalType: 'place', label: 'Lodging', active: false },
+  lodging: { canonicalType: 'place', label: 'Lodging', active: true },
   grooming: { canonicalType: 'place', label: 'Grooming & wellness', active: false },
   fitness: { canonicalType: 'place', label: 'Fitness', active: false },
   culture: { canonicalType: 'place', label: 'Culture', active: false },

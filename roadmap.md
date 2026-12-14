@@ -5,7 +5,7 @@
 - [x] Checkpoint 1: SQL approved, applied unchanged, verified live (342 definitions, registry fingerprint match), haircare switched on, lifecycle checks pass
 - [x] Checkpoint 1: owner signed-in acceptance completed 2026-12-14 — Haircare COMPLETE
 - [x] Checkpoint 2 (Lodging, place) prepared: tag audit done ("Maintenance issues" dropped, "Poorly maintained" reused; four new tags), tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c2-checkpoint-2.md)
-- [ ] Checkpoint 2: owner approval of the exact SQL — then apply unchanged, verify live, switch lodging on, run lifecycle checks and the full suite
+- [x] Checkpoint 2: SQL approved and applied unchanged 2026-12-14, live vocabulary matches the app (346), lodging switched on, lifecycle checks and full suite pass
 - [ ] Checkpoint 2: owner signed-in acceptance on a hotel (Citrus Classic Bengaluru)
 - Deferred, tracked separately: restaurant dish capture; Skincare and other product profiles; haircare-specific Best For.
 

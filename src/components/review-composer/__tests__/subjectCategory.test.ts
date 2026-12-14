@@ -39,7 +39,7 @@ describe('dining activation (Checkpoint C)', () => {
     expect(q.category).toBe('place');
     expect(q.resolution?.mode === 'canonical' && q.resolution.config).toBe(QUESTIONNAIRE_REGISTRY.place);
   });
-  it.each([[], ['lodging'], ['restaurant', 'lodging'], ['restaurant', 'unknown_type']].map(types => ({ types })))('keeps general suggestions for %j', ({ types }) => {
+  it.each([[], ['park'], ['restaurant', 'lodging'], ['restaurant', 'unknown_type']].map(types => ({ types })))('keeps general suggestions for %j', ({ types }) => {
     expect(context(types).activeProfile).toBeNull();
   });
   it('typed matching uses the offered dining vocabulary only', () => {
@@ -111,5 +111,58 @@ describe('haircare lifecycle (Step 3C.2)', () => {
     expect(after.stood_out).toEqual({ selected: ['packaging'], custom: ['old'] });
     expect(after.future_field).toBe('preserve');
     expect(getQuestionnaireContext({ caps: MODES['edit-review'], values: reopened, stored, subjectOrigin: 'loaded' }).activeProfile).toBe('haircare');
+  });
+});
+
+/* Step 3C.2 Checkpoint 2: lodging. Suggestions only; storage stays canonical. */
+const LODGING_IDS = ['comfortable_rooms', 'quiet_rooms', 'noisy_rooms', 'dated_facilities'];
+const hotel = { id: 'hotel-id', name: 'Hotel', type: 'place', metadata: { types: ['establishment', 'lodging', 'point_of_interest'] }, providerName: null, categoryId: null };
+
+describe('lodging lifecycle (Step 3C.2)', () => {
+  const ctx = (types: string[], origin: 'user-selected' | 'entity-page' = 'user-selected', categoryId: string | null = null) =>
+    getQuestionnaireContext({ caps: MODES['create-review'], values: { ...emptyComposerValues(), subject: { ...hotel, categoryId, metadata: { types } } }, stored: null, subjectOrigin: origin });
+  it('keeps place questions, attributes and saved category unchanged', () => {
+    const q = ctx(['lodging']);
+    expect(q.category).toBe('place');
+    expect(q.resolution?.mode === 'canonical' && q.resolution.config).toBe(QUESTIONNAIRE_REGISTRY.place);
+  });
+  it('offers lodging suggestions for a stay, from search and from the entity page', () => {
+    expect(ctx(['establishment', 'lodging', 'point_of_interest']).activeProfile).toBe('lodging');
+    expect(ctx(['lodging'], 'entity-page').activeProfile).toBe('lodging');
+  });
+  it.each([
+    ['a stay with a spa', ['establishment', 'lodging', 'point_of_interest', 'spa']],
+    ['a stay with a restaurant', ['lodging', 'restaurant']],
+    ['a stay with an unknown type', ['lodging', 'space_elevator']],
+    ['a park', ['park']],
+    ['no types', []],
+  ])('keeps general suggestions for %s', (_label, types) => {
+    expect(ctx(types).activeProfile).toBeNull();
+  });
+  it('does not read lodging from the Hotels & Stays category', () => {
+    expect(ctx([], 'user-selected', '0f3acdf4-0000-0000-0000-000000000000').activeProfile).toBeNull();
+    expect(ctx(['lodging', 'spa'], 'entity-page', '0f3acdf4-0000-0000-0000-000000000000').activeProfile).toBeNull();
+  });
+  it.each(LODGING_IDS)('saves, reopens and edits %s without changing historical answers', (id) => {
+    const field = ['comfortable_rooms', 'quiet_rooms'].includes(id) ? 'liked' : 'could_be_better';
+    const values = { ...emptyComposerValues(), subject: hotel, rating: 4, questionnaire: { choices: { would_recommend: 'yes' }, curated: { [field]: { selected: [id, 'great_ambience'], custom: ['typed'] } } } };
+    const created = buildCreateReviewPayload({ values, userId: 'owner', subjectOrigin: 'entity-page', questionnaireTouched: new Set([field, 'would_recommend']) });
+    expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error('create rejected');
+    expect(created.payload.category).toBe('place');
+    const answers = (created.payload.metadata!.questionnaire as any).answers;
+    expect(answers[field]).toEqual({ selected: [id, 'great_ambience'], custom: ['typed'] });
+    const metadata = { ...created.payload.metadata, questionnaire: { ...(created.payload.metadata!.questionnaire as any), answers: { ...answers, stood_out: { selected: ['quiet'], custom: ['old'] }, future_field: 'preserve' } } };
+    const stored = { ...created.payload, id: 'review', entity: hotel, status: 'published', metadata } as unknown as StoredReviewRecord;
+    const reopened = hydrateValues({ review: stored }, MODES['edit-review']);
+    expect(reopened.questionnaire.curated[field]).toEqual({ selected: [id, 'great_ambience'], custom: ['typed'] });
+    const edited = buildEditReviewPayload({ values: reopened, stored, questionnaireTouched: new Set([field]) });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) throw new Error('edit rejected');
+    const after = (edited.payload.metadata!.questionnaire as any).answers;
+    expect(after[field]).toEqual({ selected: [id, 'great_ambience'], custom: ['typed'] });
+    expect(after.stood_out).toEqual({ selected: ['quiet'], custom: ['old'] });
+    expect(after.future_field).toBe('preserve');
+    expect(getQuestionnaireContext({ caps: MODES['edit-review'], values: reopened, stored, subjectOrigin: 'loaded' }).activeProfile).toBe('lodging');
   });
 });

@@ -176,3 +176,20 @@ describe('haircare profile reaches the real review screen', () => {
     expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('general');
   });
 });
+
+describe('lodging profile reaches the real review screen', () => {
+  const hotel = { ...subject, type: 'place', metadata: { types: ['establishment', 'lodging', 'point_of_interest'] } };
+  it('passes lodging through a preselected entity-page/direct-route subject', () => {
+    render(<ReviewComposerScreen {...createProps} preselected={{ subject: hotel, display: hotel }} />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('lodging');
+  });
+  it('passes lodging through a loaded historical edit', () => {
+    render(<ReviewComposerScreen mode="edit-review" userId="owner" loaded={{ ...loaded, record: { ...record, category: 'place', entity: hotel } }} cancelTo="/" />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('lodging');
+  });
+  it('keeps general suggestions for a stay that is also a spa', () => {
+    const mixed = { ...hotel, metadata: { types: ['establishment', 'lodging', 'point_of_interest', 'spa'] } };
+    render(<ReviewComposerScreen {...createProps} preselected={{ subject: mixed, display: mixed }} />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('general');
+  });
+});
