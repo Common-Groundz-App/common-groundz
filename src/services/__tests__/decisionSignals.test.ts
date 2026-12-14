@@ -7,8 +7,8 @@ const sql = readFileSync('docs/phase12b/decision-signals.sql','utf8');
 const match = sql.match(/\$canonical_seed\$\s*([\s\S]*?)\s*\$canonical_seed\$::jsonb/);
 if (!match) throw new Error('Complete canonical seed not found in approval migration');
 // Phase 13 Step 3C.1 adds five place rows on top of the Phase 12B seed (additive migration).
-// Phase 13 Step 3C.2 Checkpoint 1 adds seven product rows the same way.
-const additions: Definition[] = ['docs/phase13/step3c1-migration.sql', 'docs/phase13/step3c2-haircare-migration.sql'].flatMap((file) => {
+// Phase 13 Step 3C.2 Checkpoint 1 adds seven product rows the same way; Checkpoint 2 adds four place rows.
+const additions: Definition[] = ['docs/phase13/step3c1-migration.sql', 'docs/phase13/step3c2-haircare-migration.sql', 'docs/phase13/step3c2-lodging-migration.sql'].flatMap((file) => {
   const text = readFileSync(file,'utf8');
   return JSON.parse(text.slice(text.indexOf("jsonb := '") + 10, text.indexOf("]';") + 1)) as Definition[];
 });

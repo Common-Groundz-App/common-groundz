@@ -1,6 +1,6 @@
 # Phase 13 Step 3C.2 — Checkpoint 1 (Haircare)
 
-Date: 2026-12-13. Status: database change applied unchanged (owner-approved) and verified live; haircare switched on in the app; owner signed-in acceptance pending. Not published.
+Date: 2026-12-13. Status: database change applied unchanged (owner-approved) and verified live; haircare switched on in the app; owner signed-in acceptance completed 2026-12-14 (suggestions shown, select, save, reopen, edit, general fallback for other products). COMPLETE. Not published.
 Lodging is a separate later checkpoint. No publishing, Places API, taxonomy, attribute or Best For changes.
 
 ## Scope approved by the owner
@@ -57,8 +57,7 @@ product (Anti Dandruff Shampoo). `good_texture` also exists for food (separate c
   (clicked or typed) and keeps earlier general selections.
 - The migration reported 448 pre-existing security findings and no new ones; left untouched.
 
-## Acceptance still open
+## Acceptance (closed 2026-12-14)
 
-Owner signed-in check on Anti Dandruff Shampoo (create, save, reopen, edit) — signed-in sessions
-cannot be created from the sandbox for this project. Rollback stays available until then:
+The owner completed the signed-in check. The rollback script is kept for reference:
 `docs/phase13/step3c2-haircare-rollback.sql` (refuses once a review stores one of the tags).

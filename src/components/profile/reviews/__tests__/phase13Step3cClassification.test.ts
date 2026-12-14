@@ -221,18 +221,22 @@ const DINING_IDS = ['delicious_food', 'generous_portions', 'slow_service', 'blan
 const SETS = Object.keys(CURATED_TAG_VOCABULARIES) as CuratedTagSet[];
 
 describe('dining vocabulary (Checkpoint B)', () => {
-  it('registers profile-only tags for dining (place) and haircare (product) only', () => {
+  it('registers profile-only tags for dining and lodging (place) and haircare (product) only', () => {
     const found = SETS.flatMap((s) => CURATED_TAG_VOCABULARIES[s].filter((t) => t.profile).map((t) => `${s}/${t.value}/${t.profile}`));
     expect(found.sort()).toEqual([
       'could_be_better:place/bland_food/dining',
+      'could_be_better:place/dated_facilities/lodging',
+      'could_be_better:place/noisy_rooms/lodging',
       'could_be_better:place/slow_service/dining',
       'could_be_better:place/small_portions/dining',
       'could_be_better:product/causes_buildup/haircare',
       'could_be_better:product/feels_drying/haircare',
       'could_be_better:product/overpowering_scent/haircare',
       'could_be_better:product/poor_packaging/haircare',
+      'liked:place/comfortable_rooms/lodging',
       'liked:place/delicious_food/dining',
       'liked:place/generous_portions/dining',
+      'liked:place/quiet_rooms/lodging',
       'liked:product/gentle_on_scalp/haircare',
       'liked:product/good_texture/haircare',
       'liked:product/pleasant_fragrance/haircare',
@@ -243,11 +247,11 @@ describe('dining vocabulary (Checkpoint B)', () => {
   it('appends them after the existing place tags, so no existing position moves', () => {
     expect(CURATED_TAG_VOCABULARIES['liked:place'].map((t) => t.value)).toEqual([
       'great_ambience', 'good_service', 'very_clean', 'convenient_location', 'good_value', 'helpful_staff',
-      'delicious_food', 'generous_portions',
+      'delicious_food', 'generous_portions', 'comfortable_rooms', 'quiet_rooms',
     ]);
     expect(CURATED_TAG_VOCABULARIES['could_be_better:place'].map((t) => t.value)).toEqual([
       'hard_to_find', 'long_wait', 'overpriced', 'poor_upkeep', 'unhelpful_service',
-      'slow_service', 'bland_food', 'small_portions',
+      'slow_service', 'bland_food', 'small_portions', 'noisy_rooms', 'dated_facilities',
     ]);
   });
 
@@ -288,7 +292,7 @@ describe('dining vocabulary (Checkpoint B)', () => {
     expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual(
       [...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))),
     );
-    expect(canonicalDefinitions().length).toBe(342);
+    expect(canonicalDefinitions().length).toBe(346);
   });
 });
 
@@ -413,5 +417,109 @@ describe('haircare vocabulary (Step 3C.2)', () => {
     expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual([...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))));
     for (const m of CATEGORY_PROFILE_MAPPINGS) expect(sql).toContain(`c.id = '${m.categoryId}'::uuid`);
     expect(sql).toContain("c.slug = 'haircare' AND c.entity_type::text = 'product'");
+  });
+});
+
+/* ---------------- Step 3C.2 Checkpoint 2 — lodging (place) ---------------- */
+const LODGING_IDS = ['comfortable_rooms', 'quiet_rooms', 'noisy_rooms', 'dated_facilities'];
+
+describe('lodging classification (Step 3C.2)', () => {
+  it('classifies a plain stay from its provider types, with no category mapping involved', () => {
+    expect(place(['establishment', 'lodging', 'point_of_interest'])).toMatchObject({
+      profileFamily: 'lodging', resolvedSubtype: 'lodging', source: 'provider_types', fallbackReason: null,
+    });
+    expect(CATEGORY_PROFILE_MAPPINGS.some((m) => m.family === 'lodging')).toBe(false);
+  });
+
+  it.each([
+    [['establishment', 'lodging', 'point_of_interest', 'spa'], 'conflicting_families'],
+    [['lodging', 'restaurant'], 'conflicting_families'],
+    [['lodging', 'bar', 'food'], 'conflicting_families'],
+    [['lodging', 'gym'], 'conflicting_families'],
+    [['lodging', 'space_elevator'], 'unknown_provider_type'],
+    [['establishment', 'point_of_interest'], 'no_evidence'],
+  ])('keeps a mixed or unclear place %j on the general questionnaire', (types, reason) => {
+    expect(place(types)).toMatchObject({ profileFamily: 'general', questionnaireProfile: 'canonical', fallbackReason: reason });
+  });
+
+  it('does not treat the Hotels & Stays or any other category as lodging evidence', () => {
+    for (const categoryId of ['0f3acdf4-6306-4e36-b908-8763e7b2ad4b', 'f47565ec-5d6e-470d-9b76-6a08fc911204']) {
+      expect(classifyEntity({ type: 'place', categoryId })).toMatchObject({ profileFamily: 'general', fallbackReason: 'no_evidence' });
+      expect(classifyEntity({ type: 'place', categoryId, metadata: { types: ['lodging', 'restaurant'] } }).profileFamily).toBe('general');
+    }
+  });
+
+  it.each(CANONICAL_ENTITY_TYPES.filter((t) => t !== 'place'))('%s with lodging evidence stays general', (type) => {
+    expect(classifyEntity({ type, metadata: { types: ['lodging'] }, verifiedProfileOverride: 'lodging' }).profileFamily).toBe('general');
+  });
+});
+
+describe('lodging vocabulary (Step 3C.2)', () => {
+  it('gives each new tag one clear label and the approved sentiment', () => {
+    const got = (['liked:place', 'could_be_better:place'] as const).flatMap((s) =>
+      CURATED_TAG_VOCABULARIES[s].filter((t) => t.profile === 'lodging').map((t) => `${t.value}|${t.label}|${t.sentiment}`));
+    expect(got).toEqual([
+      'comfortable_rooms|Comfortable rooms|positive', 'quiet_rooms|Quiet rooms|positive',
+      'noisy_rooms|Noisy rooms|negative', 'dated_facilities|Dated facilities|negative',
+    ]);
+    expect(CURATED_TAG_VOCABULARIES['best_for:place'].some((t) => t.profile)).toBe(false);
+  });
+
+  it('adds no second upkeep tag: "Poorly maintained" is reused and "Maintenance issues" does not exist', () => {
+    const place = (['liked:place', 'could_be_better:place', 'best_for:place'] as const).flatMap((s) => CURATED_TAG_VOCABULARIES[s]);
+    expect(place.filter((t) => /maint|upkeep/i.test(`${t.value} ${t.label}`)).map((t) => t.value)).toEqual(['poor_upkeep']);
+    const labels = place.map((t) => t.label.toLowerCase());
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(new Set(place.map((t) => t.value)).size).toBe(place.length);
+  });
+
+  it('offers the approved lodging subsets, reusing six existing place tags, and leaves Best For as it is', () => {
+    expect(getSuggestedVocabulary('liked:place', 'lodging').map((t) => t.value)).toEqual(['comfortable_rooms', 'very_clean', 'convenient_location', 'good_service', 'quiet_rooms', 'good_value']);
+    expect(getSuggestedVocabulary('could_be_better:place', 'lodging').map((t) => t.value)).toEqual(['noisy_rooms', 'dated_facilities', 'poor_upkeep', 'overpriced']);
+    expect(getSuggestedVocabulary('could_be_better:place', 'lodging').find((t) => t.value === 'poor_upkeep')?.label).toBe('Poorly maintained');
+    expect(getSuggestedVocabulary('best_for:place', 'lodging')).toEqual(getSuggestedVocabulary('best_for:place'));
+  });
+
+  it('offers none of the new tags to general places, restaurants, other types or other lenses', () => {
+    for (const lens of [null, 'dining', 'haircare', 'grooming', 'toString', 'general']) {
+      for (const s of SETS) expect(getSuggestedVocabulary(s, lens).some((t) => t.profile === 'lodging'), `${s}/${lens}`).toBe(false);
+    }
+    expect(getSuggestedVocabulary('liked:place').map((t) => t.value)).toEqual(['great_ambience', 'good_service', 'very_clean', 'convenient_location', 'good_value', 'helpful_staff']);
+    expect(getSuggestedVocabulary('could_be_better:place').map((t) => t.value)).toEqual(['hard_to_find', 'long_wait', 'overpriced', 'poor_upkeep', 'unhelpful_service']);
+    for (const s of SETS) if (!s.endsWith(':place')) expect(getSuggestedVocabulary(s, 'lodging'), s).toEqual(getSuggestedVocabulary(s));
+  });
+
+  it('recognises a saved lodging tag on any place review and keeps saved tags outside the subset', () => {
+    expect(findCuratedTag('could_be_better:place', 'noisy_rooms')?.label).toBe('Noisy rooms');
+    const hydrated = hydrateQuestionnaireAnswers(
+      readQuestionnaireEnvelope(
+        { questionnaire: { version: 1, type: 'place', answers: { liked: { selected: ['comfortable_rooms', 'helpful_staff', 'delicious_food', 'retired_tag'], custom: ['x'] } } } },
+        'place',
+      ),
+      QUESTIONNAIRE_REGISTRY.place,
+    );
+    expect(hydrated.curated.liked).toEqual({ selected: ['comfortable_rooms', 'helpful_staff', 'delicious_food', 'retired_tag'], custom: ['x'] });
+  });
+
+  it('turns typed text into the tag only when the lodging list is offered; "Maintenance issues" stays typed text', () => {
+    const general = addCustomTag({ selected: [], custom: [] }, 'noisy  ROOMS', undefined, getSuggestedVocabulary('could_be_better:place'));
+    expect(general.answer).toEqual({ selected: [], custom: ['noisy  ROOMS'] });
+    const lodging = getSuggestedVocabulary('could_be_better:place', 'lodging');
+    expect(addCustomTag({ selected: [], custom: [] }, 'Noisy rooms', undefined, lodging).answer).toEqual({ selected: ['noisy_rooms'], custom: [] });
+    expect(addCustomTag({ selected: [], custom: [] }, 'Maintenance issues', undefined, lodging).answer).toEqual({ selected: [], custom: ['Maintenance issues'] });
+  });
+
+  it('matches the drafted database rows exactly, and the migration guards every reused tag', () => {
+    const sql = readFileSync('docs/phase13/step3c2-lodging-migration.sql', 'utf8');
+    const wanted = JSON.parse(sql.slice(sql.indexOf("jsonb := '") + 10, sql.indexOf("]';") + 1));
+    const key = (d: { field: string; id: string }) => `${d.field}/${d.id}`;
+    const app = canonicalDefinitions().filter((d) => d.entity_type === 'place' && LODGING_IDS.includes(d.id));
+    expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual([...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))));
+    const offered = (['liked', 'could_be_better'] as const).flatMap((f) => getSuggestedVocabulary(`${f}:place`, 'lodging').map((t) => ({ f, t })));
+    for (const { f, t } of offered.filter((x) => !x.t.profile)) {
+      const def = canonicalDefinitions().find((d) => d.entity_type === 'place' && d.field === f && d.id === t.value)!;
+      expect(sql, t.value).toContain(`('${f}','${t.value}','${def.label}','${def.sentiment}',${def.ordinal})`);
+    }
+    expect(offered.filter((x) => !x.t.profile).length).toBe(6);
   });
 });

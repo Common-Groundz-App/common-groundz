@@ -465,6 +465,11 @@ const PROFILE_ADDITIONS: Partial<Record<ObservationType, readonly CuratedTag[]>>
     { value: 'slow_service', label: 'Slow service', emoji: '🐢', sentiment: 'negative', profile: 'dining' },
     { value: 'bland_food', label: 'Bland food', emoji: '😐', sentiment: 'negative', profile: 'dining' },
     { value: 'small_portions', label: 'Small portions', emoji: '🤏', sentiment: 'negative', profile: 'dining' },
+    // Phase 13 Step 3C.2 Checkpoint 2 — lodging (hotels and other stays).
+    { value: 'comfortable_rooms', label: 'Comfortable rooms', emoji: '🛏️', sentiment: 'positive', profile: 'lodging' },
+    { value: 'quiet_rooms', label: 'Quiet rooms', emoji: '🌙', sentiment: 'positive', profile: 'lodging' },
+    { value: 'noisy_rooms', label: 'Noisy rooms', emoji: '🔊', sentiment: 'negative', profile: 'lodging' },
+    { value: 'dated_facilities', label: 'Dated facilities', emoji: '🕰️', sentiment: 'negative', profile: 'lodging' },
   ],
   // Phase 13 Step 3C.2 Checkpoint 1 — haircare products.
   product: [
@@ -595,10 +600,20 @@ export const HAIRCARE_SUGGESTION_IDS: Partial<Record<CuratedTagSet, readonly str
   'could_be_better:product': ['feels_drying', 'causes_buildup', 'overpowering_scent', 'poor_packaging'],
 };
 
+/**
+ * Lodging reuses the existing place tags wherever the meaning is the same
+ * ("Poorly maintained" covers maintenance problems) and leaves Best For general.
+ */
+export const LODGING_SUGGESTION_IDS: Partial<Record<CuratedTagSet, readonly string[]>> = {
+  'liked:place': ['comfortable_rooms', 'very_clean', 'convenient_location', 'good_service', 'quiet_rooms', 'good_value'],
+  'could_be_better:place': ['noisy_rooms', 'dated_facilities', 'poor_upkeep', 'overpriced'],
+};
+
 /** Per-profile ordered subsets; a tag set a profile does not list keeps its general suggestions. */
 export const PROFILE_SUGGESTION_IDS: Readonly<Record<string, Partial<Record<CuratedTagSet, readonly string[]>>>> = {
   dining: DINING_SUGGESTION_IDS,
   haircare: HAIRCARE_SUGGESTION_IDS,
+  lodging: LODGING_SUGGESTION_IDS,
 };
 
 export function getSuggestedVocabulary(tagSet: CuratedTagSet, activeProfile: string | null = null): readonly CuratedTag[] {
