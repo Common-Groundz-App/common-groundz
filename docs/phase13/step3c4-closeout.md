@@ -48,7 +48,7 @@ Totals: 24 profile-only tags (13 place, 11 product). Attribute ratings are the s
 
 | Profile | Owner display check | Pick → save → reopen → edit | Tag visible in live public insights |
 |---|---|---|---|
-| Dining | Passed 2026-12-13 (Kapoor's Cafe and a new restaurant) | Not confirmed (scope of the check not recorded) | Not verified |
+| Dining | Passed 2026-12-13 (Kapoor's Cafe and a new restaurant) | NOT verified (owner confirmed 2026-12-15: display only) | Not verified |
 | Haircare | Passed 2026-12-14 (owner's signed-in acceptance) | Not separately recorded | Not verified |
 | Lodging | Passed 2026-12-15 (Citrus Classic Bengaluru; Mulberry Shades stays general) | NOT verified | Not verified |
 | Skincare | Passed 2026-12-15 (display only, owner confirmed) | NOT verified | Not verified |

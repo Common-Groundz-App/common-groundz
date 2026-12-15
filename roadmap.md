@@ -6,7 +6,7 @@
 
 ## Phase 13 Step 3C.4 — closeout and profile freeze
 - [x] Closed 2026-12-15 (docs/phase13/step3c4-closeout.md): five profiles audited (Dining, Lodging, Parks & Gardens, Haircare, Skincare); resolver, family registry and tag mappings have no leftovers; live tag list re-read — 354 definitions across 15 types, fingerprint equal to the app; no phrase blocks; full suite 147 files, 1,889 passed, 3 skipped. No defect found, no database change.
-- Manual acceptance recorded as display checks only: Dining 2026-12-13, Haircare 2026-12-14, Lodging, Skincare and Parks & Gardens 2026-12-15. Pick → save → reopen → edit is NOT verified for Lodging, Skincare and Parks & Gardens and not confirmed for Dining; no profile tag has been seen in live public insights (no live review stores one). These stay open in their own sections below.
+- Manual acceptance recorded as display checks only: Dining 2026-12-13, Haircare 2026-12-14, Lodging, Skincare and Parks & Gardens 2026-12-15. Pick → save → reopen → edit is NOT verified for Dining (owner confirmed 2026-12-15 that the 13 Dec check was display only), Lodging, Skincare and Parks & Gardens; no profile tag has been seen in live public insights (no live review stores one). These stay open in their own sections below.
 - Specialised tag profiles are frozen for the rest of Phase 13 (a Phase 13 boundary, not a platform limit). Future candidates are listed in the closeout document only.
 
 ## Phase 13 Step 3C.3 — Skincare, then Parks & Gardens, then freeze
