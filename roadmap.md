@@ -1,5 +1,14 @@
 # Roadmap
 
+## Phase 13 Step 4 — attribute ratings and Overview insights (assessment only)
+- [x] Audit and recommendations delivered 2026-12-15 (no code or database change).
+- [ ] Owner decisions: whether and where averaged detail ratings appear on the Overview, the minimum number of ratings before one is shown, and whether any profile hides or adds a rated detail. Nothing is built until decided.
+
+## Phase 13 Step 3C.4 — closeout and profile freeze
+- [x] Closed 2026-12-15 (docs/phase13/step3c4-closeout.md): five profiles audited (Dining, Lodging, Parks & Gardens, Haircare, Skincare); resolver, family registry and tag mappings have no leftovers; live tag list re-read — 354 definitions across 15 types, fingerprint equal to the app; no phrase blocks; full suite 147 files, 1,889 passed, 3 skipped. No defect found, no database change.
+- Manual acceptance recorded as display checks only: Dining 2026-12-13, Haircare 2026-12-14, Lodging, Skincare and Parks & Gardens 2026-12-15. Pick → save → reopen → edit is NOT verified for Lodging, Skincare and Parks & Gardens and not confirmed for Dining; no profile tag has been seen in live public insights (no live review stores one). These stay open in their own sections below.
+- Specialised tag profiles are frozen for the rest of Phase 13 (a Phase 13 boundary, not a platform limit). Future candidates are listed in the closeout document only.
+
 ## Phase 13 Step 3C.3 — Skincare, then Parks & Gardens, then freeze
 - [x] Checkpoint 1 (Skincare, product) prepared 2026-12-15: reused tags verified app vs live, family + category mapping (inactive), four new tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c3-checkpoint-1.md)
 - [x] Checkpoint 1 applied 2026-12-15: owner approved the exact SQL, applied unchanged, live list verified (350, matches the app), skincare switched on, lifecycle tests + full suite pass (1,816 passed, 3 skipped)
@@ -7,8 +16,9 @@
 - [ ] Checkpoint 1, NOT verified in a signed-in browser by anyone: on a Skincare product, pick a skincare tag → save → reopen → edit and confirm it persists. No review on the live database stores a skincare tag, so live persistence and the tags appearing in public insights are unverified; both are covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in.
 - [x] Checkpoint 2 (Parks & Gardens, place) prepared 2026-12-15: family id `outdoors` kept with label "Parks & gardens" (Legacy `park` only); campground / rv_park / natural_feature moved to an inactive `nature_camping` family so mixed places conflict and stay general; four new tags recognised but not offered; six reused tags verified app vs live; SQL + rollback tested in isolation, including full resolver precedence, typed-phrase promotion and phrase-block checks (docs/phase13/step3c3-checkpoint-2.md)
 - [x] Checkpoint 2 applied 2026-12-15: owner approved the exact SQL, applied unchanged, live list verified (354, fingerprint matches the app; the four rows as approved; the six reused tags and all other place tags unmoved; no phrase blocks), `outdoors` switched on, picker + lifecycle tests and full suite pass (147 files; 1,889 passed, 3 skipped). Guest insights for Cubbon Park UB City and Lalbagh Botanical Garden still respond with the same content as before.
-- [ ] Checkpoint 2: owner check in a signed-in preview on Cubbon Park UB City and Lalbagh Botanical Garden (parks suggestions shown; other place kinds unchanged). NOT verified by anyone yet: pick a parks tag → save → reopen → edit, and parks tags appearing in live public insights (no live review stores one). The sandbox cannot sign in.
-- Profile additions are now frozen for Phase 13 (five profiles: Dining, Lodging, Parks & Gardens, Haircare, Skincare); the freeze is a Phase 13 boundary, not a platform limit. Next: Step 4 assessment of attribute ratings and Overview insights (not started), then final Phase 13 signoff.
+- [x] Checkpoint 2: owner manual UI acceptance passed (reported 2026-12-15, signed-in preview) — the Parks & Gardens suggestions display correctly on Cubbon Park. Display check only; Lalbagh Botanical Garden was not reported.
+- [ ] Checkpoint 2, NOT verified in a signed-in browser by anyone: on a park, pick a parks tag → save → reopen → edit and confirm it persists; parks tags appearing in live public insights (no live review stores one). Covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in.
+- Step 3C.3 is closed for development with the Skincare and Parks manual checks above outstanding; they are not reported as passed.
 
 ## Phase 13 Step 3C.2 — category-aware suggestions beyond dining
 - [x] Checkpoint 1 (Haircare, product) prepared: family + category mapping, seven tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c2-checkpoint-1.md)
@@ -631,7 +641,7 @@ cross-read between them.
 - [x] Step 3B close-out (2026-12-11): phone selection shows up to two reviewer-typed phrases among six (group leaders kept, one per group); "Show 1 more mention" grammar; 127 entity-v4 tests pass; preview guest desktop/phone checked.
 - [ ] Publish needed: the published site still serves the pre-Phase-13 Overview (shows "Circle Certified", no "What Reviewers Mention"); waits on the owner asking to publish, then re-check the published address.
 - [ ] Signed-in Overview/Circle and admin block/unblock by a real admin: cannot be automated (no session can be created for this project); owner confirmed custom tags appear when signed in; admin RPC check waits on the owner running it.
-- [ ] Step 3C category-aware suggestions and restaurant food questions — in progress as Step 3C.1 (see below).
+- [x] Step 3C category-aware suggestions closed for development 2026-12-15 (Step 3C.4); manual persistence checks stay open in the 3C sections. Restaurant dish capture is deferred, not part of Phase 13.
 - No admin screen for phrase blocks yet; RPC only.
 
 ## Phase 13 Step 3B.1 — typed food descriptors
