@@ -1,13 +1,22 @@
 # Roadmap
 
+## Phase 13 Step 3C.3 — Skincare, then Parks & Gardens, then freeze
+- [x] Checkpoint 1 (Skincare, product) prepared 2026-12-15: reused tags verified app vs live, family + category mapping (inactive), four new tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c3-checkpoint-1.md)
+- [ ] Checkpoint 1: owner approval of the exact SQL → apply unchanged → verify live (350) → switch skincare on → lifecycle tests + full suite
+- [ ] Checkpoint 1: owner signed-in acceptance on a Skincare product
+- [ ] Checkpoint 2 (Parks & Gardens, place): not started; begins after Skincare acceptance, same backend-first process
+- After these two, profile additions are frozen for Phase 13 (five profiles: Dining, Lodging, Parks & Gardens, Haircare, Skincare); the freeze is a Phase 13 boundary, not a platform limit. Then Step 4 and final Phase 13 signoff.
+
 ## Phase 13 Step 3C.2 — category-aware suggestions beyond dining
 - [x] Checkpoint 1 (Haircare, product) prepared: family + category mapping, seven tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c2-checkpoint-1.md)
 - [x] Checkpoint 1: SQL approved, applied unchanged, verified live (342 definitions, registry fingerprint match), haircare switched on, lifecycle checks pass
 - [x] Checkpoint 1: owner signed-in acceptance completed 2026-12-14 — Haircare COMPLETE
 - [x] Checkpoint 2 (Lodging, place) prepared: tag audit done ("Maintenance issues" dropped, "Poorly maintained" reused; four new tags), tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c2-checkpoint-2.md)
 - [x] Checkpoint 2: SQL approved and applied unchanged 2026-12-14, live vocabulary matches the app (346), lodging switched on, lifecycle checks and full suite pass
-- [ ] Checkpoint 2: owner signed-in acceptance on a hotel (Citrus Classic Bengaluru)
-- Deferred, tracked separately: restaurant dish capture; Skincare and other product profiles; haircare-specific Best For.
+- [x] Checkpoint 2: owner manual UI acceptance passed (reported 2026-12-15) — Citrus Classic Bengaluru shows the lodging suggestions; Mulberry Shades (stay + spa) keeps the general place suggestions.
+- [ ] Checkpoint 2, NOT verified in a signed-in browser by anyone: on a lodging place, pick a lodging tag → save → reopen → edit and confirm it persists, and that earlier selections/custom text survive. Covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in.
+- Step 3C.2 is closed for development with that one manual check outstanding (owner decision 2026-12-15); it is not reported as passed.
+- Deferred, tracked separately: restaurant dish capture; haircare-specific Best For.
 
 ## Review publishing permission fix (42501)
 - [x] Review validator made SECURITY DEFINER (body, owner, trigger scope unchanged); resolver stays client-restricted; Timeline validator untouched. API checks passed with no rows created (docs/verification/review-publish-permission-fix.md).

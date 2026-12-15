@@ -480,6 +480,11 @@ const PROFILE_ADDITIONS: Partial<Record<ObservationType, readonly CuratedTag[]>>
     { value: 'causes_buildup', label: 'Causes buildup', emoji: '🌫️', sentiment: 'negative', profile: 'haircare' },
     { value: 'overpowering_scent', label: 'Overpowering scent', emoji: '👃', sentiment: 'negative', profile: 'haircare' },
     { value: 'poor_packaging', label: 'Poor packaging', emoji: '📦', sentiment: 'negative', profile: 'haircare' },
+    // Phase 13 Step 3C.3 Checkpoint 1 — skincare products (reuses four tags above).
+    { value: 'gentle_on_skin', label: 'Gentle on skin', emoji: '🌿', sentiment: 'positive', profile: 'skincare' },
+    { value: 'noticed_breakouts', label: 'Noticed breakouts', emoji: '💥', sentiment: 'negative', profile: 'skincare' },
+    { value: 'feels_greasy', label: 'Feels greasy', emoji: '🛢️', sentiment: 'negative', profile: 'skincare' },
+    { value: 'experienced_irritation', label: 'Experienced irritation', emoji: '⚡', sentiment: 'negative', profile: 'skincare' },
   ],
 };
 
@@ -601,6 +606,15 @@ export const HAIRCARE_SUGGESTION_IDS: Partial<Record<CuratedTagSet, readonly str
 };
 
 /**
+ * Skincare reuses four existing product tags and words reactions as the
+ * reviewer's own experience; Best For stays on the general product list.
+ */
+export const SKINCARE_SUGGESTION_IDS: Partial<Record<CuratedTagSet, readonly string[]>> = {
+  'liked:product': ['works_as_described', 'gentle_on_skin', 'good_texture'],
+  'could_be_better:product': ['noticed_breakouts', 'feels_greasy', 'feels_drying', 'experienced_irritation', 'poor_packaging'],
+};
+
+/**
  * Lodging reuses the existing place tags wherever the meaning is the same
  * ("Poorly maintained" covers maintenance problems) and leaves Best For general.
  */
@@ -614,6 +628,7 @@ export const PROFILE_SUGGESTION_IDS: Readonly<Record<string, Partial<Record<Cura
   dining: DINING_SUGGESTION_IDS,
   haircare: HAIRCARE_SUGGESTION_IDS,
   lodging: LODGING_SUGGESTION_IDS,
+  skincare: SKINCARE_SUGGESTION_IDS,
 };
 
 export function getSuggestedVocabulary(tagSet: CuratedTagSet, activeProfile: string | null = null): readonly CuratedTag[] {

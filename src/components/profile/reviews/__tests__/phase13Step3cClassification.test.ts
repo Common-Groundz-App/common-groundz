@@ -43,9 +43,9 @@ describe('provider type inventory', () => {
 });
 
 describe('profile registry (dining activation)', () => {
-  it('activates dining, lodging and haircare only and maps exactly one category', () => {
+  it('activates dining, lodging and haircare only and maps exactly two categories', () => {
     expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id).sort()).toEqual(['dining', 'haircare', 'lodging']);
-    expect(CATEGORY_PROFILE_FAMILIES).toEqual({ '3b249ad9-3781-40e5-be37-72abce650a4a': 'haircare' });
+    expect(CATEGORY_PROFILE_FAMILIES).toEqual({ '3b249ad9-3781-40e5-be37-72abce650a4a': 'haircare', '14ea47ee-08f9-4025-ae04-837d4420f46a': 'skincare' });
   });
 
   it('ties every family to one of the 15 canonical types', () => {
@@ -220,7 +220,7 @@ const DINING_IDS = ['delicious_food', 'generous_portions', 'slow_service', 'blan
 const SETS = Object.keys(CURATED_TAG_VOCABULARIES) as CuratedTagSet[];
 
 describe('dining vocabulary (Checkpoint B)', () => {
-  it('registers profile-only tags for dining and lodging (place) and haircare (product) only', () => {
+  it('registers profile-only tags for dining and lodging (place) and haircare and skincare (product) only', () => {
     const found = SETS.flatMap((s) => CURATED_TAG_VOCABULARIES[s].filter((t) => t.profile).map((t) => `${s}/${t.value}/${t.profile}`));
     expect(found.sort()).toEqual([
       'could_be_better:place/bland_food/dining',
@@ -229,7 +229,10 @@ describe('dining vocabulary (Checkpoint B)', () => {
       'could_be_better:place/slow_service/dining',
       'could_be_better:place/small_portions/dining',
       'could_be_better:product/causes_buildup/haircare',
+      'could_be_better:product/experienced_irritation/skincare',
       'could_be_better:product/feels_drying/haircare',
+      'could_be_better:product/feels_greasy/skincare',
+      'could_be_better:product/noticed_breakouts/skincare',
       'could_be_better:product/overpowering_scent/haircare',
       'could_be_better:product/poor_packaging/haircare',
       'liked:place/comfortable_rooms/lodging',
@@ -237,6 +240,7 @@ describe('dining vocabulary (Checkpoint B)', () => {
       'liked:place/generous_portions/dining',
       'liked:place/quiet_rooms/lodging',
       'liked:product/gentle_on_scalp/haircare',
+      'liked:product/gentle_on_skin/skincare',
       'liked:product/good_texture/haircare',
       'liked:product/pleasant_fragrance/haircare',
     ]);
@@ -291,7 +295,7 @@ describe('dining vocabulary (Checkpoint B)', () => {
     expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual(
       [...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))),
     );
-    expect(canonicalDefinitions().length).toBe(346);
+    expect(canonicalDefinitions().length).toBe(350);
   });
 });
 
@@ -307,7 +311,10 @@ const HAIRCARE_IDS = ['gentle_on_scalp', 'pleasant_fragrance', 'good_texture', '
 
 describe('haircare classification (Step 3C.2)', () => {
   it('records the expected identity of every mapped category, each for a family of the same type', () => {
-    expect(CATEGORY_PROFILE_MAPPINGS).toEqual([{ categoryId: HAIRCARE, family: 'haircare', slug: 'haircare', entityType: 'product' }]);
+    expect(CATEGORY_PROFILE_MAPPINGS).toEqual([
+      { categoryId: HAIRCARE, family: 'haircare', slug: 'haircare', entityType: 'product' },
+      { categoryId: SKINCARE, family: 'skincare', slug: 'skincare', entityType: 'product' },
+    ]);
     for (const m of CATEGORY_PROFILE_MAPPINGS) expect(PROFILE_FAMILIES[m.family].canonicalType).toBe(m.entityType);
     expect(new Set(CATEGORY_PROFILE_MAPPINGS.map((m) => m.categoryId)).size).toBe(CATEGORY_PROFILE_MAPPINGS.length);
   });
@@ -323,7 +330,6 @@ describe('haircare classification (Step 3C.2)', () => {
   });
 
   it.each([
-    ['Skincare', SKINCARE],
     ['Beauty & Personal Care (parent)', BEAUTY],
     ['Personal Hygiene (sibling)', HYGIENE],
     ['Uncategorized', UNCATEGORIZED],
@@ -348,11 +354,11 @@ describe('haircare classification (Step 3C.2)', () => {
 
 describe('haircare vocabulary (Step 3C.2)', () => {
   it('appends the seven tags after the existing product tags, so no existing position moves', () => {
-    expect(CURATED_TAG_VOCABULARIES['liked:product'].map((t) => t.value)).toEqual([
+    expect(CURATED_TAG_VOCABULARIES['liked:product'].map((t) => t.value).slice(0, 8)).toEqual([
       'solid_build', 'easy_to_use', 'works_as_described', 'durable', 'great_design',
       'gentle_on_scalp', 'pleasant_fragrance', 'good_texture',
     ]);
-    expect(CURATED_TAG_VOCABULARIES['could_be_better:product'].map((t) => t.value)).toEqual([
+    expect(CURATED_TAG_VOCABULARIES['could_be_better:product'].map((t) => t.value).slice(0, 8)).toEqual([
       'stopped_working', 'flimsy', 'not_as_described', 'hard_to_clean',
       'feels_drying', 'causes_buildup', 'overpowering_scent', 'poor_packaging',
     ]);
@@ -378,7 +384,7 @@ describe('haircare vocabulary (Step 3C.2)', () => {
   });
 
   it('offers none of them to other products, other types or other lenses', () => {
-    for (const lens of [null, 'dining', 'skincare', 'toString', 'general']) {
+    for (const lens of [null, 'dining', 'grooming', 'toString', 'general']) {
       for (const s of SETS) {
         if (lens === 'dining' && s.endsWith(':place')) continue;
         expect(getSuggestedVocabulary(s, lens).some((t) => t.profile === 'haircare'), `${s}/${lens}`).toBe(false);
@@ -414,7 +420,7 @@ describe('haircare vocabulary (Step 3C.2)', () => {
     const key = (d: { field: string; id: string }) => `${d.field}/${d.id}`;
     const app = canonicalDefinitions().filter((d) => d.entity_type === 'product' && HAIRCARE_IDS.includes(d.id));
     expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual([...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))));
-    for (const m of CATEGORY_PROFILE_MAPPINGS) expect(sql).toContain(`c.id = '${m.categoryId}'::uuid`);
+    expect(sql).toContain(`c.id = '${HAIRCARE}'::uuid`);
     expect(sql).toContain("c.slug = 'haircare' AND c.entity_type::text = 'product'");
   });
 });
@@ -521,5 +527,147 @@ describe('lodging vocabulary (Step 3C.2)', () => {
       expect(sql, t.value).toContain(`('${f}','${t.value}','${def.label}','${def.sentiment}',${def.ordinal})`);
     }
     expect(offered.filter((x) => !x.t.profile).length).toBe(6);
+  });
+});
+
+/* ---------------- Step 3C.3 Checkpoint 1 — skincare (product) ---------------- */
+const SKINCARE_IDS = ['gentle_on_skin', 'noticed_breakouts', 'feels_greasy', 'experienced_irritation'];
+const SKINCARE_REUSED = ['works_as_described', 'good_texture', 'feels_drying', 'poor_packaging'];
+const GENERAL_LIKED = ['solid_build', 'easy_to_use', 'works_as_described', 'durable', 'great_design'];
+const GENERAL_WATCH = ['stopped_working', 'flimsy', 'not_as_described', 'hard_to_clean'];
+
+describe('skincare classification (Step 3C.3)', () => {
+  it('classifies a product in the Skincare category from its category id alone', () => {
+    expect(classifyEntity({ type: 'product', categoryId: SKINCARE })).toMatchObject({
+      canonicalType: 'product', profileFamily: 'skincare', source: 'category_mapping', fallbackReason: null,
+    });
+    expect(classifyEntity({ type: 'product', categoryId: SKINCARE, metadata: { types: ['spa'], brand: 'x' } }).profileFamily).toBe('skincare');
+  });
+
+  it('offers the specialised list exactly when the family is switched on', () => {
+    const c = classifyEntity({ type: 'product', categoryId: SKINCARE });
+    expect(c.isActiveProfile).toBe(PROFILE_FAMILIES.skincare.active);
+    expect(c.questionnaireProfile).toBe(PROFILE_FAMILIES.skincare.active ? 'skincare' : 'canonical');
+  });
+
+  it('keeps Haircare and Skincare apart', () => {
+    expect(classifyEntity({ type: 'product', categoryId: HAIRCARE }).profileFamily).toBe('haircare');
+    expect(classifyEntity({ type: 'product', categoryId: SKINCARE, verifiedProfileOverride: 'dining' }).profileFamily).toBe('skincare');
+  });
+
+  it.each([
+    ['Beauty & Personal Care (parent)', BEAUTY],
+    ['Personal Hygiene (sibling)', HYGIENE],
+    ['Uncategorized', UNCATEGORIZED],
+    ['no category', null],
+    ['an upper-case copy of the id', SKINCARE.toUpperCase()],
+    ['the slug instead of the id', 'skincare'],
+    ['the name instead of the id', 'Skincare'],
+  ])('keeps %s on the general product questionnaire', (_label, categoryId) => {
+    expect(classifyEntity({ type: 'product', categoryId })).toMatchObject({ profileFamily: 'general', fallbackReason: 'no_evidence', questionnaireProfile: 'canonical' });
+  });
+
+  it.each(CANONICAL_ENTITY_TYPES.filter((t) => t !== 'product'))('%s with the Skincare category id stays general', (type) => {
+    const c = classifyEntity({ type, categoryId: SKINCARE, verifiedProfileOverride: 'skincare' });
+    expect(c.profileFamily).toBe('general');
+    expect(c.evidence.families).toEqual([]);
+  });
+
+  it('never reads skincare from metadata, names or descriptions', () => {
+    expect(classifyEntity({ type: 'product', metadata: { category: 'skincare', profile: 'skincare', name: 'Face serum', types: ['skincare'] } }).profileFamily).toBe('general');
+  });
+});
+
+describe('skincare vocabulary (Step 3C.3)', () => {
+  it('appends the four tags after every existing product tag, so no existing position moves', () => {
+    expect(CURATED_TAG_VOCABULARIES['liked:product'].map((t) => t.value)).toEqual([
+      ...GENERAL_LIKED, 'gentle_on_scalp', 'pleasant_fragrance', 'good_texture', 'gentle_on_skin',
+    ]);
+    expect(CURATED_TAG_VOCABULARIES['could_be_better:product'].map((t) => t.value)).toEqual([
+      ...GENERAL_WATCH, 'feels_drying', 'causes_buildup', 'overpowering_scent', 'poor_packaging',
+      'noticed_breakouts', 'feels_greasy', 'experienced_irritation',
+    ]);
+    expect(CURATED_TAG_VOCABULARIES['best_for:product'].some((t) => t.profile)).toBe(false);
+  });
+
+  it('gives each tag the approved wording, as the reviewer\'s own experience', () => {
+    const got = (['liked:product', 'could_be_better:product'] as const).flatMap((s) =>
+      CURATED_TAG_VOCABULARIES[s].filter((t) => t.profile === 'skincare').map((t) => `${t.value}|${t.label}|${t.sentiment}`));
+    expect(got).toEqual([
+      'gentle_on_skin|Gentle on skin|positive', 'noticed_breakouts|Noticed breakouts|negative',
+      'feels_greasy|Feels greasy|negative', 'experienced_irritation|Experienced irritation|negative',
+    ]);
+    const all = (['liked:product', 'could_be_better:product', 'best_for:product'] as const).flatMap((s) => CURATED_TAG_VOCABULARIES[s]);
+    expect(new Set(all.map((t) => t.label.toLowerCase())).size).toBe(all.length);
+    for (const rejected of ['caused_irritation', 'irritating', 'absorbs_well', 'causes_breakouts']) expect(all.some((t) => t.value === rejected), rejected).toBe(false);
+    for (const t of all) expect(t.label, t.value).not.toMatch(/\//);
+  });
+
+  it('offers the approved skincare subsets in the approved order, reusing four existing tags, and leaves Best For as it is', () => {
+    expect(getSuggestedVocabulary('liked:product', 'skincare').map((t) => t.label)).toEqual(['Works as described', 'Gentle on skin', 'Good texture']);
+    expect(getSuggestedVocabulary('could_be_better:product', 'skincare').map((t) => t.label)).toEqual([
+      'Noticed breakouts', 'Feels greasy', 'Feels drying', 'Experienced irritation', 'Poor packaging',
+    ]);
+    expect(getSuggestedVocabulary('best_for:product', 'skincare')).toEqual(getSuggestedVocabulary('best_for:product'));
+    const offered = (['liked:product', 'could_be_better:product'] as const).flatMap((s) => getSuggestedVocabulary(s, 'skincare').map((t) => t.value));
+    expect([...offered].sort()).toEqual([...SKINCARE_IDS, ...SKINCARE_REUSED].sort());
+    for (const haircareOnly of ['gentle_on_scalp', 'pleasant_fragrance', 'causes_buildup', 'overpowering_scent']) expect(offered).not.toContain(haircareOnly);
+  });
+
+  it('offers none of the new tags to other products, other types or other lenses, and leaves haircare as approved', () => {
+    for (const lens of [null, 'dining', 'lodging', 'haircare', 'grooming', 'toString', 'general']) {
+      for (const s of SETS) expect(getSuggestedVocabulary(s, lens).some((t) => t.profile === 'skincare'), `${s}/${lens}`).toBe(false);
+    }
+    expect(getSuggestedVocabulary('liked:product').map((t) => t.value)).toEqual(GENERAL_LIKED);
+    expect(getSuggestedVocabulary('could_be_better:product').map((t) => t.value)).toEqual(GENERAL_WATCH);
+    expect(getSuggestedVocabulary('liked:product', 'haircare').map((t) => t.value)).toEqual(['works_as_described', 'gentle_on_scalp', 'pleasant_fragrance', 'good_texture']);
+    expect(getSuggestedVocabulary('could_be_better:product', 'haircare').map((t) => t.value)).toEqual(['feels_drying', 'causes_buildup', 'overpowering_scent', 'poor_packaging']);
+    for (const s of SETS) if (!s.endsWith(':product')) expect(getSuggestedVocabulary(s, 'skincare'), s).toEqual(getSuggestedVocabulary(s));
+  });
+
+  it('recognises a saved skincare tag on any product review and keeps saved tags outside the subset', () => {
+    expect(findCuratedTag('could_be_better:product', 'experienced_irritation')?.label).toBe('Experienced irritation');
+    const hydrated = hydrateQuestionnaireAnswers(
+      readQuestionnaireEnvelope(
+        { questionnaire: { version: 1, type: 'product', answers: {
+          liked: { selected: ['gentle_on_skin', 'durable', 'gentle_on_scalp', 'retired_tag'], custom: ['x'] },
+          could_be_better: { selected: ['noticed_breakouts', 'causes_buildup', 'caused_irritation'], custom: ['Caused irritation'] },
+        } } },
+        'product',
+      ),
+      QUESTIONNAIRE_REGISTRY.product,
+    );
+    expect(hydrated.curated.liked).toEqual({ selected: ['gentle_on_skin', 'durable', 'gentle_on_scalp', 'retired_tag'], custom: ['x'] });
+    expect(hydrated.curated.could_be_better).toEqual({ selected: ['noticed_breakouts', 'causes_buildup', 'caused_irritation'], custom: ['Caused irritation'] });
+  });
+
+  it('turns typed text into the tag only when the skincare list is offered; the earlier wording stays typed text', () => {
+    const general = getSuggestedVocabulary('could_be_better:product');
+    const haircare = getSuggestedVocabulary('could_be_better:product', 'haircare');
+    const skincare = getSuggestedVocabulary('could_be_better:product', 'skincare');
+    for (const list of [general, haircare]) {
+      expect(addCustomTag({ selected: [], custom: [] }, 'feels  GREASY', undefined, list).answer).toEqual({ selected: [], custom: ['feels  GREASY'] });
+    }
+    expect(addCustomTag({ selected: [], custom: [] }, 'Experienced irritation', undefined, skincare).answer).toEqual({ selected: ['experienced_irritation'], custom: [] });
+    expect(addCustomTag({ selected: [], custom: [] }, 'Feels drying', undefined, skincare).answer).toEqual({ selected: ['feels_drying'], custom: [] });
+    expect(addCustomTag({ selected: [], custom: [] }, 'Caused irritation', undefined, skincare).answer).toEqual({ selected: [], custom: ['Caused irritation'] });
+  });
+
+  it('matches the drafted database rows exactly, and the change checks the category and every reused tag', () => {
+    const sql = readFileSync('docs/phase13/step3c3-skincare-migration.sql', 'utf8');
+    const wanted = JSON.parse(sql.slice(sql.indexOf("jsonb := '") + 10, sql.indexOf("]';") + 1));
+    const key = (d: { field: string; id: string }) => `${d.field}/${d.id}`;
+    const app = canonicalDefinitions().filter((d) => d.entity_type === 'product' && SKINCARE_IDS.includes(d.id));
+    expect(app.length).toBe(4);
+    expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual([...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))));
+    expect(sql).toContain(`c.id = '${SKINCARE}'::uuid`);
+    expect(sql).toContain("c.slug = 'skincare' AND c.entity_type::text = 'product'");
+    for (const id of SKINCARE_REUSED) {
+      const d = canonicalDefinitions().find((x) => x.entity_type === 'product' && x.id === id)!;
+      expect(sql, id).toContain(`('${d.field}','${d.id}','${d.label}','${d.sentiment}',${d.ordinal})`);
+    }
+    const rollback = readFileSync('docs/phase13/step3c3-skincare-rollback.sql', 'utf8');
+    for (const d of app) expect(rollback, d.id).toContain(`('${d.field}','${d.id}','${d.label}','${d.sentiment}',${d.ordinal})`);
+    for (const id of SKINCARE_REUSED) expect(rollback.split('DELETE FROM')[1], id).not.toContain(`'${id}'`);
   });
 });

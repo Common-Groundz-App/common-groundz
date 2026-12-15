@@ -31,6 +31,7 @@ export const PROFILE_FAMILIES = {
   education: { canonicalType: 'place', label: 'Education', active: false },
   civic: { canonicalType: 'place', label: 'Civic', active: false },
   haircare: { canonicalType: 'product', label: 'Haircare', active: true },
+  skincare: { canonicalType: 'product', label: 'Skincare', active: false },
 } as const satisfies Record<string, { canonicalType: CanonicalEntityType; label: string; active: boolean }>;
 
 export type SpecificProfileFamilyId = keyof typeof PROFILE_FAMILIES;
@@ -55,8 +56,8 @@ export function familyAppliesTo(family: SpecificProfileFamilyId, type: Canonical
  *   the database change that registers a family's tags refuses to run unless
  *   the live category still has that identity.
  * - No inheritance: a parent, sibling or child category is mapped only by
- *   adding its own row here. Skincare, Personal Hygiene and the broad
- *   Beauty & Personal Care parent are deliberately absent.
+ *   adding its own row here. Personal Hygiene and the broad Beauty &
+ *   Personal Care parent are deliberately absent.
  * - A populated `category_id` that is not listed is NOT evidence of anything.
  */
 export interface CategoryProfileMapping {
@@ -68,6 +69,7 @@ export interface CategoryProfileMapping {
 
 export const CATEGORY_PROFILE_MAPPINGS: readonly CategoryProfileMapping[] = [
   { categoryId: '3b249ad9-3781-40e5-be37-72abce650a4a', family: 'haircare', slug: 'haircare', entityType: 'product' },
+  { categoryId: '14ea47ee-08f9-4025-ae04-837d4420f46a', family: 'skincare', slug: 'skincare', entityType: 'product' },
 ];
 
 export const CATEGORY_PROFILE_FAMILIES: Readonly<Record<string, SpecificProfileFamilyId>> = Object.fromEntries(
