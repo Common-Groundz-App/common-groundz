@@ -1,5 +1,5 @@
 -- Phase 13 Step 3C.3 (Checkpoint 1) — four skincare tags in the product vocabulary.
--- DRAFT: not applied. Additive data only: no function, table, grant or policy changes.
+-- APPLIED unchanged 2026-12-15 (owner-approved). Additive data only: no function, table, grant or policy changes.
 -- Fails as a whole (nothing inserted) when the Skincare category is not the expected
 -- one, when a reused product tag is missing or has changed, when an existing definition
 -- conflicts with a new tag, or when an active phrase block covers a new label;

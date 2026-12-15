@@ -1,8 +1,8 @@
 # Phase 13 Step 3C.3 — Checkpoint 1 (Skincare)
 
-Date: 2026-12-15. Status: PREPARED — SQL drafted and tested in isolation, awaiting owner approval. Nothing
-applied to the shared database; `skincare` is registered but inactive, so no review form offers these tags yet.
-Not published. No Places API, taxonomy, attribute, storage or Best For changes.
+Date: 2026-12-15. Status: APPLIED AND ACTIVATED — the owner approved the exact SQL, it was applied unchanged to
+the shared database, verified live, and `skincare` is switched on in the preview. Owner signed-in acceptance on a
+Skincare product is still open. Not published. No Places API, taxonomy, attribute, storage or Best For changes.
 
 ## Scope approved by the owner (2026-12-15)
 
@@ -72,8 +72,32 @@ icons of `gentle_on_scalp` and `stopped_working`; flagged to the owner, never of
   boundaries, vocabulary order and wording, lens isolation, typed-text matching, SQL/rollback parity, save →
   reopen → edit for each new id beside reused, haircare and custom selections).
 
-## Not done yet
+## Applied and activated (2026-12-15)
 
-- Apply the SQL (needs owner approval of the exact text), verify live parity (350), set `skincare` active,
-  add activation tests (composer context, real review screen, real tag picker), rerun the full suite.
-- Owner signed-in acceptance on a Skincare product after activation.
+- Owner answered "Yes, apply it"; the migration text of `step3c3-skincare-migration.sql` ran unchanged through the
+  migration tool. The 448 linter findings reported with it predate this change.
+- Live check: 350 definitions; the four rows at the approved id/field/label/sentiment/emoji/position; product
+  liked 0–7 and could_be_better 0–7 unmoved. Order-independent md5 fingerprint over all 350 live rows
+  `9968d807abbecfa5676e18e7183f68c8` equals the same computation over the app registry (`canonicalDefinitions()`).
+- Guest `get_entity_decision_signals` for the COSRX lotion (Skincare, no reviews) returns the normal empty shape.
+- `PROFILE_FAMILIES.skincare.active = true`. Active families: dining, lodging, haircare, skincare.
+- Tests updated/added: registry expects four active families; earlier "Skincare stays general" pins replaced by
+  Beauty & Personal Care / Personal Hygiene / no category; composer context from search and entity page; save →
+  reopen → edit keeps the skincare lens for each new id; real review screen (preselected subject and historical
+  edit); new `skincareTagSelector.test.tsx` (offered lists, pick saves the id, typed "experienced irritation"
+  becomes the tag, typed "Caused irritation" stays custom, earlier general and haircare selections kept, haircare
+  and general products never see the skincare tags).
+- Full suite after activation: 146 files; 1,816 passed, 3 skipped. Build OK.
+
+## Not verified
+
+- No signed-in browser session was available: a real create → save → reopen → edit on a Skincare product in the
+  preview has not been run by the agent. The four Skincare products have no reviews, so live aggregation of the
+  new tags has only been exercised in the isolated PostgreSQL harness.
+- Owner signed-in acceptance: Skincare product shows the skincare list; a Haircare product keeps its own list; a
+  Beauty & Personal Care or uncategorised product keeps the general list.
+
+## Undo
+
+- `step3c3-skincare-rollback.sql` remains usable until a product review stores one of the four ids; set
+  `skincare` inactive first.

@@ -2,8 +2,8 @@
 
 ## Phase 13 Step 3C.3 — Skincare, then Parks & Gardens, then freeze
 - [x] Checkpoint 1 (Skincare, product) prepared 2026-12-15: reused tags verified app vs live, family + category mapping (inactive), four new tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c3-checkpoint-1.md)
-- [ ] Checkpoint 1: owner approval of the exact SQL → apply unchanged → verify live (350) → switch skincare on → lifecycle tests + full suite
-- [ ] Checkpoint 1: owner signed-in acceptance on a Skincare product
+- [x] Checkpoint 1 applied 2026-12-15: owner approved the exact SQL, applied unchanged, live list verified (350, matches the app), skincare switched on, lifecycle tests + full suite pass (1,816 passed, 3 skipped)
+- [ ] Checkpoint 1: owner signed-in acceptance on a Skincare product (not verified by the agent: no signed-in browser session; includes pick → save → reopen → edit)
 - [ ] Checkpoint 2 (Parks & Gardens, place): not started; begins after Skincare acceptance, same backend-first process
 - After these two, profile additions are frozen for Phase 13 (five profiles: Dining, Lodging, Parks & Gardens, Haircare, Skincare); the freeze is a Phase 13 boundary, not a platform limit. Then Step 4 and final Phase 13 signoff.
 

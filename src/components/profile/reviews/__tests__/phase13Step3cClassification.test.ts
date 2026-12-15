@@ -43,8 +43,8 @@ describe('provider type inventory', () => {
 });
 
 describe('profile registry (dining activation)', () => {
-  it('activates dining, lodging and haircare only and maps exactly two categories', () => {
-    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id).sort()).toEqual(['dining', 'haircare', 'lodging']);
+  it('activates dining, lodging, haircare and skincare only and maps exactly two categories', () => {
+    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id).sort()).toEqual(['dining', 'haircare', 'lodging', 'skincare']);
     expect(CATEGORY_PROFILE_FAMILIES).toEqual({ '3b249ad9-3781-40e5-be37-72abce650a4a': 'haircare', '14ea47ee-08f9-4025-ae04-837d4420f46a': 'skincare' });
   });
 
@@ -546,8 +546,9 @@ describe('skincare classification (Step 3C.3)', () => {
 
   it('offers the specialised list exactly when the family is switched on', () => {
     const c = classifyEntity({ type: 'product', categoryId: SKINCARE });
-    expect(c.isActiveProfile).toBe(PROFILE_FAMILIES.skincare.active);
-    expect(c.questionnaireProfile).toBe(PROFILE_FAMILIES.skincare.active ? 'skincare' : 'canonical');
+    expect(PROFILE_FAMILIES.skincare.active).toBe(true);
+    expect(c.isActiveProfile).toBe(true);
+    expect(c.questionnaireProfile).toBe('skincare');
   });
 
   it('keeps Haircare and Skincare apart', () => {

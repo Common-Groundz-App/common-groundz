@@ -86,7 +86,8 @@ describe('haircare lifecycle (Step 3C.2)', () => {
       getQuestionnaireContext({ caps: MODES[origin === 'loaded' ? 'edit-review' : 'create-review'], values: { ...emptyComposerValues(), subject: { ...shampoo, categoryId } }, stored: null, subjectOrigin: origin });
     expect(ctx(HAIRCARE_CATEGORY).activeProfile).toBe('haircare');
     expect(ctx(HAIRCARE_CATEGORY, 'entity-page').activeProfile).toBe('haircare');
-    for (const other of ['14ea47ee-08f9-4025-ae04-837d4420f46a', 'ae0cd38f-37b4-47a5-a1cf-da2e6c06ffff', '123d6355-48e4-43c6-8876-347fe5024850', null]) {
+    expect(ctx('14ea47ee-08f9-4025-ae04-837d4420f46a').activeProfile).toBe('skincare');
+    for (const other of ['ae0cd38f-37b4-47a5-a1cf-da2e6c06ffff', '123d6355-48e4-43c6-8876-347fe5024850', null]) {
       expect(ctx(other).activeProfile, String(other)).toBeNull();
     }
   });
@@ -181,6 +182,18 @@ describe('skincare lifecycle (Step 3C.3)', () => {
     expect(q.category).toBe('product');
     expect(q.resolution?.mode === 'canonical' && q.resolution.config).toBe(QUESTIONNAIRE_REGISTRY.product);
   });
+  it('offers skincare suggestions only for the Skincare category, from search and from the entity page', () => {
+    const ctx = (categoryId: string | null, origin: 'user-selected' | 'entity-page' | 'loaded' = 'user-selected') =>
+      getQuestionnaireContext({ caps: MODES[origin === 'loaded' ? 'edit-review' : 'create-review'], values: { ...emptyComposerValues(), subject: { ...serum, categoryId } }, stored: null, subjectOrigin: origin });
+    for (const origin of ['user-selected', 'entity-page'] as const) expect(ctx(SKINCARE_CATEGORY, origin).activeProfile, origin).toBe('skincare');
+    expect(ctx(HAIRCARE_CATEGORY).activeProfile).toBe('haircare');
+    for (const other of ['ae0cd38f-37b4-47a5-a1cf-da2e6c06ffff', '123d6355-48e4-43c6-8876-347fe5024850', null]) {
+      expect(ctx(other).activeProfile, String(other)).toBeNull();
+    }
+    const q = ctx(SKINCARE_CATEGORY);
+    expect(q.category).toBe('product');
+    expect(q.resolution?.mode === 'canonical' && q.resolution.config).toBe(QUESTIONNAIRE_REGISTRY.product);
+  });
   it.each(SKINCARE_IDS)('saves, reopens and edits %s without changing historical answers', (id) => {
     const field = id === 'gentle_on_skin' ? 'liked' : 'could_be_better';
     const reused = field === 'liked' ? 'good_texture' : 'feels_drying';
@@ -196,6 +209,7 @@ describe('skincare lifecycle (Step 3C.3)', () => {
     const stored = { ...created.payload, id: 'review', entity: serum, status: 'published', metadata } as unknown as StoredReviewRecord;
     const reopened = hydrateValues({ review: stored }, MODES['edit-review']);
     expect(reopened.questionnaire.curated[field]).toEqual({ selected: picked, custom: ['Caused irritation'] });
+    expect(getQuestionnaireContext({ caps: MODES['edit-review'], values: reopened, stored, subjectOrigin: 'loaded' }).activeProfile).toBe('skincare');
     const edited = buildEditReviewPayload({ values: reopened, stored, questionnaireTouched: new Set([field]) });
     expect(edited.ok).toBe(true);
     if (!edited.ok) throw new Error('edit rejected');

@@ -170,7 +170,25 @@ describe('haircare profile reaches the real review screen', () => {
     render(<ReviewComposerScreen mode="edit-review" userId="owner" loaded={{ ...loaded, record: { ...record, entity: shampoo } }} cancelTo="/" />, { wrapper });
     expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('haircare');
   });
-  it.each([['Skincare', '14ea47ee-08f9-4025-ae04-837d4420f46a'], ['no category', null]])('keeps general suggestions for %s', (_l, categoryId) => {
+  it.each([['Beauty & Personal Care', 'ae0cd38f-37b4-47a5-a1cf-da2e6c06ffff'], ['no category', null]])('keeps general suggestions for %s', (_l, categoryId) => {
+    const other = { ...subject, categoryId };
+    render(<ReviewComposerScreen {...createProps} preselected={{ subject: other, display: other }} />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('general');
+  });
+});
+
+describe('skincare profile reaches the real review screen', () => {
+  const SKINCARE = '14ea47ee-08f9-4025-ae04-837d4420f46a';
+  const serum = { ...subject, categoryId: SKINCARE };
+  it('passes skincare through a preselected entity-page/direct-route subject', () => {
+    render(<ReviewComposerScreen {...createProps} preselected={{ subject: serum, display: serum }} />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('skincare');
+  });
+  it('passes skincare through a loaded historical edit', () => {
+    render(<ReviewComposerScreen mode="edit-review" userId="owner" loaded={{ ...loaded, record: { ...record, entity: serum } }} cancelTo="/" />, { wrapper });
+    expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('skincare');
+  });
+  it.each([['Beauty & Personal Care', 'ae0cd38f-37b4-47a5-a1cf-da2e6c06ffff'], ['Personal Hygiene', '123d6355-48e4-43c6-8876-347fe5024850']])('keeps general suggestions for %s', (_l, categoryId) => {
     const other = { ...subject, categoryId };
     render(<ReviewComposerScreen {...createProps} preselected={{ subject: other, display: other }} />, { wrapper });
     expect(screen.getByLabelText('Suggestion profile')).toHaveTextContent('general');
