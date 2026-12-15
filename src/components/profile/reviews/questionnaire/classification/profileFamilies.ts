@@ -21,7 +21,11 @@ export const PROFILE_FAMILIES = {
   fitness: { canonicalType: 'place', label: 'Fitness', active: false },
   culture: { canonicalType: 'place', label: 'Culture', active: false },
   worship: { canonicalType: 'place', label: 'Places of worship', active: false },
-  outdoors: { canonicalType: 'place', label: 'Outdoors', active: false },
+  // Parks and gardens only. The id stays `outdoors` so earlier overrides keep working.
+  outdoors: { canonicalType: 'place', label: 'Parks & gardens', active: false },
+  // Never activated with `outdoors`: kept as its own family so a park that is also a
+  // campground or a natural feature is seen as a conflict and stays general.
+  nature_camping: { canonicalType: 'place', label: 'Camping & nature', active: false },
   entertainment: { canonicalType: 'place', label: 'Entertainment', active: false },
   retail: { canonicalType: 'place', label: 'Retail', active: false },
   transit: { canonicalType: 'place', label: 'Transit', active: false },

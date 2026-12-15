@@ -219,3 +219,64 @@ describe('skincare lifecycle (Step 3C.3)', () => {
     expect(after.future_field).toBe('preserve');
   });
 });
+
+/* Step 3C.3 Checkpoint 2: parks & gardens (family id `outdoors`). Suggestions only; storage stays canonical. */
+import { PROFILE_FAMILIES } from '@/components/profile/reviews/questionnaire/classification';
+const PARK_IDS = ['peaceful_atmosphere', 'pleasant_greenery', 'too_crowded', 'poor_facilities'];
+const park = { id: 'park-id', name: 'Park', type: 'place', metadata: { types: ['establishment', 'park', 'point_of_interest', 'tourist_attraction'] }, providerName: null, categoryId: 'f47565ec-5d6e-470d-9b76-6a08fc911204' };
+const PARKS_LENS = PROFILE_FAMILIES.outdoors.active ? 'outdoors' : null;
+
+describe('parks & gardens lifecycle (Step 3C.3)', () => {
+  const ctx = (types: string[], origin: 'user-selected' | 'entity-page' = 'user-selected') =>
+    getQuestionnaireContext({ caps: MODES['create-review'], values: { ...emptyComposerValues(), subject: { ...park, metadata: { types } } }, stored: null, subjectOrigin: origin });
+  it('keeps place questions, attributes and saved category unchanged', () => {
+    const q = ctx(['park']);
+    expect(q.category).toBe('place');
+    expect(q.resolution?.mode === 'canonical' && q.resolution.config).toBe(QUESTIONNAIRE_REGISTRY.place);
+  });
+  it('offers the parks list exactly when the family is switched on, from search and from the entity page', () => {
+    expect(ctx(['establishment', 'park', 'point_of_interest']).activeProfile).toBe(PARKS_LENS);
+    expect(ctx(park.metadata.types, 'entity-page').activeProfile).toBe(PARKS_LENS);
+  });
+  it.each([
+    ['a park with a campground', ['park', 'campground']],
+    ['a park that is a natural feature', ['park', 'natural_feature']],
+    ['a park with a restaurant', ['park', 'restaurant']],
+    ['a park with an unknown type', ['park', 'dog_park']],
+    ['a campground', ['campground']],
+    ['a natural feature', ['natural_feature', 'establishment']],
+    ['no types', []],
+  ])('keeps general suggestions for %s', (_label, types) => {
+    expect(ctx(types).activeProfile).toBeNull();
+    expect(ctx(types, 'entity-page').activeProfile).toBeNull();
+  });
+  it('leaves restaurants and stays on their own lists', () => {
+    expect(ctx(['restaurant', 'food']).activeProfile).toBe('dining');
+    expect(ctx(['lodging']).activeProfile).toBe('lodging');
+  });
+  it.each(PARK_IDS)('saves, reopens and edits %s without changing historical answers', (id) => {
+    const field = ['peaceful_atmosphere', 'pleasant_greenery'].includes(id) ? 'liked' : 'could_be_better';
+    const kept = field === 'liked' ? 'great_ambience' : 'long_wait';
+    const values = { ...emptyComposerValues(), subject: park, rating: 4, questionnaire: { choices: { would_recommend: 'yes' }, curated: { [field]: { selected: [id, kept, 'comfortable_rooms'], custom: ['Lush greenery'] }, best_for: { selected: ['family'], custom: [] } } } };
+    const created = buildCreateReviewPayload({ values, userId: 'owner', subjectOrigin: 'entity-page', questionnaireTouched: new Set([field, 'best_for', 'would_recommend']) });
+    expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error('create rejected');
+    expect(created.payload.category).toBe('place');
+    const answers = (created.payload.metadata!.questionnaire as any).answers;
+    expect(answers[field]).toEqual({ selected: [id, kept, 'comfortable_rooms'], custom: ['Lush greenery'] });
+    expect(answers.best_for).toEqual({ selected: ['family'] });
+    const metadata = { ...created.payload.metadata, questionnaire: { ...(created.payload.metadata!.questionnaire as any), answers: { ...answers, stood_out: { selected: ['crowded', 'quiet'], custom: ['old'] }, future_field: 'preserve' } } };
+    const stored = { ...created.payload, id: 'review', entity: park, status: 'published', metadata } as unknown as StoredReviewRecord;
+    const reopened = hydrateValues({ review: stored }, MODES['edit-review']);
+    expect(reopened.questionnaire.curated[field]).toEqual({ selected: [id, kept, 'comfortable_rooms'], custom: ['Lush greenery'] });
+    const edited = buildEditReviewPayload({ values: reopened, stored, questionnaireTouched: new Set([field]) });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) throw new Error('edit rejected');
+    const after = (edited.payload.metadata!.questionnaire as any).answers;
+    expect(after[field]).toEqual({ selected: [id, kept, 'comfortable_rooms'], custom: ['Lush greenery'] });
+    expect(after.best_for).toEqual({ selected: ['family'] });
+    expect(after.stood_out).toEqual({ selected: ['crowded', 'quiet'], custom: ['old'] });
+    expect(after.future_field).toBe('preserve');
+    expect(getQuestionnaireContext({ caps: MODES['edit-review'], values: reopened, stored, subjectOrigin: 'loaded' }).activeProfile).toBe(PARKS_LENS);
+  });
+});

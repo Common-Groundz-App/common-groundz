@@ -220,14 +220,16 @@ const DINING_IDS = ['delicious_food', 'generous_portions', 'slow_service', 'blan
 const SETS = Object.keys(CURATED_TAG_VOCABULARIES) as CuratedTagSet[];
 
 describe('dining vocabulary (Checkpoint B)', () => {
-  it('registers profile-only tags for dining and lodging (place) and haircare and skincare (product) only', () => {
+  it('registers profile-only tags for dining, lodging and parks (place) and haircare and skincare (product) only', () => {
     const found = SETS.flatMap((s) => CURATED_TAG_VOCABULARIES[s].filter((t) => t.profile).map((t) => `${s}/${t.value}/${t.profile}`));
     expect(found.sort()).toEqual([
       'could_be_better:place/bland_food/dining',
       'could_be_better:place/dated_facilities/lodging',
       'could_be_better:place/noisy_rooms/lodging',
+      'could_be_better:place/poor_facilities/outdoors',
       'could_be_better:place/slow_service/dining',
       'could_be_better:place/small_portions/dining',
+      'could_be_better:place/too_crowded/outdoors',
       'could_be_better:product/causes_buildup/haircare',
       'could_be_better:product/experienced_irritation/skincare',
       'could_be_better:product/feels_drying/haircare',
@@ -238,6 +240,8 @@ describe('dining vocabulary (Checkpoint B)', () => {
       'liked:place/comfortable_rooms/lodging',
       'liked:place/delicious_food/dining',
       'liked:place/generous_portions/dining',
+      'liked:place/peaceful_atmosphere/outdoors',
+      'liked:place/pleasant_greenery/outdoors',
       'liked:place/quiet_rooms/lodging',
       'liked:product/gentle_on_scalp/haircare',
       'liked:product/gentle_on_skin/skincare',
@@ -250,11 +254,11 @@ describe('dining vocabulary (Checkpoint B)', () => {
   it('appends them after the existing place tags, so no existing position moves', () => {
     expect(CURATED_TAG_VOCABULARIES['liked:place'].map((t) => t.value)).toEqual([
       'great_ambience', 'good_service', 'very_clean', 'convenient_location', 'good_value', 'helpful_staff',
-      'delicious_food', 'generous_portions', 'comfortable_rooms', 'quiet_rooms',
+      'delicious_food', 'generous_portions', 'comfortable_rooms', 'quiet_rooms', 'peaceful_atmosphere', 'pleasant_greenery',
     ]);
     expect(CURATED_TAG_VOCABULARIES['could_be_better:place'].map((t) => t.value)).toEqual([
       'hard_to_find', 'long_wait', 'overpriced', 'poor_upkeep', 'unhelpful_service',
-      'slow_service', 'bland_food', 'small_portions', 'noisy_rooms', 'dated_facilities',
+      'slow_service', 'bland_food', 'small_portions', 'noisy_rooms', 'dated_facilities', 'too_crowded', 'poor_facilities',
     ]);
   });
 
@@ -295,7 +299,7 @@ describe('dining vocabulary (Checkpoint B)', () => {
     expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual(
       [...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))),
     );
-    expect(canonicalDefinitions().length).toBe(350);
+    expect(canonicalDefinitions().length).toBe(354);
   });
 });
 
@@ -670,5 +674,225 @@ describe('skincare vocabulary (Step 3C.3)', () => {
     const rollback = readFileSync('docs/phase13/step3c3-skincare-rollback.sql', 'utf8');
     for (const d of app) expect(rollback, d.id).toContain(`('${d.field}','${d.id}','${d.label}','${d.sentiment}',${d.ordinal})`);
     for (const id of SKINCARE_REUSED) expect(rollback.split('DELETE FROM')[1], id).not.toContain(`'${id}'`);
+  });
+});
+
+/* ---------------- Step 3C.3 Checkpoint 2 — parks & gardens (place, family id `outdoors`) ---------------- */
+const PARK_IDS = ['peaceful_atmosphere', 'pleasant_greenery', 'too_crowded', 'poor_facilities'];
+const PARK_REUSED = ['very_clean', 'convenient_location', 'good_value', 'poor_upkeep', 'overpriced', 'hard_to_find'];
+const CUBBON = ['establishment', 'park', 'point_of_interest'];
+const LALBAGH = ['establishment', 'park', 'point_of_interest', 'tourist_attraction'];
+const PARKS_ON = PROFILE_FAMILIES.outdoors.active;
+
+describe('parks & gardens classification (Step 3C.3)', () => {
+  it('keeps the outdoors id with the Parks & gardens label, and a separate family for camping and nature that is never switched on', () => {
+    expect(PROFILE_FAMILIES.outdoors).toMatchObject({ canonicalType: 'place', label: 'Parks & gardens' });
+    expect(PROFILE_FAMILIES.nature_camping).toEqual({ canonicalType: 'place', label: 'Camping & nature', active: false });
+    expect(CATEGORY_PROFILE_MAPPINGS.some((m) => m.family === 'outdoors' || m.family === 'nature_camping')).toBe(false);
+  });
+
+  it('identifies parks and gardens from the Legacy park type only', () => {
+    const outdoors = [...PROVIDER_TYPE_INVENTORY].filter(([, e]) => e.family === 'outdoors');
+    expect(outdoors.filter(([, e]) => e.origin === 'legacy').map(([t]) => t)).toEqual(['park']);
+    expect(outdoors.filter(([, e]) => e.origin === 'new').map(([t]) => t).sort()).toEqual(['botanical_garden', 'garden']);
+    for (const t of ['campground', 'rv_park', 'natural_feature', 'national_park']) {
+      expect(lookupProviderType(t), t).toMatchObject({ kind: 'domain', entry: { family: 'nature_camping' } });
+    }
+  });
+
+  it.each([['Cubbon Park', CUBBON], ['Lalbagh Botanical Garden', LALBAGH], ['a bare park', ['park']]])('classifies %s as parks & gardens', (_n, types) => {
+    expect(place(types)).toMatchObject({
+      profileFamily: 'outdoors', resolvedSubtype: 'park', source: 'provider_types', fallbackReason: null,
+      isActiveProfile: PARKS_ON, questionnaireProfile: PARKS_ON ? 'outdoors' : 'canonical',
+    });
+  });
+
+  it.each([
+    [['park', 'campground'], ['nature_camping', 'outdoors']],
+    [['park', 'rv_park'], ['nature_camping', 'outdoors']],
+    [['park', 'natural_feature', 'establishment'], ['nature_camping', 'outdoors']],
+    [['park', 'restaurant', 'food'], ['dining', 'outdoors']],
+    [['park', 'cafe'], ['dining', 'outdoors']],
+    [['park', 'amusement_park'], ['entertainment', 'outdoors']],
+    [['park', 'zoo', 'tourist_attraction'], ['entertainment', 'outdoors']],
+    [['park', 'lodging'], ['lodging', 'outdoors']],
+    [['park', 'museum'], ['culture', 'outdoors']],
+    [['park', 'stadium'], ['entertainment', 'outdoors']],
+  ])('keeps the mixed place %j on the general questionnaire', (types, families) => {
+    for (const list of [types, [...types].reverse()]) {
+      const c = place(list);
+      expect(c).toMatchObject({ profileFamily: 'general', fallbackReason: 'conflicting_families', isActiveProfile: false, questionnaireProfile: 'canonical' });
+      expect(c.evidence.families).toEqual(families);
+    }
+  });
+
+  it.each([
+    [['campground'], 'campground'], [['rv_park', 'campground'], 'campground'], [['natural_feature', 'establishment'], 'natural_feature'],
+    [['rv_park', 'lodging'], null],
+  ])('never offers the parks list for %j', (types, subtype) => {
+    const c = place(types);
+    expect(c.questionnaireProfile).toBe('canonical');
+    expect(c.isActiveProfile).toBe(false);
+    if (subtype) expect(c).toMatchObject({ profileFamily: 'nature_camping', resolvedSubtype: subtype });
+    else expect(c.profileFamily).toBe('general');
+  });
+
+  it('falls back on an unknown type beside park, and on generic types alone', () => {
+    expect(place(['park', 'dog_park'])).toMatchObject({ profileFamily: 'general', fallbackReason: 'unknown_provider_type' });
+    expect(place(['tourist_attraction', 'point_of_interest', 'establishment'])).toMatchObject({ profileFamily: 'general', fallbackReason: 'no_evidence' });
+  });
+
+  describe('full precedence', () => {
+    it('1. a verified override wins over any evidence, for a place only', () => {
+      expect(classifyEntity({ type: 'place', metadata: { types: ['park', 'campground'] }, verifiedProfileOverride: 'outdoors' }))
+        .toMatchObject({ profileFamily: 'outdoors', source: 'admin_override', questionnaireProfile: PARKS_ON ? 'outdoors' : 'canonical' });
+      expect(classifyEntity({ type: 'place', metadata: { types: ['restaurant'] }, verifiedProfileOverride: ' Outdoors ' }).profileFamily).toBe('outdoors');
+      expect(classifyEntity({ type: 'place', metadata: { types: CUBBON }, verifiedProfileOverride: 'dining' })).toMatchObject({ profileFamily: 'dining', source: 'admin_override' });
+      expect(classifyEntity({ type: 'place', metadata: { types: CUBBON }, verifiedProfileOverride: 'lodging' }).questionnaireProfile).toBe('lodging');
+      expect(classifyEntity({ type: 'place', metadata: { types: CUBBON }, verifiedProfileOverride: 'nature_camping' }))
+        .toMatchObject({ profileFamily: 'nature_camping', questionnaireProfile: 'canonical' });
+    });
+
+    it('1. ignores an override that is not a place family, and never reads one from metadata', () => {
+      for (const override of ['haircare', 'skincare', 'parks_and_gardens', 'parks', 'general', '']) {
+        expect(classifyEntity({ type: 'place', metadata: { types: CUBBON }, verifiedProfileOverride: override }), override)
+          .toMatchObject({ profileFamily: 'outdoors', source: 'provider_types' });
+      }
+      expect(place(['restaurant'], { verifiedProfileOverride: 'outdoors', profile: 'outdoors', questionnaire_profile: 'outdoors' }).profileFamily).toBe('dining');
+    });
+
+    it('2. no category maps to parks: place categories are not evidence and product mappings never apply to a place', () => {
+      for (const categoryId of ['f47565ec-5d6e-470d-9b76-6a08fc911204', '0f3acdf4-6306-4e36-b908-8763e7b2ad4b', HAIRCARE, SKINCARE, UNCATEGORIZED, null]) {
+        expect(classifyEntity({ type: 'place', categoryId }), String(categoryId)).toMatchObject({ profileFamily: 'general', fallbackReason: 'no_evidence' });
+        expect(classifyEntity({ type: 'place', categoryId, metadata: { types: LALBAGH } }), String(categoryId)).toMatchObject({ profileFamily: 'outdoors', source: 'provider_types' });
+        expect(classifyEntity({ type: 'place', categoryId, metadata: { types: ['park', 'campground'] } }).profileFamily).toBe('general');
+      }
+    });
+
+    it('2. existing category mappings keep working beside park evidence', () => {
+      expect(classifyEntity({ type: 'product', categoryId: HAIRCARE, metadata: { types: ['park'] } })).toMatchObject({ profileFamily: 'haircare', source: 'category_mapping' });
+      expect(classifyEntity({ type: 'product', categoryId: SKINCARE, metadata: { types: ['park'], primaryType: 'park' }, verifiedProfileOverride: 'outdoors' }))
+        .toMatchObject({ profileFamily: 'skincare', source: 'category_mapping' });
+    });
+
+    it('2. a provider primary type settles a mixed list (not supplied by the Legacy API in use today)', () => {
+      expect(place(['park', 'campground'], { primaryType: 'park' })).toMatchObject({ profileFamily: 'outdoors', source: 'provider_primary', resolvedSubtype: 'park' });
+      expect(place(['park', 'campground'], { primaryType: 'campground' })).toMatchObject({ profileFamily: 'nature_camping', questionnaireProfile: 'canonical' });
+      expect(place(['park', 'restaurant'], { primary_type: 'restaurant' })).toMatchObject({ profileFamily: 'dining', questionnaireProfile: 'dining' });
+      expect(place(['park'], { primaryType: 'tourist_attraction' })).toMatchObject({ profileFamily: 'outdoors', source: 'provider_types' });
+      expect(place(['park'], { primaryType: 'dog_park' })).toMatchObject({ profileFamily: 'general', fallbackReason: 'unknown_provider_type' });
+    });
+
+    it.each(CANONICAL_ENTITY_TYPES.filter((t) => t !== 'place'))('4. %s with park evidence and an outdoors override stays general', (type) => {
+      const c = classifyEntity({ type, metadata: { types: ['park'], primaryType: 'park' }, verifiedProfileOverride: 'outdoors' });
+      expect(c.questionnaireProfile).toBe('canonical');
+      expect(c.evidence.families.includes('outdoors' as never)).toBe(false);
+    });
+  });
+
+  it('leaves Dining, Lodging, Haircare and Skincare classification exactly as approved', () => {
+    expect(place(['establishment', 'food', 'point_of_interest', 'restaurant'])).toMatchObject({ profileFamily: 'dining', resolvedSubtype: 'restaurant', questionnaireProfile: 'dining' });
+    expect(place(['bar', 'cafe', 'meal_takeaway', 'food'])).toMatchObject({ profileFamily: 'dining', resolvedSubtype: 'cafe' });
+    expect(place(['establishment', 'lodging', 'point_of_interest'])).toMatchObject({ profileFamily: 'lodging', questionnaireProfile: 'lodging' });
+    expect(place(['establishment', 'lodging', 'point_of_interest', 'spa'])).toMatchObject({ profileFamily: 'general', fallbackReason: 'conflicting_families' });
+    expect(place(['lodging', 'restaurant'])).toMatchObject({ profileFamily: 'general', fallbackReason: 'conflicting_families' });
+    expect(classifyEntity({ type: 'product', categoryId: HAIRCARE })).toMatchObject({ profileFamily: 'haircare', questionnaireProfile: 'haircare' });
+    expect(classifyEntity({ type: 'product', categoryId: SKINCARE })).toMatchObject({ profileFamily: 'skincare', questionnaireProfile: 'skincare' });
+    expect(classifyEntity({ type: 'product', categoryId: BEAUTY }).profileFamily).toBe('general');
+    for (const f of ['dining', 'lodging', 'haircare', 'skincare'] as const) expect(PROFILE_FAMILIES[f].active, f).toBe(true);
+    for (const [type, entry] of PROVIDER_TYPE_INVENTORY) {
+      if (entry.family === 'dining') expect(['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'meal_delivery', 'coffee_shop', 'fast_food_restaurant', 'pizza_restaurant', 'steak_house', 'sandwich_shop', 'ice_cream_shop', 'pub', 'wine_bar']).toContain(type);
+      if (entry.family === 'lodging') expect(['lodging', 'hotel', 'resort_hotel', 'motel', 'bed_and_breakfast', 'guest_house', 'hostel', 'inn']).toContain(type);
+    }
+  });
+});
+
+describe('parks & gardens vocabulary (Step 3C.3)', () => {
+  const placeTags = (['liked:place', 'could_be_better:place', 'best_for:place'] as const).flatMap((s) => CURATED_TAG_VOCABULARIES[s]);
+
+  it('gives each new tag the approved wording and sentiment', () => {
+    const got = (['liked:place', 'could_be_better:place'] as const).flatMap((s) =>
+      CURATED_TAG_VOCABULARIES[s].filter((t) => t.profile === 'outdoors').map((t) => `${t.value}|${t.label}|${t.sentiment}`));
+    expect(got).toEqual([
+      'peaceful_atmosphere|Peaceful atmosphere|positive', 'pleasant_greenery|Pleasant greenery|positive',
+      'too_crowded|Too crowded|negative', 'poor_facilities|Poor facilities|negative',
+    ]);
+    expect(CURATED_TAG_VOCABULARIES['best_for:place'].some((t) => t.profile)).toBe(false);
+    for (const rejected of ['lush_greenery', 'limited_seating', 'scenic_views', 'crowded']) expect(placeTags.some((t) => t.value === rejected), rejected).toBe(false);
+    for (const t of placeTags) expect(t.label, t.value).not.toMatch(/\//);
+  });
+
+  it('adds no duplicate meaning: unique ids and labels, and facilities, upkeep and age stay three separate tags', () => {
+    expect(new Set(placeTags.map((t) => t.label.toLowerCase())).size).toBe(placeTags.length);
+    expect(new Set(placeTags.map((t) => t.value)).size).toBe(placeTags.length);
+    expect(placeTags.filter((t) => /facilit|maint|upkeep/i.test(`${t.value} ${t.label}`)).map((t) => `${t.value}|${t.label}`).sort())
+      .toEqual(['dated_facilities|Dated facilities', 'poor_facilities|Poor facilities', 'poor_upkeep|Poorly maintained']);
+    expect(placeTags.filter((t) => /crowd|ambien|atmos|peace|quiet/i.test(`${t.value} ${t.label}`)).map((t) => t.value).sort())
+      .toEqual(['great_ambience', 'peaceful_atmosphere', 'quiet_rooms', 'too_crowded']);
+  });
+
+  it('offers the approved subsets in the approved order, reusing six existing place tags, and leaves Best For as it is', () => {
+    expect(getSuggestedVocabulary('liked:place', 'outdoors').map((t) => t.label)).toEqual(['Peaceful atmosphere', 'Pleasant greenery', 'Very clean', 'Convenient location', 'Good value']);
+    expect(getSuggestedVocabulary('could_be_better:place', 'outdoors').map((t) => t.label)).toEqual(['Too crowded', 'Poor facilities', 'Poorly maintained', 'Overpriced', 'Hard to find']);
+    expect(getSuggestedVocabulary('best_for:place', 'outdoors')).toEqual(getSuggestedVocabulary('best_for:place'));
+    const offered = (['liked:place', 'could_be_better:place'] as const).flatMap((s) => getSuggestedVocabulary(s, 'outdoors').map((t) => t.value));
+    expect([...offered].sort()).toEqual([...PARK_IDS, ...PARK_REUSED].sort());
+    expect(offered.some((id) => [...DINING_IDS, ...LODGING_IDS].includes(id))).toBe(false);
+  });
+
+  it('offers none of the new tags to general places, restaurants, stays, camping, other types or other lenses', () => {
+    for (const lens of [null, 'dining', 'lodging', 'haircare', 'skincare', 'nature_camping', 'grooming', 'toString', 'general']) {
+      for (const s of SETS) expect(getSuggestedVocabulary(s, lens).some((t) => t.profile === 'outdoors'), `${s}/${lens}`).toBe(false);
+    }
+    expect(getSuggestedVocabulary('liked:place').map((t) => t.value)).toEqual(['great_ambience', 'good_service', 'very_clean', 'convenient_location', 'good_value', 'helpful_staff']);
+    expect(getSuggestedVocabulary('could_be_better:place').map((t) => t.value)).toEqual(['hard_to_find', 'long_wait', 'overpriced', 'poor_upkeep', 'unhelpful_service']);
+    expect(getSuggestedVocabulary('liked:place', 'dining').map((t) => t.value)).toEqual(['delicious_food', 'great_ambience', 'good_service', 'generous_portions', 'good_value', 'very_clean']);
+    expect(getSuggestedVocabulary('could_be_better:place', 'dining').map((t) => t.value)).toEqual(['slow_service', 'long_wait', 'overpriced', 'bland_food', 'small_portions', 'poor_upkeep']);
+    expect(getSuggestedVocabulary('liked:place', 'lodging').map((t) => t.value)).toEqual(['comfortable_rooms', 'very_clean', 'convenient_location', 'good_service', 'quiet_rooms', 'good_value']);
+    expect(getSuggestedVocabulary('could_be_better:place', 'lodging').map((t) => t.value)).toEqual(['noisy_rooms', 'dated_facilities', 'poor_upkeep', 'overpriced']);
+    for (const s of SETS) if (!s.endsWith(':place')) expect(getSuggestedVocabulary(s, 'outdoors'), s).toEqual(getSuggestedVocabulary(s));
+  });
+
+  it('recognises a saved parks tag on any place review and keeps every earlier selection', () => {
+    expect(findCuratedTag('could_be_better:place', 'poor_facilities')?.label).toBe('Poor facilities');
+    const answers = {
+      liked: { selected: ['peaceful_atmosphere', 'great_ambience', 'delicious_food', 'quiet_rooms', 'retired_tag'], custom: ['Lush greenery'] },
+      could_be_better: { selected: ['too_crowded', 'long_wait', 'dated_facilities', 'limited_seating'], custom: ['Limited seating'] },
+    };
+    const hydrated = hydrateQuestionnaireAnswers(readQuestionnaireEnvelope({ questionnaire: { version: 1, type: 'place', answers } }, 'place'), QUESTIONNAIRE_REGISTRY.place);
+    expect(hydrated.curated.liked).toEqual(answers.liked);
+    expect(hydrated.curated.could_be_better).toEqual(answers.could_be_better);
+  });
+
+  it('turns typed text into the tag only when the parks list is offered; rejected wording stays typed text', () => {
+    const empty = { selected: [], custom: [] };
+    for (const lens of [null, 'dining', 'lodging']) {
+      expect(addCustomTag(empty, 'too  CROWDED', undefined, getSuggestedVocabulary('could_be_better:place', lens)).answer, String(lens)).toEqual({ selected: [], custom: ['too  CROWDED'] });
+    }
+    const watch = getSuggestedVocabulary('could_be_better:place', 'outdoors');
+    const liked = getSuggestedVocabulary('liked:place', 'outdoors');
+    expect(addCustomTag(empty, 'Too crowded', undefined, watch).answer).toEqual({ selected: ['too_crowded'], custom: [] });
+    expect(addCustomTag(empty, 'poorly maintained', undefined, watch).answer).toEqual({ selected: ['poor_upkeep'], custom: [] });
+    expect(addCustomTag(empty, 'pleasant greenery', undefined, liked).answer).toEqual({ selected: ['pleasant_greenery'], custom: [] });
+    expect(addCustomTag(empty, 'Crowded', undefined, watch).answer).toEqual({ selected: [], custom: ['Crowded'] });
+    expect(addCustomTag(empty, 'Limited seating', undefined, watch).answer).toEqual({ selected: [], custom: ['Limited seating'] });
+    expect(addCustomTag(empty, 'Lush greenery', undefined, liked).answer).toEqual({ selected: [], custom: ['Lush greenery'] });
+  });
+
+  it('matches the drafted database rows exactly; the change guards every reused tag and the undo touches only the four new rows', () => {
+    const sql = readFileSync('docs/phase13/step3c3-parks-migration.sql', 'utf8');
+    const wanted = JSON.parse(sql.slice(sql.indexOf("jsonb := '") + 10, sql.indexOf("]';") + 1));
+    const key = (d: { field: string; id: string }) => `${d.field}/${d.id}`;
+    const app = canonicalDefinitions().filter((d) => d.entity_type === 'place' && PARK_IDS.includes(d.id));
+    expect(app.length).toBe(4);
+    expect(canonicalDefinitions().filter((d) => PARK_IDS.includes(d.id)).length).toBe(4);
+    expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual([...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))));
+    for (const id of PARK_REUSED) {
+      const d = canonicalDefinitions().find((x) => x.entity_type === 'place' && x.id === id && x.field !== 'best_for')!;
+      expect(sql, id).toContain(`('${d.field}','${d.id}','${d.label}','${d.sentiment}',${d.ordinal})`);
+    }
+    const rollback = readFileSync('docs/phase13/step3c3-parks-rollback.sql', 'utf8');
+    for (const d of app) expect(rollback, d.id).toContain(`('${d.field}','${d.id}','${d.label}','${d.sentiment}',${d.ordinal})`);
+    for (const id of PARK_REUSED) expect(rollback.split('DELETE FROM')[1], id).not.toContain(`'${id}'`);
   });
 });

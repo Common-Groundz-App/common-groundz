@@ -7,3 +7,5 @@
 - A category selects a profile family only through `CATEGORY_PROFILE_MAPPINGS` (matched by category id, with the expected slug/type recorded and verified by that family's vocabulary migration); no inheritance from parent or sibling categories and no category checks in composer code, so a broad or renamed category can never switch on the wrong suggestions.
 
 - Per-profile suggestion subsets live in `PROFILE_SUGGESTION_IDS`; a tag set a profile omits keeps the general list, so a profile can customise any of Highlights, Watch-outs or Best For without new plumbing.
+
+- A provider type that must not select a profile but should still block one (e.g. `campground` beside `park`) stays a domain type in its own inactive family, never neutral; neutral types are dropped before matching, so the mixed place would wrongly get the specialised list.

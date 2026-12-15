@@ -68,7 +68,11 @@ const FAMILY_TYPES: Partial<Record<Exclude<ProfileFamilyId, 'general'>, { legacy
   fitness: { legacy: ['gym'], new: ['fitness_center', 'yoga_studio', 'sports_complex'] },
   culture: { legacy: ['museum', 'art_gallery', 'library'], new: [] },
   worship: { legacy: ['place_of_worship', 'church', 'hindu_temple', 'mosque', 'synagogue'], new: [] },
-  outdoors: { legacy: ['park', 'campground', 'rv_park', 'natural_feature'], new: ['national_park'] },
+  // Legacy has no garden type: botanical gardens arrive as `park`. The two `new`
+  // garden types are not returned today.
+  outdoors: { legacy: ['park'], new: ['botanical_garden', 'garden'] },
+  // Recognised on purpose (not neutral): beside `park` they cause a conflict.
+  nature_camping: { legacy: ['campground', 'rv_park', 'natural_feature'], new: ['national_park'] },
   entertainment: {
     legacy: ['movie_theater', 'amusement_park', 'bowling_alley', 'stadium', 'casino', 'zoo', 'aquarium', 'night_club'],
     new: [],

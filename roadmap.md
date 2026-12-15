@@ -3,8 +3,10 @@
 ## Phase 13 Step 3C.3 — Skincare, then Parks & Gardens, then freeze
 - [x] Checkpoint 1 (Skincare, product) prepared 2026-12-15: reused tags verified app vs live, family + category mapping (inactive), four new tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c3-checkpoint-1.md)
 - [x] Checkpoint 1 applied 2026-12-15: owner approved the exact SQL, applied unchanged, live list verified (350, matches the app), skincare switched on, lifecycle tests + full suite pass (1,816 passed, 3 skipped)
-- [ ] Checkpoint 1: owner signed-in acceptance on a Skincare product (not verified by the agent: no signed-in browser session; includes pick → save → reopen → edit)
-- [ ] Checkpoint 2 (Parks & Gardens, place): not started; begins after Skincare acceptance, same backend-first process
+- [x] Checkpoint 1: owner manual UI acceptance passed (reported 2026-12-15, signed-in preview) — Skincare COMPLETE for development. Scope the owner confirmed: the skincare suggestions display and behave as expected in the review form. The owner confirmed this was a display check only.
+- [ ] Checkpoint 1, NOT verified in a signed-in browser by anyone: on a Skincare product, pick a skincare tag → save → reopen → edit and confirm it persists. No review on the live database stores a skincare tag, so live persistence and the tags appearing in public insights are unverified; both are covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in.
+- [x] Checkpoint 2 (Parks & Gardens, place) prepared 2026-12-15: family id `outdoors` kept with label "Parks & gardens" (Legacy `park` only); campground / rv_park / natural_feature moved to an inactive `nature_camping` family so mixed places conflict and stay general; four new tags recognised but not offered; six reused tags verified app vs live; SQL + rollback tested in isolation, including full resolver precedence, typed-phrase promotion and phrase-block checks (docs/phase13/step3c3-checkpoint-2.md)
+- [ ] Checkpoint 2: owner approval of the exact SQL, then apply unchanged, verify live, switch `outdoors` on, lifecycle tests + full suite, owner check on Cubbon Park and Lalbagh
 - After these two, profile additions are frozen for Phase 13 (five profiles: Dining, Lodging, Parks & Gardens, Haircare, Skincare); the freeze is a Phase 13 boundary, not a platform limit. Then Step 4 and final Phase 13 signoff.
 
 ## Phase 13 Step 3C.2 — category-aware suggestions beyond dining
