@@ -39,7 +39,7 @@ describe('dining activation (Checkpoint C)', () => {
     expect(q.category).toBe('place');
     expect(q.resolution?.mode === 'canonical' && q.resolution.config).toBe(QUESTIONNAIRE_REGISTRY.place);
   });
-  it.each([[], ['park'], ['restaurant', 'lodging'], ['restaurant', 'unknown_type']].map(types => ({ types })))('keeps general suggestions for %j', ({ types }) => {
+  it.each([[], ['museum'], ['campground'], ['restaurant', 'lodging'], ['restaurant', 'unknown_type']].map(types => ({ types })))('keeps general suggestions for %j', ({ types }) => {
     expect(context(types).activeProfile).toBeNull();
   });
   it('typed matching uses the offered dining vocabulary only', () => {
@@ -135,7 +135,8 @@ describe('lodging lifecycle (Step 3C.2)', () => {
     ['a stay with a spa', ['establishment', 'lodging', 'point_of_interest', 'spa']],
     ['a stay with a restaurant', ['lodging', 'restaurant']],
     ['a stay with an unknown type', ['lodging', 'space_elevator']],
-    ['a park', ['park']],
+    ['a museum', ['museum']],
+    ['a campground', ['campground']],
     ['no types', []],
   ])('keeps general suggestions for %s', (_label, types) => {
     expect(ctx(types).activeProfile).toBeNull();

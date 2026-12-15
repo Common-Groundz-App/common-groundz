@@ -1,7 +1,7 @@
 # Phase 13 Step 3C.3 — Checkpoint 2 (Parks & Gardens)
 
-Date: 2026-12-15. Status: PREPARED, NOT APPLIED. The four tags are recognised by the app but not offered
-(`PROFILE_FAMILIES.outdoors.active = false`). Nothing was written to the shared database. Not published. No
+Date: 2026-12-15. Status: APPLIED AND ACTIVATED in the preview (see "Applied and activated"); owner acceptance pending.
+The sections up to "Executed evidence" record the state before applying. Not published. No
 Places API, taxonomy, attribute, storage or Best For changes.
 
 ## Scope approved by the owner (2026-12-15)
@@ -176,9 +176,32 @@ re-applied after rollback: identical to the first apply
   isolation, typed-text matching, SQL/rollback parity, save → reopen → edit for each new id beside general,
   lodging, Best For, legacy `stood_out` and custom selections).
 
+## Applied and activated (2026-12-15)
+
+- Owner answered "Yes, apply it"; the executable text of `step3c3-parks-migration.sql` ran unchanged through the
+  migration tool. The 448 linter findings reported with it predate this change.
+- Live check: 354 definitions; the four rows at the approved id/field/label/sentiment/emoji/position; place
+  Highlights 0–9 and Watch-outs 0–9 unmoved (the six reused tags included); phrase blocks: none.
+  Order-independent md5 fingerprint over all 354 live rows `c2899e8f700ee31dad35443547b62692` equals the same
+  computation over the app registry (`canonicalDefinitions()`).
+- Guest `get_entity_decision_signals`: Cubbon Park UB City (0 reviews) returns the normal empty shape; Lalbagh
+  Botanical Garden returns its one 5-rated review with no tags, as before.
+- `PROFILE_FAMILIES.outdoors.active = true`; `nature_camping` stays inactive. Active families: dining, lodging,
+  outdoors, haircare, skincare.
+- Tests updated/added: registry expects five active families; earlier pins that used a park as the "stays
+  general" example now use a museum and a campground; new `parksTagSelector.test.tsx` on the real picker
+  (Cubbon/Lalbagh type lists resolve to parks; offered lists; pick saves the id; typed "poor facilities" becomes
+  the tag; typed "Limited seating" stays custom; earlier general/lodging selections and typed text kept;
+  park + campground / natural feature / restaurant, campground alone and no types show the general list; dining
+  and lodging never see the parks tags).
+- Full suite after activation: 147 files; 1,889 passed, 3 skipped. Build OK.
+
 ## Not verified
 
-- Nothing is applied or switched on, so no live or browser check of parks suggestions exists yet.
+- No signed-in browser session was available: nobody has yet looked at the review form on Cubbon Park or
+  Lalbagh in the preview, and a real pick → save → reopen → edit on a park has not been run.
+- No live review stores a parks tag, so the tags appearing in live public insights is covered only by the
+  isolated database copy.
 - Outstanding from earlier checkpoints, unchanged: signed-in pick → save → reopen → edit on a Lodging place and
   on a Skincare product; skincare/lodging tags in live public insights.
 - Whether Best For entries such as "Working" and the Service attribute suit every park is left to Step 4.

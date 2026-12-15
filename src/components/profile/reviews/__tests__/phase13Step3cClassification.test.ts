@@ -43,8 +43,8 @@ describe('provider type inventory', () => {
 });
 
 describe('profile registry (dining activation)', () => {
-  it('activates dining, lodging, haircare and skincare only and maps exactly two categories', () => {
-    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id).sort()).toEqual(['dining', 'haircare', 'lodging', 'skincare']);
+  it('activates dining, lodging, parks & gardens, haircare and skincare only and maps exactly two categories', () => {
+    expect(Object.entries(PROFILE_FAMILIES).filter(([, f]) => f.active).map(([id]) => id).sort()).toEqual(['dining', 'haircare', 'lodging', 'outdoors', 'skincare']);
     expect(CATEGORY_PROFILE_FAMILIES).toEqual({ '3b249ad9-3781-40e5-be37-72abce650a4a': 'haircare', '14ea47ee-08f9-4025-ae04-837d4420f46a': 'skincare' });
   });
 
@@ -144,7 +144,7 @@ describe('classifyEntity — provider type lists', () => {
       [['hair_care', 'point_of_interest'], 'grooming'],
       [['museum', 'tourist_attraction'], 'culture'],
       [['hindu_temple', 'place_of_worship'], 'worship'],
-      [['park'], 'outdoors'],
+      [['campground'], 'nature_camping'],
       [['clothing_store', 'store'], 'retail'],
     ] as const) {
       expect(place(types)).toMatchObject({ profileFamily: family, isActiveProfile: false, questionnaireProfile: 'canonical' });
@@ -799,7 +799,7 @@ describe('parks & gardens classification (Step 3C.3)', () => {
     expect(classifyEntity({ type: 'product', categoryId: HAIRCARE })).toMatchObject({ profileFamily: 'haircare', questionnaireProfile: 'haircare' });
     expect(classifyEntity({ type: 'product', categoryId: SKINCARE })).toMatchObject({ profileFamily: 'skincare', questionnaireProfile: 'skincare' });
     expect(classifyEntity({ type: 'product', categoryId: BEAUTY }).profileFamily).toBe('general');
-    for (const f of ['dining', 'lodging', 'haircare', 'skincare'] as const) expect(PROFILE_FAMILIES[f].active, f).toBe(true);
+    for (const f of ['dining', 'lodging', 'outdoors', 'haircare', 'skincare'] as const) expect(PROFILE_FAMILIES[f].active, f).toBe(true);
     for (const [type, entry] of PROVIDER_TYPE_INVENTORY) {
       if (entry.family === 'dining') expect(['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'meal_delivery', 'coffee_shop', 'fast_food_restaurant', 'pizza_restaurant', 'steak_house', 'sandwich_shop', 'ice_cream_shop', 'pub', 'wine_bar']).toContain(type);
       if (entry.family === 'lodging') expect(['lodging', 'hotel', 'resort_hotel', 'motel', 'bed_and_breakfast', 'guest_house', 'hostel', 'inn']).toContain(type);

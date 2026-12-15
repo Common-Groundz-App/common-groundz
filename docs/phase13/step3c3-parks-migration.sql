@@ -1,5 +1,5 @@
 -- Phase 13 Step 3C.3 (Checkpoint 2) — four parks & gardens tags in the place vocabulary.
--- DRAFT: not applied. Additive data only: no function, table, grant or policy changes.
+-- Applied unchanged on 2026-12-15 after owner approval. Additive data only: no function, table, grant or policy changes.
 -- Fails as a whole (nothing inserted) when a reused place tag is missing or has changed,
 -- when an existing definition conflicts with a new tag, or when an active phrase block
 -- covers a new label; identical existing rows are accepted.
