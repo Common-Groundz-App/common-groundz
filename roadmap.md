@@ -1,5 +1,14 @@
 # Roadmap
 
+## Phase 13 Step 4A — Ratings Overview prototype card (built 2026-12-17, owner decision pending)
+
+- [x] New "Ratings Overview" card directly below Trust Summary on the Overview tab: overall score, rating spread, detailed ratings. No database, composer or Trust Summary change.
+- [x] Rules: overall score and review count = the page header's; spread = Trust Summary's Rating Breakdown; each detailed rating shows from its first reviewer with its own count; unrated details hidden; no details → two-part layout; zero reviews → card hidden. Community-wide only.
+- [x] Checked in the preview as a guest at desktop, 1011px and phone widths on Kapoor's Cafe, Isha Foundation, Transformers, Nandi Hills and Cubbon Park UB City (0 reviews); automated tests cover all 15 types. Suite 148 files, 1,912 passed, 3 skipped.
+- [ ] Owner decision: keep the full layout, simplify it, or change its placement. Trust Summary is not being retired or rearranged.
+- [ ] Not checked: signed-in view; real data for types other than place and movie (only four entities have detailed ratings).
+- [ ] Step 4B (category-specific rating dimensions) not started. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
+
 ## Phase 13 Step 4 — attribute ratings and Overview insights (assessment only)
 - [x] Audit and recommendations delivered 2026-12-15 (no code or database change).
 - [ ] Owner decisions: whether and where averaged detail ratings appear on the Overview, the minimum number of ratings before one is shown, and whether any profile hides or adds a rated detail. Nothing is built until decided.
