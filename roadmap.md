@@ -11,7 +11,7 @@
 
 ## Phase 13 Step 4 — attribute ratings and Overview insights (assessment only)
 - [x] Audit and recommendations delivered 2026-12-15 (no code or database change).
-- [ ] Owner decisions: whether and where averaged detail ratings appear on the Overview, the minimum number of ratings before one is shown, and whether any profile hides or adds a rated detail. Nothing is built until decided.
+- [x] Owner decisions 2026-12-17: show averaged detail ratings in a new card below Trust Summary, from the first reviewer with the count shown (no minimum of 3). Hiding or adding rated details per profile moves to Step 4B.
 
 ## Phase 13 Step 3C.4 — closeout and profile freeze
 - [x] Closed 2026-12-15 (docs/phase13/step3c4-closeout.md): five profiles audited (Dining, Lodging, Parks & Gardens, Haircare, Skincare); resolver, family registry and tag mappings have no leftovers; live tag list re-read — 354 definitions across 15 types, fingerprint equal to the app; no phrase blocks; full suite 147 files, 1,889 passed, 3 skipped. No defect found, no database change.
