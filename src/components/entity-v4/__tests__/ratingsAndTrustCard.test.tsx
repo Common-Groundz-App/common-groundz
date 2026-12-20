@@ -9,11 +9,12 @@ const m = vi.hoisted(() => ({
   trust: { data: undefined as any, isLoading: false, error: null as any },
   track: vi.fn(),
   mounts: [] as string[],
+  user: { id: 'A' } as { id: string } | null,
 }));
 vi.mock('@/hooks/useTrustMetrics', () => ({
   useTrustMetrics: (entityId: string) => { m.mounts.push(entityId); return m.trust; },
 }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'A' }, isLoading: false }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: m.user, isLoading: false }) }));
 vi.mock('@/hooks/useEntityDecisionSignals', () => ({ useEntityDecisionSignals: () => ({}) }));
 vi.mock('@/components/ui/info-tooltip', () => ({ InfoTooltip: () => null }));
 vi.mock('@/utils/guestConversionTracker', () => ({ trackGuestEvent: m.track }));
@@ -49,6 +50,7 @@ const compare = (preview: boolean) =>
 beforeEach(() => {
   m.trust = { data: { ratingBreakdown: { 5: 33, 4: 67, 3: 0, 2: 0, 1: 0 }, ratingEvolution: [4, 4.3], lastUpdated: null, circleCertified: null }, isLoading: false, error: null };
   m.track.mockClear();
+  m.user = { id: 'A' };
   m.mounts.length = 0;
   window.sessionStorage.clear();
 });
@@ -95,7 +97,7 @@ describe('unified Ratings & Trust card', () => {
     show({ averageRating: null, reviewCount: 0 }, signals([], { reviews: 0 }));
     const card = screen.getByTestId('ratings-trust-card');
     expect(within(screen.getByTestId('ratings-trust-overall')).getByText('No ratings yet')).toBeTruthy();
-    expect(within(card).getByText('No rating data available')).toBeTruthy();
+    expect(screen.queryByTestId('ratings-trust-distribution')).toBeNull();
     expect(within(card).getByText('Rating Evolution: Not enough data')).toBeTruthy();
     expect(within(card).getAllByText('Not enough responses yet').length).toBeGreaterThan(0);
     expect(card.textContent).not.toMatch(/\d%/);
@@ -106,6 +108,26 @@ describe('unified Ratings & Trust card', () => {
     show({ averageRating: 4, reviewCount: 1 }, signals([attr('story', 'Story', 1, 4)], { reviews: 1 }));
     expect(within(screen.getByTestId('ratings-trust-overall')).getByText('1 review')).toBeTruthy();
     expect(screen.getByTestId('ratings-trust-attribute').textContent).toBe('Story4.0(1 review)');
+  });
+
+  it('unavailable compact metrics have no measured progress, while an eligible zero stays measured', () => {
+    show({ averageRating: 4, reviewCount: 3 }, signals([], { rec: [0, 3] }));
+    const trust = within(screen.getByTestId('ratings-trust-community'));
+    expect(trust.getAllByRole('progressbar')).toHaveLength(1);
+    expect(trust.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
+    expect(trust.getByText('0 of 3 recommend')).toBeTruthy();
+    expect(trust.getByText('0%')).toBeTruthy();
+  });
+
+  it('guest compact Circle keeps the lock link without exposing a measured zero', () => {
+    m.user = null;
+    show({ averageRating: null, reviewCount: 0 }, signals([], { reviews: 0 }), null);
+    const trust = within(screen.getByTestId('ratings-trust-community'));
+    const link = trust.getByRole('link', { name: 'Sign up to unlock' });
+    expect(link.getAttribute('href')).toContain('/auth?tab=signup&returnTo=');
+    expect(trust.queryByRole('progressbar')).toBeNull();
+    fireEvent.click(link);
+    expect(m.track).toHaveBeenCalledWith('guest_clicked_signup_from_entity', { entityId: 'e1', surface: 'trust_summary_teaser' });
   });
 
   it('records the guest teaser once for a guest and never for a signed-in viewer', () => {

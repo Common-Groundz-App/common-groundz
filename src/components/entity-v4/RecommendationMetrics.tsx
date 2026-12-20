@@ -14,8 +14,10 @@ const metrics = [
   { scope: 'community', label: 'Community Recommends', explanation: 'Reviewers who explicitly recommend this, based on direct responses.' },
 ] as const;
 
-export function RecommendationMetrics({ entityId, decisionSignals }: {
+export function RecommendationMetrics({ entityId, decisionSignals, layout = 'classic' }: {
   entityId: string;
+  /** Opt-in presentation for the unified card; Classic consumers are unchanged. */
+  layout?: 'classic' | 'compact';
   decisionSignals: Pick<ReturnType<typeof useEntityDecisionSignals>, 'data' | 'isPending' | 'isError'>;
 }) {
   // Read the same AuthContext as the existing hook; never derive a second cache identity.
@@ -27,13 +29,13 @@ export function RecommendationMetrics({ entityId, decisionSignals }: {
   const community = ready ? recommendationDisplay(data.community) : null;
 
   return (
-    <div className="space-y-4 mb-4">
+    <div className={layout === 'compact' ? 'contents' : 'space-y-4 mb-4'}>
       {metrics.map(metric => {
         const locked = metric.scope === 'circle' && !authLoading && !user;
         const display = metric.scope === 'circle' ? circle : community;
         return (
-          <div key={metric.scope}>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
+          <div key={metric.scope} className={layout === 'compact' ? 'ratings-trust-metric' : undefined}>
+            <div className={layout === 'compact' ? 'ratings-trust-metric-heading' : 'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2'}>
               <div className="flex items-center gap-2 min-w-0" role="group" aria-label={metric.label}>
                 <span className="text-sm font-medium">{metric.label}</span>
                 <InfoTooltip content={metric.explanation} />
@@ -52,7 +54,7 @@ export function RecommendationMetrics({ entityId, decisionSignals }: {
                 <span className="text-sm text-muted-foreground">—</span>
               ) : null}
             </div>
-            {locked ? <Progress value={0} className="opacity-50" /> : display?.kind === 'eligible' ? (
+            {locked ? (layout === 'compact' ? <p className="text-xs text-muted-foreground mt-1.5">See recommendations from people you follow.</p> : <Progress value={0} className="opacity-50" />) : display?.kind === 'eligible' ? (
               <>
                 <Progress value={display.rate} aria-label={metric.label} aria-valuenow={display.rate} />
                 <p className="text-xs text-muted-foreground mt-1.5">{display.yes} of {display.respondents} recommend</p>
@@ -61,7 +63,7 @@ export function RecommendationMetrics({ entityId, decisionSignals }: {
               <Skeleton className="h-2 w-full" />
             ) : ready ? (
               <>
-                <Progress value={0} className="opacity-50" role="presentation" aria-hidden="true" />
+                {layout === 'classic' && <Progress value={0} className="opacity-50" role="presentation" aria-hidden="true" />}
                 <p className="text-xs text-muted-foreground mt-1.5">
                   {metric.scope === 'circle' && display?.kind === 'empty'
                     ? 'No reviews from your Circle yet.'

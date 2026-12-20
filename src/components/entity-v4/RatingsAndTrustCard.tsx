@@ -14,6 +14,7 @@ import { RecommendationMetrics } from './RecommendationMetrics';
 import { RepeatIntentMetric } from './RepeatIntentMetric';
 import type { DecisionSignalsState } from './curatedHighlightsDisplay';
 import { attributeRatingRows, overallRatingDisplay } from './ratingsOverviewDisplay';
+import './ratingsAndTrustCard.css';
 
 interface RatingsAndTrustCardProps {
   entityId: string;
@@ -47,6 +48,7 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
   const hasAttributes = attributes.length > 0;
   const overallColor = overall ? getSentimentColor(overall.rating, true) : undefined;
   const hasRatingData = Object.keys(trustMetrics?.ratingBreakdown || {}).length > 0;
+  const noReviews = stats?.reviewCount === 0;
 
   const ratingEvolution = !trustMetrics?.ratingEvolution || trustMetrics.ratingEvolution.length === 0
     ? 'Not enough data'
@@ -61,18 +63,18 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
           Ratings &amp; Trust
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="ratings-trust-content">
         <section
           aria-label="Ratings overview"
-          data-layout={hasAttributes ? 'three' : 'two'}
+          data-layout={noReviews ? 'empty' : hasAttributes ? 'three' : 'two'}
           className={cn(
-            'grid grid-cols-1 gap-6',
-            'sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]',
-            hasAttributes && 'xl:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_minmax(0,1.15fr)]',
+            'ratings-trust-overview',
+            hasAttributes && !noReviews && 'ratings-trust-overview-detailed',
+            noReviews && 'ratings-trust-overview-empty',
           )}
         >
           <div
-            className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-muted/50 px-4 py-6 text-center"
+            className={cn('flex flex-col items-center justify-center gap-1.5 text-center', noReviews ? 'py-1' : 'rounded-lg bg-muted/50 px-4 py-5')}
             data-testid="ratings-trust-overall"
           >
             {overall ? (
@@ -90,15 +92,16 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
               </>
             ) : (
               <>
-                <div className="mx-auto w-fit opacity-60">
+                {!noReviews && <div className="mx-auto w-fit opacity-60">
                   <ConnectedRingsRating value={0} variant="badge" showValue={false} size="sm" minimal />
-                </div>
+                </div>}
                 <span className="text-sm font-medium text-muted-foreground">No ratings yet</span>
+                {noReviews && <p className="text-xs text-muted-foreground">Be among the first to share your experience.</p>}
               </>
             )}
           </div>
 
-          <div className="min-w-0" data-testid="ratings-trust-distribution">
+          {!noReviews && <div className="min-w-0" data-testid="ratings-trust-distribution">
             <h4 className="mb-3 font-medium">Rating Breakdown</h4>
             {error ? (
               <p className="text-sm text-muted-foreground">Unable to load trust metrics</p>
@@ -133,34 +136,32 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
                 })}
               </>
             )}
-          </div>
+          </div>}
 
           {hasAttributes && (
             <div
-              className="min-w-0 border-t border-border pt-5 sm:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0"
+              className="ratings-trust-attributes min-w-0"
               data-testid="ratings-trust-attributes"
             >
               <h4 className="mb-3 font-medium">Detailed Ratings</h4>
-              <ul className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-1">
+              <ul className="ratings-trust-attribute-list">
                 {attributes.map(attribute => (
                   <li
                     key={attribute.id}
-                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1"
                     data-testid="ratings-trust-attribute"
                   >
                     <span className="min-w-0 text-sm font-medium">{attribute.label}</span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <span role="img" aria-label={`${attribute.label}: ${attribute.average.toFixed(1)} of 5`}>
-                        <ConnectedRingsRating value={attribute.average} variant="badge" showValue={false} minimal />
-                      </span>
                       <span
-                        className="w-7 text-right text-sm font-semibold tabular-nums"
+                        className="text-right text-base font-semibold tabular-nums"
                         style={{ color: getSentimentColor(attribute.average, true) }}
                       >
                         {attribute.average.toFixed(1)}
                       </span>
-                      <span className="text-xs text-muted-foreground">({attribute.countLabel})</span>
-                    </span>
+                      <span role="img" aria-label={`${attribute.label}: ${attribute.average.toFixed(1)} of 5`}>
+                        <ConnectedRingsRating value={attribute.average} variant="badge" showValue={false} size="sm" minimal />
+                      </span>
+                      <span className="text-right text-xs text-muted-foreground">({attribute.countLabel})</span>
                   </li>
                 ))}
               </ul>
@@ -168,13 +169,15 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
           )}
         </section>
 
-        <section aria-label="Community trust" className="mt-6 border-t border-border pt-5" data-testid="ratings-trust-community">
-          <h4 className="mb-4 flex items-center gap-2 font-medium">
+        <section aria-label="Community trust" className="mt-5 border-t border-border pt-4" data-testid="ratings-trust-community">
+          <h4 className="mb-3 flex items-center gap-2 font-medium">
             <Users className="h-4 w-4 text-primary" />
             Community Trust
           </h4>
-          <RecommendationMetrics entityId={entityId} decisionSignals={decisionSignals} />
-          <RepeatIntentMetric entityType={entityType} decisionSignals={decisionSignals} />
+          <div className="ratings-trust-metrics">
+            <RecommendationMetrics entityId={entityId} decisionSignals={decisionSignals} layout="compact" />
+            <RepeatIntentMetric entityType={entityType} decisionSignals={decisionSignals} layout="compact" />
+          </div>
         </section>
 
         {!error && (

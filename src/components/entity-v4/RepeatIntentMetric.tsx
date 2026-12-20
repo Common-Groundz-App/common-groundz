@@ -9,7 +9,9 @@ import { repeatIntentCopy, repeatIntentDisplay } from './repeatIntentDisplay';
 const EXPLANATION = 'Reviewers who say they would choose this again. Stated intent, based on direct responses.';
 
 /** Community repeat intent. Loads independently of the recommendation rows above it. */
-export function RepeatIntentMetric({ entityType, decisionSignals }: {
+export function RepeatIntentMetric({ entityType, decisionSignals, layout = 'classic' }: {
+  /** Opt-in presentation for the unified card only. */
+  layout?: 'classic' | 'compact';
   /** Canonical entity type; null/undefined while the entity is still resolving. */
   entityType?: string | null;
   decisionSignals: Pick<ReturnType<typeof useEntityDecisionSignals>, 'data' | 'isPending' | 'isError'>;
@@ -30,7 +32,7 @@ export function RepeatIntentMetric({ entityType, decisionSignals }: {
 
   if (!copy) {
     return (
-      <div className="mb-4" data-testid="repeat-intent-loading">
+      <div className={layout === 'compact' ? 'ratings-trust-metric' : 'mb-4'} data-testid="repeat-intent-loading">
         <Skeleton className="h-4 w-36 mb-2" />
         <Skeleton className="h-2 w-full" />
       </div>
@@ -38,8 +40,8 @@ export function RepeatIntentMetric({ entityType, decisionSignals }: {
   }
 
   return (
-    <div className="mb-4" data-testid="repeat-intent">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
+    <div className={layout === 'compact' ? 'ratings-trust-metric' : 'mb-4'} data-testid="repeat-intent">
+      <div className={layout === 'compact' ? 'ratings-trust-metric-heading' : 'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2'}>
         <div className="flex items-center gap-2 min-w-0" role="group" aria-label={`About ${copy.label}`}>
           <span className="text-sm font-medium">{copy.label}</span>
           <InfoTooltip content={EXPLANATION} />
@@ -59,7 +61,7 @@ export function RepeatIntentMetric({ entityType, decisionSignals }: {
         </>
       ) : (
         <>
-          <Progress value={0} className="opacity-50" role="presentation" aria-hidden="true" />
+          {layout === 'classic' && <Progress value={0} className="opacity-50" role="presentation" aria-hidden="true" />}
           <p className="text-xs text-muted-foreground mt-1.5">Not enough responses yet</p>
         </>
       )}

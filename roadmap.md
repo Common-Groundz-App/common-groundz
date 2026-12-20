@@ -8,9 +8,16 @@
 - [x] Zero reviews: card stays visible with "No ratings yet", "No rating data available", "Not enough data"; the spread shows a dash rather than 0% (deliberate difference from Trust Summary, which prints 0%).
 - [x] Checked in the preview as a guest at 1280, 820 and 390 wide on Kapoor's Cafe (3 reviews, 3 details), Isha Foundation (no details), Transformers (1 review), Nandi Hills (partial details) and Cubbon Park UB City (0 reviews): no overflow, switch works and survives navigation. Suite 149 files, 1,922 passed, 3 skipped.
 - [ ] Not checked: signed-in view (Circle row with real Circle data); the built preview address itself (checked on the dev server; host rule covered by a test).
-- [ ] Known gaps for 4A.2: Community Trust rows are stacked label-over-bar (the reused components), not the mockup's label-left / bar-right rows; detailed-rating rings fill whole rings only (4.7 shows four), the number is the authoritative value.
+- [x] Community Trust layout refined in 4A.2. Connected Rings remain unchanged (whole-ring representation); exact decimal averages and respondent counts are authoritative.
 
-### Step 4A.2 — Verify & refine (not started; waits on owner's visual review)
+### Step 4A.2 — Verify & refine (implemented 2026-12-20; owner visual acceptance pending)
+- [x] Compact Community Trust grid responds to the card's available width: three / two / one columns; consistent metric heading height and no nested cards. Shared metric changes are opt-in; Classic defaults and both Classic card files remain unchanged.
+- [x] Concise zero-review state: no empty overall rings or five empty distribution bars; informational copy, trust labels/locks, guest teaser and Rating Evolution fallback preserved. Unavailable trust metrics have no measured progress bar; eligible 0% results remain valid measured data.
+- [x] Detailed ratings align labels and exact decimal scores, with compact rings and individual respondent counts below. Overview layout also responds to available card width; no empty attribute column.
+- [x] Full regression suite: 149 files, 1,924 passed / 3 skipped. Includes unavailable vs eligible-zero distinction, guest lock destination/click analytics, independent denominators, unchanged default Classic readers and session-persistent single-layout comparison. Automatic build OK.
+- [x] Final guest browser verification: five representative entities (Kapoor's Cafe, Isha Foundation, Transformers, Nandi Hills, Cubbon Park UB City) at 1280 / 820 / 600 / 390px; three / two / one Community Trust columns confirmed, expected attributes and empty states, no page/card overflow or uncaught page errors, Classic switch and reload persistence checked. Desktop, intermediate and mobile screenshots visually reviewed. Focused Classic/unified tests: 75 passed.
+- Observed outside the edited card: Transformers' cover image request and `/sounds/like.wav` returned 404 during browser checks. Left untouched under the requested scope; these are not uncaught card errors.
+- [ ] Owner visual acceptance: compare Unified / Classic before Step 4A.3. Signed-in Circle browser verification remains unavailable because the external user-managed sign-in cannot be minted here; automated eligibility/denominator and guest-lock tests are not manual acceptance.
 ### Step 4A.3 — Replace & clean up (not started; only after explicit owner approval — then remove the switch and the two old cards once no other consumer exists)
 
 - [ ] Step 4B (category-specific rating dimensions) not started. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
