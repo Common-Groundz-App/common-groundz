@@ -89,7 +89,7 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
           )}
         >
           <div
-            className={cn('flex flex-col items-center justify-center gap-1.5 text-center', noReviews ? 'py-1' : 'rounded-lg bg-muted/50 px-4 py-5')}
+            className={cn('flex flex-col items-center justify-center gap-1.5 text-center', noReviews ? 'px-4 py-4' : 'rounded-lg bg-muted/50 px-4 py-5')}
             data-testid="ratings-trust-overall"
           >
             {overall ? (

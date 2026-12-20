@@ -52,4 +52,4 @@
   padding-left: 1.25rem;
 }
 .ratings-trust-content[data-width="wide"] .ratings-trust-overview-detailed .ratings-trust-attribute-list { grid-template-columns: minmax(0, 1fr); }
-.ratings-trust-content .ratings-trust-overview-empty { grid-template-columns: minmax(0, 1fr); }
+.ratings-trust-content .ratings-trust-overview.ratings-trust-overview-empty { grid-template-columns: minmax(0, 1fr); }
