@@ -17,7 +17,7 @@ import { getEntityTypeLabel } from '@/services/entityTypeHelpers';
 import { getEntityStats } from '@/services/entityService';
 import PostFeedItem from '@/components/feed/PostFeedItem';
 import { useEntityPosts } from '@/hooks/use-entity-posts';
-import { RatingsTrustComparison } from './RatingsTrustComparison';
+import { RatingsAndTrustCard } from './RatingsAndTrustCard';
 import { ReviewHighlightsCard } from './ReviewHighlightsCard';
 import { useEntityDecisionSignals } from '@/hooks/useEntityDecisionSignals';
 
@@ -62,7 +62,7 @@ interface EntityTabsContentProps {
   /** Controlled tab state (owned by the parent so CTAs can deep-link tabs). */
   activeTab?: string;
   onTabChange?: (tab: string) => void;
-  /** Signed-in viewer id (null for guests), forwarded to TrustSummaryCard. */
+  /** Signed-in viewer id (null for guests), forwarded to RatingsAndTrustCard. */
   userId?: string | null;
 }
 
@@ -254,7 +254,7 @@ export const EntityTabsContent: React.FC<EntityTabsContentProps> = ({
         {entity?.id && (
           <>
             <ReviewHighlightsCard entityId={entity.id} entityType={entity.type ?? null} decisionSignals={decisionSignals} />
-            <RatingsTrustComparison entityId={entity.id} userId={userId ?? null} entityType={entity.type ?? null} stats={stats} decisionSignals={decisionSignals} />
+            <RatingsAndTrustCard entityId={entity.id} userId={userId ?? null} entityType={entity.type ?? null} stats={stats} decisionSignals={decisionSignals} />
           </>
         )}
       </TabsContent>

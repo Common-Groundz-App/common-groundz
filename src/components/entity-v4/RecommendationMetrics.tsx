@@ -16,7 +16,7 @@ const metrics = [
 
 export function RecommendationMetrics({ entityId, decisionSignals, layout = 'classic' }: {
   entityId: string;
-  /** Opt-in presentation for the unified card; Classic consumers are unchanged. */
+  /** `compact` is the Ratings & Trust card presentation. */
   layout?: 'classic' | 'compact';
   decisionSignals: Pick<ReturnType<typeof useEntityDecisionSignals>, 'data' | 'isPending' | 'isError'>;
 }) {

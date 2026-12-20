@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AttributeSignal } from '@/services/decisionSignalService';
-import { isLovablePreviewHost } from '@/lib/previewHost';
+import { ATTRIBUTE_RATINGS } from '@/components/profile/reviews/questionnaire/registry';
 
 const m = vi.hoisted(() => ({
   trust: { data: undefined as any, isLoading: false, error: null as any },
@@ -19,7 +19,6 @@ vi.mock('@/hooks/useEntityDecisionSignals', () => ({ useEntityDecisionSignals: (
 vi.mock('@/components/ui/info-tooltip', () => ({ InfoTooltip: () => null }));
 vi.mock('@/utils/guestConversionTracker', () => ({ trackGuestEvent: m.track }));
 import { RatingsAndTrustCard } from '../RatingsAndTrustCard';
-import { RatingsTrustComparison } from '../RatingsTrustComparison';
 
 function signals(attributes: AttributeSignal[], opts: { reviews?: number; rec?: [number, number]; repeat?: [number, number] } = {}) {
   const [recYes, recAll] = opts.rec ?? [0, 0];
@@ -40,12 +39,6 @@ const show = (stats: any, decisionSignals: any, userId: string | null = 'A') =>
       <RatingsAndTrustCard entityId="e1" userId={userId} entityType="place" stats={stats} decisionSignals={decisionSignals} />
     </MemoryRouter>,
   );
-const compare = (preview: boolean) =>
-  render(
-    <MemoryRouter>
-      <RatingsTrustComparison preview={preview} entityId="e1" userId="A" entityType="place" stats={{ averageRating: 4.3, reviewCount: 3 }} decisionSignals={signals([attr('service', 'Service', 3, 4)])} />
-    </MemoryRouter>,
-  );
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class {
@@ -56,7 +49,6 @@ beforeEach(() => {
   m.track.mockClear();
   m.user = { id: 'A' };
   m.mounts.length = 0;
-  window.sessionStorage.clear();
 });
 afterEach(() => {
   cleanup();
@@ -161,42 +153,25 @@ describe('unified Ratings & Trust card', () => {
   });
 });
 
-describe('layout comparison switch', () => {
-  it('outside a preview: the two existing cards, no switch, no unified card', () => {
-    window.sessionStorage.setItem('cg:ratings-trust-layout', 'unified');
-    compare(false);
-    expect(screen.queryByTestId('ratings-trust-layout-switch')).toBeNull();
-    expect(screen.queryByTestId('ratings-trust-card')).toBeNull();
-    expect(screen.getByText('Trust Summary')).toBeTruthy();
-    expect(screen.getByTestId('ratings-overview-card')).toBeTruthy();
+describe('detailed ratings for every entity type', () => {
+  it('still shows the overall score when the detailed ratings fail to load', () => {
+    show({ averageRating: 4, reviewCount: 3 }, { data: undefined, isPending: false, isError: true });
+    expect(within(screen.getByTestId('ratings-trust-overall')).getByText('3 reviews')).toBeTruthy();
+    expect(screen.queryByTestId('ratings-trust-attributes')).toBeNull();
   });
 
-  it('in a preview: mounts only the chosen layout and remembers it for the session', () => {
-    const first = compare(true);
-    expect(screen.getByTestId('ratings-trust-card')).toBeTruthy();
-    expect(screen.queryByText('Trust Summary')).toBeNull();
-    expect(screen.queryByTestId('ratings-overview-card')).toBeNull();
+  for (const [type, attributes] of Object.entries(ATTRIBUTE_RATINGS)) {
+    it(`${type}: shows its ${attributes.length} detailed ratings`, () => {
+      show({ averageRating: 4, reviewCount: 2 }, signals(attributes.map((a, i) => attr(a.id, a.label, i + 1, 4))));
+      expect(screen.queryAllByTestId('ratings-trust-attribute').map(row => row.textContent))
+        .toEqual(attributes.map((a, i) => `${a.label}4.0(${i + 1} ${i === 0 ? 'review' : 'reviews'})`));
+      expect(!!screen.queryByTestId('ratings-trust-attributes')).toBe(attributes.length > 0);
+    });
+  }
 
-    fireEvent.click(screen.getByRole('button', { name: 'Classic cards' }));
-    expect(screen.queryByTestId('ratings-trust-card')).toBeNull();
-    expect(screen.getByText('Trust Summary')).toBeTruthy();
-    expect(screen.getByTestId('ratings-overview-card')).toBeTruthy();
-    expect(window.sessionStorage.getItem('cg:ratings-trust-layout')).toBe('classic');
-
-    first.unmount();
-    compare(true);
-    expect(screen.getByRole('button', { name: 'Classic cards' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.queryByTestId('ratings-trust-card')).toBeNull();
-  });
-
-  it('treats only Lovable preview addresses as a preview', () => {
-    for (const host of [
-      'id-preview--1ce0faa5-5842-4fa5-acb5-1f9e3bdad6b9.lovable.app',
-      'id-preview-6--1ce0faa5-5842-4fa5-acb5-1f9e3bdad6b9.lovable.app',
-      'preview--common-groundz.lovable.app',
-      '1ce0faa5-5842-4fa5-acb5-1f9e3bdad6b9.lovableproject.com',
-    ]) expect(isLovablePreviewHost(host), host).toBe(true);
-    for (const host of ['common-groundz.lovable.app', 'commongroundz.com', 'preview--x.example.com', 'project--1ce0faa5-5842-4fa5-acb5-1f9e3bdad6b9.lovable.app', '', null])
-      expect(isLovablePreviewHost(host), String(host)).toBe(false);
+  it('mounts one trust-metrics reader per card', () => {
+    show({ averageRating: 4, reviewCount: 3 }, signals([]));
+    expect(new Set(m.mounts)).toEqual(new Set(['e1']));
+    expect(screen.getAllByTestId('ratings-trust-card')).toHaveLength(1);
   });
 });

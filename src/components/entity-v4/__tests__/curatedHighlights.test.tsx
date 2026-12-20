@@ -32,8 +32,12 @@ function payload(entity_id = 'e1'): EntityDecisionSignals {
 }
 const query = (data?: EntityDecisionSignals, isPending = false, isError = false) => ({ data, isPending, isError });
 const props = (data = payload(), entityId = 'e1', entityType = 'food') => ({ entityId, entityType, decisionSignals: query(data) });
-beforeEach(() => { state.user = null; state.loading = false; state.mobile = false; state.fetch.mockReset(); });
-afterEach(cleanup);
+beforeEach(() => {
+  state.user = null; state.loading = false; state.mobile = false; state.fetch.mockReset();
+  // jsdom has no ResizeObserver; the Ratings & Trust card measures its width with one.
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('server-authoritative curated display', () => {
   it('requires the field display flag even with eight respondents', () => {
@@ -219,7 +223,7 @@ it('shares one real query between highlights and existing metrics, preserving vi
   const entity = { id: 'e1', name: 'Example', type: 'food' } as React.ComponentProps<typeof EntityTabsContent>['entity'];
   const tree = () => <QueryClientProvider client={client}><MemoryRouter><EntityTabsContent entity={entity} /></MemoryRouter></QueryClientProvider>;
   const view = render(tree());
-  await waitFor(() => expect(screen.getByRole('region')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole('region', { name: 'What Reviewers Mention' })).toBeInTheDocument());
   expect(state.fetch).toHaveBeenCalledTimes(1);
   expect(screen.getAllByRole('progressbar').map(bar => bar.getAttribute('aria-valuenow')).filter(value => value !== null)).toEqual(['80', '60']);
   view.rerender(tree());
@@ -230,10 +234,10 @@ it('shares one real query between highlights and existing metrics, preserving vi
   state.fetch.mockImplementation(() => new Promise<EntityDecisionSignals>(done => { resolve = done; }));
   state.user = { id: 'B' }; view.rerender(tree());
   await waitFor(() => expect(state.fetch).toHaveBeenCalledTimes(3));
-  expect(screen.queryByRole('region')).toBeNull();
+  expect(screen.queryByRole('region', { name: 'What Reviewers Mention' })).toBeNull();
   expect(screen.queryAllByRole('progressbar').filter(bar => bar.hasAttribute('aria-valuenow'))).toHaveLength(0);
   resolve?.({ ...payload(), circle: payload().community });
-  await waitFor(() => expect(screen.getByRole('region')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole('region', { name: 'What Reviewers Mention' })).toBeInTheDocument());
   expect(state.fetch.mock.calls[2].slice(0, 2)).toEqual(['e1', 'B']);
   view.unmount(); client.clear();
 });

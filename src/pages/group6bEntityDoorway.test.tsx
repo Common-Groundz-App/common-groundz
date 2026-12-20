@@ -69,7 +69,6 @@ vi.mock('@/components/profile/GuestNavBar', () => ({ default: () => null }));
 vi.mock('@/components/navigation/BottomNavigation', () => ({ BottomNavigation: () => null }));
 vi.mock('@/components/entity-v4/EntityHeader', () => ({ EntityHeader: () => null }));
 vi.mock('@/components/entity-v4/MediaPreviewSection', () => ({ MediaPreviewSection: () => null }));
-vi.mock('@/components/entity-v4/TrustSummaryCard', () => ({ TrustSummaryCard: () => null }));
 vi.mock('@/components/entity-v4/ReviewsSection', () => ({ ReviewsSection: () => null }));
 vi.mock('@/components/entity-v4/EntitySidebar', () => ({ EntitySidebar: () => null }));
 vi.mock('@/components/entity-v4/EntityTabsContent', () => ({ EntityTabsContent: () => null }));

@@ -10,7 +10,7 @@ const EXPLANATION = 'Reviewers who say they would choose this again. Stated inte
 
 /** Community repeat intent. Loads independently of the recommendation rows above it. */
 export function RepeatIntentMetric({ entityType, decisionSignals, layout = 'classic' }: {
-  /** Opt-in presentation for the unified card only. */
+  /** `compact` is the Ratings & Trust card presentation. */
   layout?: 'classic' | 'compact';
   /** Canonical entity type; null/undefined while the entity is still resolving. */
   entityType?: string | null;

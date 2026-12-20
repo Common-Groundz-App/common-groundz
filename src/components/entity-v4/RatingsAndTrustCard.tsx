@@ -27,9 +27,9 @@ interface RatingsAndTrustCardProps {
 }
 
 /**
- * Phase 13 Step 4A.1: Trust Summary and the Ratings Overview prototype in one card.
- * Every number comes from the source the two cards already use; nothing is recalculated here.
- * Always rendered, like Trust Summary: with no reviews it shows the informational empty state.
+ * The Overview's only ratings/trust summary: overall score, spread, detailed ratings, community trust
+ * and Rating Evolution. Every number comes from its existing source; nothing is recalculated here.
+ * Always rendered: with no reviews it shows the informational empty state.
  */
 export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entityId, userId, entityType, stats, decisionSignals }) => {
   const { data: trustMetrics, isLoading, error } = useTrustMetrics(entityId, userId ?? null);
@@ -50,7 +50,7 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
     return () => observer.disconnect();
   }, []);
 
-  // Same guest teaser impression as Trust Summary; only one of the two layouts is ever mounted.
+  // Guest teaser impression, once per mount.
   useEffect(() => {
     if (!userId && !hasTrackedTrustTeaser.current) {
       trackGuestEvent('guest_saw_trust_summary_teaser', { entityId, surface: 'trust_summary_teaser' });
