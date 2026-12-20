@@ -48,13 +48,20 @@ const compare = (preview: boolean) =>
   );
 
 beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    disconnect() {}
+  });
   m.trust = { data: { ratingBreakdown: { 5: 33, 4: 67, 3: 0, 2: 0, 1: 0 }, ratingEvolution: [4, 4.3], lastUpdated: null, circleCertified: null }, isLoading: false, error: null };
   m.track.mockClear();
   m.user = { id: 'A' };
   m.mounts.length = 0;
   window.sessionStorage.clear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('unified Ratings & Trust card', () => {
   it('keeps the overall score, each detailed rating and each trust row on their own counts', () => {

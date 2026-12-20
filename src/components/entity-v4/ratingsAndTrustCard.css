@@ -1,6 +1,3 @@
-.ratings-trust-content {
-  container: ratings-trust / inline-size;
-}
 .ratings-trust-overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -32,33 +29,27 @@
   min-height: 3.5rem;
   margin-bottom: .5rem;
 }
-@container ratings-trust (max-width: 27.99rem) {
-  .ratings-trust-metric-heading {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    min-height: 0;
-    gap: .4rem .75rem;
-  }
+.ratings-trust-content[data-width="narrow"] .ratings-trust-metric-heading {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 0;
+  gap: .4rem .75rem;
 }
-@container ratings-trust (min-width: 28rem) {
-  .ratings-trust-overview {
-    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
-  }
-  .ratings-trust-attributes { grid-column: span 2; }
-  .ratings-trust-attribute-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ratings-trust-content:not([data-width="narrow"]) .ratings-trust-overview {
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
 }
-@container ratings-trust (min-width: 44rem) {
-  .ratings-trust-overview-detailed {
-    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) minmax(0, 1.2fr);
-  }
-  .ratings-trust-overview-detailed .ratings-trust-attributes {
-    grid-column: auto;
-    border-top: 0;
-    border-left: 1px solid hsl(var(--border));
-    padding-top: 0;
-    padding-left: 1.25rem;
-  }
-  .ratings-trust-overview-detailed .ratings-trust-attribute-list { grid-template-columns: minmax(0, 1fr); }
+.ratings-trust-content:not([data-width="narrow"]) .ratings-trust-attributes { grid-column: span 2; }
+.ratings-trust-content:not([data-width="narrow"]) .ratings-trust-attribute-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.ratings-trust-content[data-width="wide"] .ratings-trust-overview-detailed {
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) minmax(0, 1.2fr);
 }
-.ratings-trust-overview-empty { grid-template-columns: minmax(0, 1fr); }
+.ratings-trust-content[data-width="wide"] .ratings-trust-overview-detailed .ratings-trust-attributes {
+  grid-column: auto;
+  border-top: 0;
+  border-left: 1px solid hsl(var(--border));
+  padding-top: 0;
+  padding-left: 1.25rem;
+}
+.ratings-trust-content[data-width="wide"] .ratings-trust-overview-detailed .ratings-trust-attribute-list { grid-template-columns: minmax(0, 1fr); }
+.ratings-trust-content .ratings-trust-overview-empty { grid-template-columns: minmax(0, 1fr); }

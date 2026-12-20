@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BarChart3, TrendingUp, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { InfoTooltip } from '@/components/ui/info-tooltip';
@@ -34,6 +34,21 @@ interface RatingsAndTrustCardProps {
 export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entityId, userId, entityType, stats, decisionSignals }) => {
   const { data: trustMetrics, isLoading, error } = useTrustMetrics(entityId, userId ?? null);
   const hasTrackedTrustTeaser = useRef(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [contentWidth, setContentWidth] = useState<'narrow' | 'medium' | 'wide'>('narrow');
+
+  // Measure available space without CSS containment, which traps non-portaled tooltips.
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const width = entry.contentRect.width / rem;
+      setContentWidth(width >= 44 ? 'wide' : width >= 28 ? 'medium' : 'narrow');
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
   // Same guest teaser impression as Trust Summary; only one of the two layouts is ever mounted.
   useEffect(() => {
@@ -63,7 +78,7 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
           Ratings &amp; Trust
         </CardTitle>
       </CardHeader>
-      <CardContent className="ratings-trust-content">
+      <CardContent ref={contentRef} className="ratings-trust-content" data-width={contentWidth}>
         <section
           aria-label="Ratings overview"
           data-layout={noReviews ? 'empty' : hasAttributes ? 'three' : 'two'}
@@ -148,20 +163,22 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
                 {attributes.map(attribute => (
                   <li
                     key={attribute.id}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1"
+                    className="flex items-center justify-between gap-2"
                     data-testid="ratings-trust-attribute"
                   >
                     <span className="min-w-0 text-sm font-medium">{attribute.label}</span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span role="img" aria-label={`${attribute.label}: ${attribute.average.toFixed(1)} of 5`}>
+                        <ConnectedRingsRating value={attribute.average} variant="badge" showValue={false} size="sm" minimal />
+                      </span>
                       <span
-                        className="text-right text-base font-semibold tabular-nums"
+                        className="w-7 text-right text-sm font-semibold tabular-nums"
                         style={{ color: getSentimentColor(attribute.average, true) }}
                       >
                         {attribute.average.toFixed(1)}
                       </span>
-                      <span role="img" aria-label={`${attribute.label}: ${attribute.average.toFixed(1)} of 5`}>
-                        <ConnectedRingsRating value={attribute.average} variant="badge" showValue={false} size="sm" minimal />
-                      </span>
-                      <span className="text-right text-xs text-muted-foreground">({attribute.countLabel})</span>
+                      <span className="whitespace-nowrap text-xs text-muted-foreground">({attribute.countLabel})</span>
+                    </span>
                   </li>
                 ))}
               </ul>
