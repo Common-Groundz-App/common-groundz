@@ -17,8 +17,7 @@ import { getEntityTypeLabel } from '@/services/entityTypeHelpers';
 import { getEntityStats } from '@/services/entityService';
 import PostFeedItem from '@/components/feed/PostFeedItem';
 import { useEntityPosts } from '@/hooks/use-entity-posts';
-import { TrustSummaryCard } from './TrustSummaryCard';
-import { RatingsOverviewCard } from './RatingsOverviewCard';
+import { RatingsTrustComparison } from './RatingsTrustComparison';
 import { ReviewHighlightsCard } from './ReviewHighlightsCard';
 import { useEntityDecisionSignals } from '@/hooks/useEntityDecisionSignals';
 
@@ -255,8 +254,7 @@ export const EntityTabsContent: React.FC<EntityTabsContentProps> = ({
         {entity?.id && (
           <>
             <ReviewHighlightsCard entityId={entity.id} entityType={entity.type ?? null} decisionSignals={decisionSignals} />
-            <TrustSummaryCard entityId={entity.id} userId={userId ?? null} entityType={entity.type ?? null} decisionSignals={decisionSignals} />
-            <RatingsOverviewCard entityId={entity.id} userId={userId ?? null} stats={stats} decisionSignals={decisionSignals} />
+            <RatingsTrustComparison entityId={entity.id} userId={userId ?? null} entityType={entity.type ?? null} stats={stats} decisionSignals={decisionSignals} />
           </>
         )}
       </TabsContent>

@@ -1,11 +1,26 @@
 # Roadmap
 
-## Phase 13 Step 4A — Ratings Overview prototype card (built 2026-12-17, owner decision pending)
+## Phase 13 Step 4A — unified Ratings & Trust card
+
+### Step 4A.1 — Build unified card (built 2026-12-20, owner review pending)
+- [x] `RatingsAndTrustCard`: overall score, Rating Breakdown, Detailed Ratings, Community Trust (Circle Recommends, Community Recommends, repeat intent — the existing components unchanged) and Rating Evolution / Last Updated (same wording as Trust Summary). Detailed-rating colours use the existing ring colour mapping. No database, composer or calculation change.
+- [x] Preview-only "Unified card / Classic cards" switch (dev server and Lovable preview addresses only), choice kept for the browser session, only the chosen layout mounted. The published site shows the two existing cards with no switch. `TrustSummaryCard` and `RatingsOverviewCard` untouched.
+- [x] Zero reviews: card stays visible with "No ratings yet", "No rating data available", "Not enough data"; the spread shows a dash rather than 0% (deliberate difference from Trust Summary, which prints 0%).
+- [x] Checked in the preview as a guest at 1280, 820 and 390 wide on Kapoor's Cafe (3 reviews, 3 details), Isha Foundation (no details), Transformers (1 review), Nandi Hills (partial details) and Cubbon Park UB City (0 reviews): no overflow, switch works and survives navigation. Suite 149 files, 1,922 passed, 3 skipped.
+- [ ] Not checked: signed-in view (Circle row with real Circle data); the built preview address itself (checked on the dev server; host rule covered by a test).
+- [ ] Known gaps for 4A.2: Community Trust rows are stacked label-over-bar (the reused components), not the mockup's label-left / bar-right rows; detailed-rating rings fill whole rings only (4.7 shows four), the number is the authoritative value.
+
+### Step 4A.2 — Verify & refine (not started; waits on owner's visual review)
+### Step 4A.3 — Replace & clean up (not started; only after explicit owner approval — then remove the switch and the two old cards once no other consumer exists)
+
+- [ ] Step 4B (category-specific rating dimensions) not started. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
+
+### Earlier prototype (2026-12-17)
 
 - [x] New "Ratings Overview" card directly below Trust Summary on the Overview tab: overall score, rating spread, detailed ratings. No database, composer or Trust Summary change.
 - [x] Rules: overall score and review count = the page header's; spread = Trust Summary's Rating Breakdown; each detailed rating shows from its first reviewer with its own count; unrated details hidden; no details → two-part layout; zero reviews → card hidden. Community-wide only.
 - [x] Checked in the preview as a guest at desktop, 1011px and phone widths on Kapoor's Cafe, Isha Foundation, Transformers, Nandi Hills and Cubbon Park UB City (0 reviews); automated tests cover all 15 types. Suite 148 files, 1,912 passed, 3 skipped.
-- [ ] Owner decision: keep the full layout, simplify it, or change its placement. Trust Summary is not being retired or rearranged.
+- [x] Owner decision 2026-12-20: move to one unified card (Step 4A.1–4A.3 above).
 - [ ] Not checked: signed-in view; real data for types other than place and movie (only four entities have detailed ratings).
 - [ ] Step 4B (category-specific rating dimensions) not started. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
 

@@ -1,0 +1,202 @@
+import React, { useEffect, useRef } from 'react';
+import { BarChart3, TrendingUp, Users } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { InfoTooltip } from '@/components/ui/info-tooltip';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ConnectedRingsRating } from '@/components/ui/connected-rings';
+import { RatingRingIcon } from '@/components/ui/rating-ring-icon';
+import { useTrustMetrics } from '@/hooks/useTrustMetrics';
+import { trackGuestEvent } from '@/utils/guestConversionTracker';
+import { formatRelativeDate } from '@/utils/dateUtils';
+import { getSentimentColor, getSentimentLabel } from '@/utils/ratingColorUtils';
+import { cn } from '@/lib/utils';
+import { RecommendationMetrics } from './RecommendationMetrics';
+import { RepeatIntentMetric } from './RepeatIntentMetric';
+import type { DecisionSignalsState } from './curatedHighlightsDisplay';
+import { attributeRatingRows, overallRatingDisplay } from './ratingsOverviewDisplay';
+
+interface RatingsAndTrustCardProps {
+  entityId: string;
+  userId?: string | null;
+  /** Canonical entity type, used only to word the repeat-intent row. */
+  entityType?: string | null;
+  /** Live entity stats — the same overall score and review count as the page header. */
+  stats: { averageRating: number | null; reviewCount: number } | null | undefined;
+  decisionSignals: DecisionSignalsState;
+}
+
+/**
+ * Phase 13 Step 4A.1: Trust Summary and the Ratings Overview prototype in one card.
+ * Every number comes from the source the two cards already use; nothing is recalculated here.
+ * Always rendered, like Trust Summary: with no reviews it shows the informational empty state.
+ */
+export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entityId, userId, entityType, stats, decisionSignals }) => {
+  const { data: trustMetrics, isLoading, error } = useTrustMetrics(entityId, userId ?? null);
+  const hasTrackedTrustTeaser = useRef(false);
+
+  // Same guest teaser impression as Trust Summary; only one of the two layouts is ever mounted.
+  useEffect(() => {
+    if (!userId && !hasTrackedTrustTeaser.current) {
+      trackGuestEvent('guest_saw_trust_summary_teaser', { entityId, surface: 'trust_summary_teaser' });
+      hasTrackedTrustTeaser.current = true;
+    }
+  }, [userId, entityId]);
+
+  const overall = overallRatingDisplay(stats);
+  const attributes = attributeRatingRows(decisionSignals.data);
+  const hasAttributes = attributes.length > 0;
+  const overallColor = overall ? getSentimentColor(overall.rating, true) : undefined;
+  const hasRatingData = Object.keys(trustMetrics?.ratingBreakdown || {}).length > 0;
+
+  const ratingEvolution = !trustMetrics?.ratingEvolution || trustMetrics.ratingEvolution.length === 0
+    ? 'Not enough data'
+    : trustMetrics.ratingEvolution.join(' → ');
+  const lastUpdated = !trustMetrics?.lastUpdated ? 'No recent activity' : formatRelativeDate(trustMetrics.lastUpdated);
+
+  return (
+    <Card className="mb-8" data-testid="ratings-trust-card">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <BarChart3 className="w-5 h-5 text-primary" />
+          Ratings &amp; Trust
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <section
+          aria-label="Ratings overview"
+          data-layout={hasAttributes ? 'three' : 'two'}
+          className={cn(
+            'grid grid-cols-1 gap-6',
+            'sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]',
+            hasAttributes && 'xl:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_minmax(0,1.15fr)]',
+          )}
+        >
+          <div
+            className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-muted/50 px-4 py-6 text-center"
+            data-testid="ratings-trust-overall"
+          >
+            {overall ? (
+              <>
+                <span className="text-5xl font-bold leading-none tabular-nums" style={{ color: overallColor }}>
+                  {overall.rating.toFixed(1)}
+                </span>
+                <span className="text-sm font-semibold" style={{ color: overallColor }}>
+                  {getSentimentLabel(overall.rating, true)}
+                </span>
+                <div className="mx-auto w-fit">
+                  <ConnectedRingsRating value={overall.rating} variant="badge" showValue={false} size="sm" minimal />
+                </div>
+                <span className="text-xs text-muted-foreground">{overall.countLabel}</span>
+              </>
+            ) : (
+              <>
+                <div className="mx-auto w-fit opacity-60">
+                  <ConnectedRingsRating value={0} variant="badge" showValue={false} size="sm" minimal />
+                </div>
+                <span className="text-sm font-medium text-muted-foreground">No ratings yet</span>
+              </>
+            )}
+          </div>
+
+          <div className="min-w-0" data-testid="ratings-trust-distribution">
+            <h4 className="mb-3 font-medium">Rating Breakdown</h4>
+            {error ? (
+              <p className="text-sm text-muted-foreground">Unable to load trust metrics</p>
+            ) : (
+              <>
+                {!isLoading && !hasRatingData && (
+                  <p className="mb-3 text-sm text-muted-foreground">No rating data available</p>
+                )}
+                {[5, 4, 3, 2, 1].map(level => {
+                  const percentage = hasRatingData ? (trustMetrics?.ratingBreakdown?.[level] || 0) : 0;
+                  return (
+                    <div key={level} className="mb-2 flex items-center gap-3">
+                      <div className="flex w-8 shrink-0 items-center gap-1">
+                        <RatingRingIcon rating={level} size={14} />
+                        <span className="text-sm">{level}</span>
+                      </div>
+                      {isLoading ? (
+                        <Skeleton className="h-2 flex-1" />
+                      ) : (
+                        <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className="h-full rounded-full transition-all duration-300 ease-in-out"
+                            style={{ width: `${percentage}%`, backgroundColor: getSentimentColor(level, true) }}
+                          />
+                        </div>
+                      )}
+                      <span className="w-9 shrink-0 text-right text-sm tabular-nums">
+                        {isLoading ? '' : hasRatingData ? `${percentage}%` : '—'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+
+          {hasAttributes && (
+            <div
+              className="min-w-0 border-t border-border pt-5 sm:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0"
+              data-testid="ratings-trust-attributes"
+            >
+              <h4 className="mb-3 font-medium">Detailed Ratings</h4>
+              <ul className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-1">
+                {attributes.map(attribute => (
+                  <li
+                    key={attribute.id}
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+                    data-testid="ratings-trust-attribute"
+                  >
+                    <span className="min-w-0 text-sm font-medium">{attribute.label}</span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span role="img" aria-label={`${attribute.label}: ${attribute.average.toFixed(1)} of 5`}>
+                        <ConnectedRingsRating value={attribute.average} variant="badge" showValue={false} minimal />
+                      </span>
+                      <span
+                        className="w-7 text-right text-sm font-semibold tabular-nums"
+                        style={{ color: getSentimentColor(attribute.average, true) }}
+                      >
+                        {attribute.average.toFixed(1)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">({attribute.countLabel})</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        <section aria-label="Community trust" className="mt-6 border-t border-border pt-5" data-testid="ratings-trust-community">
+          <h4 className="mb-4 flex items-center gap-2 font-medium">
+            <Users className="h-4 w-4 text-primary" />
+            Community Trust
+          </h4>
+          <RecommendationMetrics entityId={entityId} decisionSignals={decisionSignals} />
+          <RepeatIntentMetric entityType={entityType} decisionSignals={decisionSignals} />
+        </section>
+
+        {!error && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-4"
+            data-testid="ratings-trust-evolution"
+          >
+            <div className="flex items-center gap-2 text-green-600">
+              <TrendingUp className="w-4 h-4" />
+              <div className="flex items-center gap-2">
+                {isLoading ? (
+                  <Skeleton className="h-4 w-40" />
+                ) : (
+                  <span className="text-sm">Rating Evolution: {ratingEvolution}</span>
+                )}
+                <InfoTooltip content="Average rating trend over the last 4 quarters." />
+              </div>
+            </div>
+            {!isLoading && <span className="text-xs text-gray-500">Last Updated: {lastUpdated}</span>}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
