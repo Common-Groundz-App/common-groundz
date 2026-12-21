@@ -22,15 +22,27 @@ Approved details (owner, 2026-12-21): Dining — Food quality (new), Service, Cl
 - [x] App vocabulary vs shared database, read 2026-12-21: 356 definitions on both sides, identical row fingerprint; no review stores the new ids yet. The Step 4B.2 file is in the parity test's list.
 - [x] Automated (not manual acceptance): resolver and prompts for the five profiles, generic/mixed fallbacks and Product; create → save → reopen → edit → clear of `food_quality` and `room_comfort` in the save logic; Overview rows for restaurant, hotel, hotel + spa and plain place in the real card; aggregation of the new ids in the isolated database run (`scripts/phase13/step4b2/run-local.sh`, 13 assertions, type isolation, validity, rollback). Full suite 150 files, 1,955 passed, 3 skipped; production build OK.
 - [x] Preview as a guest: Kapoor's Cafe shows Service, Cleanliness, Atmosphere (Dining order; nobody has rated Food quality yet); Citrus Classic, Mulberry Shades, Cubbon Park, a haircare and a skincare product and a book show no detailed ratings (none saved) and no errors. With a simulated server answer carrying all five place details the card showed the right subset and order on all four places (Mulberry Shades stayed generic).
-- [ ] Owner, signed in (NOT verified by anyone yet): review form prompts on the four places and a haircare/skincare product; create → save → reopen → edit → clear a Food quality rating (Kapoor's Cafe) and a Room comfort rating (Citrus Classic); the new averages and counts on the Overview after saving; review details showing the saved values.
+- [x] Owner accepted Step 4B on 2026-12-21 after testing the category-specific detailed ratings in the signed-in preview (owner's statement; the exact steps taken were not itemised). Live data read afterwards: the Citrus Classic review stores Room comfort 4 and the public insights return Room comfort 4.0 (1 review) beside Cleanliness and Service; the Mulberry Shades review stores only the generic Atmosphere, Cleanliness, Service. No live review stores a Food quality rating, so a saved Food quality average has not been observed on live data.
 - Known limitation (unchanged): a saved rating for a detail the current profile does not prompt is kept but cannot be edited or cleared in the form.
 - Withdrawing later: remove the id from the profile list in `PROFILE_ATTRIBUTE_IDS` (prompts and Overview rows disappear, saved answers stay); leave the database definitions in place.
 
-### Phase 13 final verification (still open)
-- [ ] Signed-in Circle view of the Ratings & Trust card in a browser.
-- [ ] Step 3C manual save → reopen → edit on Dining, Lodging, Skincare and Parks & Gardens; tags in live public insights.
-- [ ] Trust-metrics request count in the browser (single mount confirmed, requests not counted).
-- [ ] Step 4B signed-in lifecycle on Dining and Lodging (see Step 4B.3 above).
+### Phase 13 final verification and closeout (2026-12-21) — development complete in preview, not published
+Verified here (automated or read from live data; none of this is manual acceptance):
+- [x] Step 4B accepted by the owner (see Step 4B.3). App registry and shared database both hold 356 definitions with the same fingerprint `06c35d4d991980a4d6a490f187d5e70c`, recomputed from both sides on 2026-12-21.
+- [x] Circle rules read from the deployed functions: `get_entity_decision_signals` builds Circle only from published + public reviews whose author the caller (`auth.uid()`) follows, returns `circle: null` without a caller, and aggregates Circle with the same rules as Community; `get_circle_rating` refuses a missing or mismatched caller. Guest call on two live entities returned `circle: null`. Cache/session tests pass: Circle isolation 3, decision-signal cache 6, recommendation rows 10.
+- [x] Step 3C automated lifecycle (create → save → reopen → edit, storage stays canonical) for Dining, Lodging, Haircare, Skincare and Parks & Gardens: 59 + 219 + 22 tests pass. Aggregation of these tags is covered only on the throwaway database copy (last run during Step 4B.3).
+- [x] Request audit, guest, first load of Kapoor's Cafe, Isha Foundation and Cubbon Park: the trust metrics run once (four review reads and one update read, each a different question), decision signals once, live stats once. No duplicate trust-metrics request and no change proposed.
+- [x] Full suite 150 files, 1,955 passed, 3 skipped; production build OK.
+
+Waiting on the owner (cannot be done here: no session can be created for this project):
+- [ ] Signed-in Circle row on the Ratings & Trust card with a real account, then logout and account switch. The functions could not be called as a signed-in user from here either, so the live Circle numbers are unobserved.
+- [ ] Step 3C: pick a specialized tag → save → reopen → edit on a Dining, Lodging, Skincare and Parks & Gardens entity, plus one Haircare product. On 2026-12-21 no live review stores any of the 24 specialized tags, so live persistence and their appearance in public insights have never been observed.
+- [ ] Optional: save a Food quality rating on a Dining place and confirm its average on the Overview (no live review stores one).
+
+Non-blocking follow-up (not Phase 13 work):
+- Entity page repeats a few unrelated reads on first load: follower count 3×, entity by id 2×, parent lookup 2×, child entities 2×, and an empty profile lookup 2× on a zero-review page.
+- `useTrustMetrics` still computes the retired Circle Certified figure for signed-in viewers (two extra reads, shown nowhere) and logs to the console.
+- Publishing, admin screen for phrase blocks, Places API (New) assessment, mobile wrapping of Rating Evolution / Last Updated, Phase 12C release gates, older signed-in checks listed in their own sections.
 
 ## Phase 13 Step 4A — unified Ratings & Trust card
 
