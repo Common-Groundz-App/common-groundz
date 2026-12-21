@@ -1,6 +1,6 @@
 # Phase 13 Step 4B — category-specific detailed ratings
 
-Status 2026-12-21: Step 4B.1 done in the preview. Step 4B.2 applied to the shared database after owner approval and verified (356 definitions; row fingerprint 06c35d4d991980a4d6a490f187d5e70c equals the isolated post-apply state). Gate still off; Step 4B.3 not started. Not published.
+Status 2026-12-21: Step 4B.1 done in the preview. Step 4B.2 applied to the shared database after owner approval and verified (356 definitions; row fingerprint 06c35d4d991980a4d6a490f187d5e70c equals the isolated post-apply state). Step 4B.3 done 2026-12-21: both details live in the preview, temporary gate removed (see the last section). Not published.
 
 ## Step 4B.1 — what changed
 
@@ -82,3 +82,17 @@ probe equals the baseline again
 NOTICE:  Step 4B.2 rollback removed 0 definitions
 re-applied after rollback: identical to the first apply
 ```
+
+## Step 4B.3 — activation (2026-12-21)
+
+Changed: `attributeProfiles.ts` (gate and pending list removed; catalog and resolver take no switch), `scripts/phase12b/registry.ts` and `check-database-parity.ts` (no `--activated`), `scripts/phase13/step4b2/run-local.sh` (registry compared after the apply only), tests. No SQL, no change to envelope/save logic, ConnectedRingsRating, Decision Signals, privacy or eligibility.
+
+Automated evidence (none of this is manual acceptance):
+- Shared database vs app registry: 356 rows each, identical md5 over `type|field|id|kind|label|sentiment|emoji|ordinal` in C order (242d4316cffe44c9d3daec2b95097a6b); 0 reviews store `food_quality` or `room_comfort`.
+- `phase13Step4bAttributes.test.tsx` (29): catalog, 15 unchanged defaults, resolver, mixed places, prompts and order for Dining / Lodging / Parks / generic / Product, create → save → reopen → edit → clear for both new ids, reclassification, single-key clearing, no gate left.
+- `ratingsAndTrustCard.test.tsx`: restaurant, hotel, hotel + spa, plain place rows through `getEntityProfileAttributes`; no empty Food quality row.
+- Isolated database re-run after activation: 13 assertions pass, new ids aggregate (Food quality 4.0 (2), Room comfort 4.5 (2)) with everything else identical, 49 real public outputs byte-identical, parity 356, rollback behaviour unchanged.
+- Preview, guest: real data on seven entities (only Kapoor's Cafe has detailed ratings: Service, Cleanliness, Atmosphere); simulated five-detail server answer gave Dining 4 rows, Lodging 3, Mulberry Shades generic 3, Cubbon Park 2; no page errors, no horizontal overflow.
+
+Not verified (needs the owner signed in): the review form in a browser, a real save / reopen / edit / clear, and the Overview after a real saved rating.
+- Full suite after activation: 150 files, 1,955 passed, 3 skipped; production build OK.

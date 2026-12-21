@@ -8,8 +8,9 @@ const match = sql.match(/\$canonical_seed\$\s*([\s\S]*?)\s*\$canonical_seed\$::j
 if (!match) throw new Error('Complete canonical seed not found in approval migration');
 // Phase 13 Step 3C.1 adds five place rows on top of the Phase 12B seed (additive migration).
 // Phase 13 Step 3C.2 Checkpoint 1 adds seven product rows the same way; Checkpoint 2 adds four place rows.
+// Phase 13 Step 4B.2 adds two place attribute rows (Food quality, Room comfort).
 // Phase 13 Step 3C.3 Checkpoint 1 adds four product rows for skincare; Checkpoint 2 adds four place rows for parks & gardens.
-const additions: Definition[] = ['docs/phase13/step3c1-migration.sql', 'docs/phase13/step3c2-haircare-migration.sql', 'docs/phase13/step3c2-lodging-migration.sql', 'docs/phase13/step3c3-skincare-migration.sql', 'docs/phase13/step3c3-parks-migration.sql'].flatMap((file) => {
+const additions: Definition[] = ['docs/phase13/step3c1-migration.sql', 'docs/phase13/step3c2-haircare-migration.sql', 'docs/phase13/step3c2-lodging-migration.sql', 'docs/phase13/step3c3-skincare-migration.sql', 'docs/phase13/step3c3-parks-migration.sql', 'docs/phase13/step4b2-migration.sql'].flatMap((file) => {
   const text = readFileSync(file,'utf8');
   return JSON.parse(text.slice(text.indexOf("jsonb := '") + 10, text.indexOf("]';") + 1)) as Definition[];
 });
@@ -20,15 +21,11 @@ describe('Phase 12B complete canonical vocabulary parity', () => {
   it('compares every type, field/group, ID and relevant metadata with the app registry', () => {
     expect(normalizeDefinitions(seed)).toEqual(expected);
   });
-  it('Step 4B.2 draft: its two rows are exactly what the app registers once the new attributes are switched on', () => {
-    const text = readFileSync('docs/phase13/step4b2-migration.sql','utf8');
-    const draft = JSON.parse(text.slice(text.indexOf("jsonb := '") + 10, text.indexOf("]';") + 1)) as Definition[];
-    expect(draft.map(d=>d.id)).toEqual(['food_quality','room_comfort']);
-    const activated = normalizeDefinitions(canonicalDefinitions(true));
-    const combined = normalizeDefinitions([...seed, ...draft]);
-    // Until the gate is switched on the live registry equals the seed alone (first test above).
-    expect(activated.length === expected.length ? normalizeDefinitions(seed) : combined).toEqual(activated);
-    expect(combined).toEqual(normalizeDefinitions(canonicalDefinitions(true)));
+  it('Step 4B.2: registers exactly Food quality and Room comfort for places, after the three existing details', () => {
+    const place = expected.filter(d=>d.entity_type==='place'&&d.kind==='attribute').sort((x,y)=>x.ordinal-y.ordinal);
+    expect(place.map(d=>[d.id,d.label,d.ordinal])).toEqual([['atmosphere','Atmosphere',0],['cleanliness','Cleanliness',1],['service','Service',2],['food_quality','Food quality',3],['room_comfort','Room comfort',4]]);
+    expect(expected.filter(d=>d.id==='food_quality'||d.id==='room_comfort').length).toBe(2);
+    expect(expected.length).toBe(seed.length);
   });
   it('contains all 15 canonical entity types and no extras', () => {
     expect([...new Set(seed.map(d=>d.entity_type))].sort()).toEqual([...CANONICAL_ENTITY_TYPES].sort());

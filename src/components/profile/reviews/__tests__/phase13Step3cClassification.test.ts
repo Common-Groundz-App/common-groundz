@@ -299,7 +299,7 @@ describe('dining vocabulary (Checkpoint B)', () => {
     expect([...app].sort((a, b) => key(a).localeCompare(key(b)))).toEqual(
       [...wanted].sort((a: never, b: never) => key(a).localeCompare(key(b))),
     );
-    expect(canonicalDefinitions().length).toBe(354);
+    expect(canonicalDefinitions().length).toBe(356); // 354 tags and details + the two Step 4B.2 place details
   });
 });
 

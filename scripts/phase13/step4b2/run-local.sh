@@ -41,7 +41,7 @@ echo "== 1. Baseline: production state (Phase 12B + Steps 3B, 3B.1, 3C.1, 3C.2, 
 fns > "$OUT/fns-0.txt"; defs > "$OUT/defs-0.txt"; D0=$(defs | md5sum)
 echo "definitions: $(wc -l < "$OUT/defs-0.txt") rows, $(rg -c '\|attribute\|' "$OUT/defs-0.txt") attributes"
 q "SELECT jsonb_agg(to_jsonb(d)) FROM private_decision_engine.canonical_definitions d" > "$OUT/defs-0.json"
-echo -n "app registry (gate off) vs baseline: "; bun scripts/phase12b/check-database-parity.ts "$OUT/defs-0.json"
+# The app registry includes both attributes since Step 4B.3, so it is compared after the apply only.
 prev 354
 "${DB[@]}" -At -f $S/probe.sql > "$OUT/probe-0.json"
 if [ -f "$LIVE/live.sql" ]; then "${DB[@]}" -f "$LIVE/live.sql"; signals "$OUT/live-0.json"; python3 - <<PY
@@ -81,9 +81,7 @@ prev 356
 echo -n "  Step 4B.2: "; "${DB[@]}" -f $S/assertions.sql 2>&1 | rg -v 'NOTICE:  PASS' | tail -4 | tr -s ' \n' ' '; echo
 echo "  Step 4B.2 assertions passed: $("${DB[@]}" -f $S/assertions.sql 2>&1 | rg -c 'NOTICE:  PASS')"
 q "SELECT jsonb_agg(to_jsonb(d)) FROM private_decision_engine.canonical_definitions d" > "$OUT/defs-1.json"
-echo -n "app registry (new attributes switched on) vs database: "; bun scripts/phase12b/check-database-parity.ts "$OUT/defs-1.json" --activated
-set +e; OUTP=$(bun scripts/phase12b/check-database-parity.ts "$OUT/defs-1.json" 2>&1); RC=$?; set -e
-echo "app registry (gate still off) vs database -> exit $RC (expected to differ until the app is switched on in Step 4B.3)"
+echo -n "app registry vs database: "; bun scripts/phase12b/check-database-parity.ts "$OUT/defs-1.json"
 "${DB[@]}" -1 -f $MIG; [ "$(defs | md5sum)" = "$(md5sum < "$OUT/defs-1.txt")" ] && echo "re-applying is a no-op"
 
 echo "== 3b. Reviews that already store the new ids: before vs after (3 reviewers, one place)"

@@ -17,15 +17,20 @@ Approved details (owner, 2026-12-21): Dining — Food quality (new), Service, Cl
 - [x] Draft `docs/phase13/step4b2-migration.sql` and `step4b2-rollback.sql`; isolated run `scripts/phase13/step4b2/run-local.sh` on a throwaway database passed (evidence in `docs/phase13/step4b-checkpoint.md`). Existing attribute rows store sentiment and emoji as NULL, so the two rows do too.
 - [x] Owner approved; applied unchanged (`supabase/migrations/20261221091205_…`). Shared database read back: 356 definitions, 44 attributes, place details Atmosphere 0, Cleanliness 1, Service 2, Food quality 3, Room comfort 4 (sentiment and emoji empty); fingerprint of all 356 rows equals the isolated post-apply state that passed parity with the app registry switched on. The review form is still switched off (gate), so nothing can save the new ids yet.
 
-### Step 4B.3 — activation and verification (not started)
-- [ ] Switch `NEW_ATTRIBUTES_ACTIVE` on, add the Step 4B.2 file to the parity test's list, run database parity with `--activated`.
-- [ ] Check create → save → reopen → edit → Overview on Kapoor's Cafe (Dining), Citrus Classic Bengaluru (Lodging), Mulberry Shades (mixed, stays generic), Cubbon Park (Parks), a Haircare and a Skincare product. Signed-in steps need the owner; mark what could not be checked.
-- [ ] Remove the temporary gate once verified.
+### Step 4B.3 — activation and verification (done 2026-12-21) — Step 4B technically complete in preview
+- [x] Food quality (Dining) and Room comfort (Lodging) are live through the shared resolver; the temporary gate (`NEW_ATTRIBUTES_ACTIVE`, `PENDING_ATTRIBUTE_IDS`, the `--activated` parity option) is removed. Generic and mixed Place, Parks & Gardens, Haircare, Skincare and all 15 canonical defaults are unchanged.
+- [x] App vocabulary vs shared database, read 2026-12-21: 356 definitions on both sides, identical row fingerprint; no review stores the new ids yet. The Step 4B.2 file is in the parity test's list.
+- [x] Automated (not manual acceptance): resolver and prompts for the five profiles, generic/mixed fallbacks and Product; create → save → reopen → edit → clear of `food_quality` and `room_comfort` in the save logic; Overview rows for restaurant, hotel, hotel + spa and plain place in the real card; aggregation of the new ids in the isolated database run (`scripts/phase13/step4b2/run-local.sh`, 13 assertions, type isolation, validity, rollback). Full suite 150 files, 1,955 passed, 3 skipped; production build OK.
+- [x] Preview as a guest: Kapoor's Cafe shows Service, Cleanliness, Atmosphere (Dining order; nobody has rated Food quality yet); Citrus Classic, Mulberry Shades, Cubbon Park, a haircare and a skincare product and a book show no detailed ratings (none saved) and no errors. With a simulated server answer carrying all five place details the card showed the right subset and order on all four places (Mulberry Shades stayed generic).
+- [ ] Owner, signed in (NOT verified by anyone yet): review form prompts on the four places and a haircare/skincare product; create → save → reopen → edit → clear a Food quality rating (Kapoor's Cafe) and a Room comfort rating (Citrus Classic); the new averages and counts on the Overview after saving; review details showing the saved values.
+- Known limitation (unchanged): a saved rating for a detail the current profile does not prompt is kept but cannot be edited or cleared in the form.
+- Withdrawing later: remove the id from the profile list in `PROFILE_ATTRIBUTE_IDS` (prompts and Overview rows disappear, saved answers stay); leave the database definitions in place.
 
 ### Phase 13 final verification (still open)
 - [ ] Signed-in Circle view of the Ratings & Trust card in a browser.
 - [ ] Step 3C manual save → reopen → edit on Dining, Lodging, Skincare and Parks & Gardens; tags in live public insights.
 - [ ] Trust-metrics request count in the browser (single mount confirmed, requests not counted).
+- [ ] Step 4B signed-in lifecycle on Dining and Lodging (see Step 4B.3 above).
 
 ## Phase 13 Step 4A — unified Ratings & Trust card
 

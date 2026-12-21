@@ -8,9 +8,8 @@
  *  - `getProfileAttributes`   the ordered subset a profile PROMPTS in the review form and SHOWS on
  *                             the Overview. It never decides which saved ratings survive an edit.
  *
- * Activation gate: a profile-only attribute listed in `PENDING_ATTRIBUTE_IDS` is not part of the
- * catalog until `NEW_ATTRIBUTES_ACTIVE` is true, and a profile whose list needs one keeps the
- * canonical defaults until then. The gate lives here only; UI code never checks it.
+ * Every catalog attribute must have a matching database definition before it ships (Food quality
+ * and Room comfort were registered in Step 4B.2); `decisionSignals.test.ts` checks the parity.
  */
 import { parseEntityTypeAtBoundary, type CanonicalEntityType } from '@/services/entityType';
 import { classifyEntity, type ClassifyEntityInput } from './classification/classifyEntity';
@@ -56,24 +55,9 @@ export const PROFILE_ONLY_ATTRIBUTES: Partial<Record<CanonicalEntityType, readon
   place: [a('food_quality', 'Food quality'), a('room_comfort', 'Room comfort')],
 };
 
-/** Profile-only attributes whose database definitions are not registered and verified yet. */
-export const PENDING_ATTRIBUTE_IDS: Partial<Record<CanonicalEntityType, readonly string[]>> = {
-  place: ['food_quality', 'room_comfort'],
-};
-
-/**
- * Temporary Step 4B gate. Switch on only after the Step 4B.2 database definitions are applied and
- * verified; remove (with `PENDING_ATTRIBUTE_IDS`) once Step 4B.3 is verified.
- */
-export const NEW_ATTRIBUTES_ACTIVE = false;
-
 /** Every recognised attribute of a type, canonical defaults first. */
-export function getAttributeCatalog(
-  type: CanonicalEntityType,
-  newAttributesActive: boolean = NEW_ATTRIBUTES_ACTIVE,
-): readonly QuestionnaireAttribute[] {
-  const pending = newAttributesActive ? [] : PENDING_ATTRIBUTE_IDS[type] ?? [];
-  const extras = (PROFILE_ONLY_ATTRIBUTES[type] ?? []).filter((attr) => !pending.includes(attr.id));
+export function getAttributeCatalog(type: CanonicalEntityType): readonly QuestionnaireAttribute[] {
+  const extras = PROFILE_ONLY_ATTRIBUTES[type] ?? [];
   return extras.length > 0 ? [...ATTRIBUTE_RATINGS[type], ...extras] : ATTRIBUTE_RATINGS[type];
 }
 
@@ -92,13 +76,11 @@ export const PROFILE_ATTRIBUTE_IDS: Partial<Record<SpecificProfileFamilyId, read
  *
  * Returns `null` when the type is not one of the canonical types (callers keep their own list).
  * Falls back to the canonical defaults when there is no profile, the profile is unknown, inactive,
- * belongs to another canonical type, has no list of its own, or needs an attribute that is not
- * active yet.
+ * belongs to another canonical type or has no list of its own.
  */
 export function getProfileAttributes(
   activeProfile: string | null | undefined,
   entityType: unknown,
-  newAttributesActive: boolean = NEW_ATTRIBUTES_ACTIVE,
 ): readonly QuestionnaireAttribute[] | null {
   const type = parseEntityTypeAtBoundary(entityType);
   if (!type) return null;
@@ -108,25 +90,19 @@ export function getProfileAttributes(
   const ids = PROFILE_ATTRIBUTE_IDS[activeProfile];
   if (!ids) return defaults;
 
-  const full = getAttributeCatalog(type, true);
-  const available = getAttributeCatalog(type, newAttributesActive);
-  const resolved = ids.map((id) => {
-    const attr = full.find((candidate) => candidate.id === id);
+  const catalog = getAttributeCatalog(type);
+  return ids.map((id) => {
+    const attr = catalog.find((candidate) => candidate.id === id);
     if (!attr) throw new Error(`Missing ${activeProfile} attribute: ${type}/${id}`);
     return attr;
   });
-  return resolved.every((attr) => available.includes(attr)) ? resolved : defaults;
 }
 
 /** Same resolution for a whole entity, through the shared classification. */
-export function getEntityProfileAttributes(
-  entity: ClassifyEntityInput,
-  newAttributesActive: boolean = NEW_ATTRIBUTES_ACTIVE,
-): readonly QuestionnaireAttribute[] | null {
+export function getEntityProfileAttributes(entity: ClassifyEntityInput): readonly QuestionnaireAttribute[] | null {
   const classification = classifyEntity(entity);
   return getProfileAttributes(
     classification.isActiveProfile ? classification.questionnaireProfile : null,
     classification.canonicalType,
-    newAttributesActive,
   );
 }

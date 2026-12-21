@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AttributeSignal } from '@/services/decisionSignalService';
 import { ATTRIBUTE_RATINGS } from '@/components/profile/reviews/questionnaire/registry';
+import { getEntityProfileAttributes } from '@/components/profile/reviews/questionnaire/attributeProfiles';
 
 const m = vi.hoisted(() => ({
   trust: { data: undefined as any, isLoading: false, error: null as any },
@@ -179,6 +180,40 @@ describe('detailed ratings for every entity type', () => {
     );
     expect(screen.getAllByTestId('ratings-trust-attribute').map(row => row.textContent))
       .toEqual(['Atmosphere4.7(3 reviews)', 'Cleanliness5.0(2 reviews)']);
+  });
+
+  describe('profile-specific details from the shared resolver (Step 4B.3)', () => {
+    // What the database returns for a place where every one of the five details has ratings.
+    const all = [attr('atmosphere', 'Atmosphere', 3, 4.7), attr('cleanliness', 'Cleanliness', 2, 5), attr('service', 'Service', 4, 3.5),
+      attr('food_quality', 'Food quality', 2, 4.5), attr('room_comfort', 'Room comfort', 1, 4)];
+    const rows = (types: string[], attributes = all) => {
+      render(
+        <MemoryRouter>
+          <RatingsAndTrustCard entityId="e1" userId="A" entityType="place" stats={{ averageRating: 4, reviewCount: 4 }}
+            decisionSignals={signals(attributes) as any}
+            displayAttributes={getEntityProfileAttributes({ type: 'place', metadata: { types } })} />
+        </MemoryRouter>,
+      );
+      return screen.queryAllByTestId('ratings-trust-attribute').map(row => row.textContent);
+    };
+    it('a restaurant shows Food quality first, each on its own count, and no Room comfort', () => {
+      expect(rows(['restaurant', 'food', 'establishment', 'point_of_interest']))
+        .toEqual(['Food quality4.5(2 reviews)', 'Service3.5(4 reviews)', 'Cleanliness5.0(2 reviews)', 'Atmosphere4.7(3 reviews)']);
+    });
+    it('a hotel shows Room comfort from its first reviewer, then Cleanliness and Service', () => {
+      expect(rows(['lodging', 'establishment', 'point_of_interest']))
+        .toEqual(['Room comfort4.0(1 review)', 'Cleanliness5.0(2 reviews)', 'Service3.5(4 reviews)']);
+    });
+    it('a hotel + spa (mixed) and a plain place keep Atmosphere, Cleanliness, Service', () => {
+      const generic = ['Atmosphere4.7(3 reviews)', 'Cleanliness5.0(2 reviews)', 'Service3.5(4 reviews)'];
+      expect(rows(['establishment', 'lodging', 'point_of_interest', 'spa'])).toEqual(generic);
+      cleanup();
+      expect(rows([])).toEqual(generic);
+    });
+    it('a restaurant nobody rated on Food quality yet shows no empty Food quality row', () => {
+      expect(rows(['restaurant'], all.slice(0, 3)))
+        .toEqual(['Service3.5(4 reviews)', 'Cleanliness5.0(2 reviews)', 'Atmosphere4.7(3 reviews)']);
+    });
   });
 
   it('mounts one trust-metrics reader per card', () => {
