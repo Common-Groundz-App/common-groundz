@@ -13,9 +13,9 @@ Approved details (owner, 2026-12-21): Dining — Food quality (new), Service, Cl
 - [x] Found and fixed: `ratingsOverviewDisplay.test.ts` was not in the test runner's list after its rename in Step 4A.3 (it had not been running); it runs again.
 - Known limitation (accepted for now): a saved rating for a detail the current profile does not prompt cannot be changed or cleared in the review form; it is kept as saved.
 
-### Step 4B.2 — database definitions (draft tested, NOT applied — owner approval pending)
+### Step 4B.2 — database definitions (applied and verified 2026-12-21)
 - [x] Draft `docs/phase13/step4b2-migration.sql` and `step4b2-rollback.sql`; isolated run `scripts/phase13/step4b2/run-local.sh` on a throwaway database passed (evidence in `docs/phase13/step4b-checkpoint.md`). Existing attribute rows store sentiment and emoji as NULL, so the two rows do too.
-- [ ] Owner approves the SQL → apply → confirm 356 definitions in the shared database.
+- [x] Owner approved; applied unchanged (`supabase/migrations/20261221091205_…`). Shared database read back: 356 definitions, 44 attributes, place details Atmosphere 0, Cleanliness 1, Service 2, Food quality 3, Room comfort 4 (sentiment and emoji empty); fingerprint of all 356 rows equals the isolated post-apply state that passed parity with the app registry switched on. The review form is still switched off (gate), so nothing can save the new ids yet.
 
 ### Step 4B.3 — activation and verification (not started)
 - [ ] Switch `NEW_ATTRIBUTES_ACTIVE` on, add the Step 4B.2 file to the parity test's list, run database parity with `--activated`.

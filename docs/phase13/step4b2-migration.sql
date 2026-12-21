@@ -1,5 +1,5 @@
 -- Phase 13 Step 4B.2 — two detailed-rating (attribute) definitions in the place vocabulary:
--- Food quality (Dining) and Room comfort (Lodging). DRAFT — NOT applied; awaiting owner approval.
+-- Food quality (Dining) and Room comfort (Lodging). Applied unchanged on 2026-12-21 after owner approval.
 -- Additive data only: no function, table, grant or policy changes, and no review is touched.
 -- Fails as a whole (nothing inserted) when one of the three existing place attributes is missing
 -- or has changed, or when an existing definition conflicts with a new one; identical existing

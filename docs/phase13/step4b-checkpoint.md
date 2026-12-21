@@ -1,6 +1,6 @@
 # Phase 13 Step 4B — category-specific detailed ratings
 
-Status 2026-12-21: Step 4B.1 done in the preview. Step 4B.2 SQL drafted and tested in isolation, NOT applied. Step 4B.3 not started. Not published.
+Status 2026-12-21: Step 4B.1 done in the preview. Step 4B.2 applied to the shared database after owner approval and verified (356 definitions; row fingerprint 06c35d4d991980a4d6a490f187d5e70c equals the isolated post-apply state). Gate still off; Step 4B.3 not started. Not published.
 
 ## Step 4B.1 — what changed
 
@@ -21,7 +21,7 @@ Status 2026-12-21: Step 4B.1 done in the preview. Step 4B.2 SQL drafted and test
 
 Known limitation: a saved rating for a detail the current profile does not prompt is kept but cannot be edited or cleared in the form.
 
-## Step 4B.2 — draft
+## Step 4B.2 — applied 2026-12-21
 
 `docs/phase13/step4b2-migration.sql`, `docs/phase13/step4b2-rollback.sql`. Live baseline read 2026-12-21: 354 definitions, 42 attributes; the three place attributes have sentiment NULL, emoji NULL, ordinals 0–2; no review stores `food_quality` or `room_comfort`.
 
