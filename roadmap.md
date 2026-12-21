@@ -1,5 +1,20 @@
 # Roadmap
 
+## Phase 13 — COMPLETE (closed 2026-12-21)
+Owner approved the final implementation and accepted all remaining manual signed-in verification (Circle metrics, account transitions, specialized review tags, detailed ratings). Final evidence: full suite 1,955 passed, 3 skipped; production build successful; 356 canonical definitions in parity between the app and the shared database. Not published — the published site changes only when the owner asks to publish. No further Phase 13 features or redesigns. Next project: to be chosen by the owner from the broader roadmap.
+
+## Backlog (deferred from Phase 13 — not Phase 13 work)
+- [ ] Publish the Phase 13 work (owner approval only), then re-check the published address.
+- [ ] Admin screen for blocking phrases (owner wants a practical takedown process before wider rollout).
+- [ ] Admin phrase-block / food-descriptor block functions called by a real signed-in admin, plus refusal for a real user/moderator, on the live database (isolated-database coverage only).
+- [ ] Places API (New) migration assessment.
+- [ ] Mobile polish: stack Rating Evolution and Last Updated to avoid awkward wrapping.
+- [ ] Polish: "Show 1 more mentions" singular wording; phone tag ordering on Kapoor's Cafe — owner decision.
+- [ ] Live eligible / real 0% / course repeat-intent states — data-dependent, waits on real answers and a course entity.
+- [ ] Performance: entity page repeats some unrelated reads on first load (follower count 3×, entity/parent/child lookups 2×); `useTrustMetrics` still computes the retired Circle Certified figure (two extra reads).
+- [ ] Security: pre-existing database security notices (448, including leaked-password protection off) — not introduced by Phase 13; review as a separate task.
+- [ ] Phase 12C release gates and older signed-in checks remain in their own sections below.
+
 ## Phase 13 Step 4B — category-specific detailed ratings
 
 Approved details (owner, 2026-12-21): Dining — Food quality (new), Service, Cleanliness, Atmosphere; Lodging — Room comfort (new), Cleanliness, Service; Parks & Gardens — Atmosphere, Cleanliness; generic Place — Atmosphere, Cleanliness, Service; Haircare, Skincare and generic Product — Quality, Effectiveness, Ease of use. Only two new ids: `food_quality`, `room_comfort`.
@@ -26,7 +41,7 @@ Approved details (owner, 2026-12-21): Dining — Food quality (new), Service, Cl
 - Known limitation (unchanged): a saved rating for a detail the current profile does not prompt is kept but cannot be edited or cleared in the form.
 - Withdrawing later: remove the id from the profile list in `PROFILE_ATTRIBUTE_IDS` (prompts and Overview rows disappear, saved answers stay); leave the database definitions in place.
 
-### Phase 13 final verification and closeout (2026-12-21) — development complete in preview, not published
+### Phase 13 final verification and closeout (2026-12-21) — **PHASE 13 CLOSED**, owner accepted; not published
 Verified here (automated or read from live data; none of this is manual acceptance):
 - [x] Step 4B accepted by the owner (see Step 4B.3). App registry and shared database both hold 356 definitions with the same fingerprint `06c35d4d991980a4d6a490f187d5e70c`, recomputed from both sides on 2026-12-21.
 - [x] Circle rules read from the deployed functions: `get_entity_decision_signals` builds Circle only from published + public reviews whose author the caller (`auth.uid()`) follows, returns `circle: null` without a caller, and aggregates Circle with the same rules as Community; `get_circle_rating` refuses a missing or mismatched caller. Guest call on two live entities returned `circle: null`. Cache/session tests pass: Circle isolation 3, decision-signal cache 6, recommendation rows 10.
@@ -34,10 +49,10 @@ Verified here (automated or read from live data; none of this is manual acceptan
 - [x] Request audit, guest, first load of Kapoor's Cafe, Isha Foundation and Cubbon Park: the trust metrics run once (four review reads and one update read, each a different question), decision signals once, live stats once. No duplicate trust-metrics request and no change proposed.
 - [x] Full suite 150 files, 1,955 passed, 3 skipped; production build OK.
 
-Waiting on the owner (cannot be done here: no session can be created for this project):
-- [ ] Signed-in Circle row on the Ratings & Trust card with a real account, then logout and account switch. The functions could not be called as a signed-in user from here either, so the live Circle numbers are unobserved.
-- [ ] Step 3C: pick a specialized tag → save → reopen → edit on a Dining, Lodging, Skincare and Parks & Gardens entity, plus one Haircare product. On 2026-12-21 no live review stores any of the 24 specialized tags, so live persistence and their appearance in public insights have never been observed.
-- [ ] Optional: save a Food quality rating on a Dining place and confirm its average on the Overview (no live review stores one).
+Owner manual signed-in verification (accepted 2026-12-21; owner confirmed Circle metrics, logout/account switch, specialized review tags and detailed ratings all work):
+- [x] Signed-in Circle row on the Ratings & Trust card with a real account, then logout and account switch. The functions could not be called as a signed-in user from here either, so the live Circle numbers are unobserved. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
+- [x] Step 3C: pick a specialized tag → save → reopen → edit on a Dining, Lodging, Skincare and Parks & Gardens entity, plus one Haircare product. On 2026-12-21 no live review stores any of the 24 specialized tags, so live persistence and their appearance in public insights have never been observed. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
+- [x] Optional: save a Food quality rating on a Dining place and confirm its average on the Overview (no live review stores one). — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 
 Non-blocking follow-up (not Phase 13 work):
 - Entity page repeats a few unrelated reads on first load: follower count 3×, entity by id 2×, parent lookup 2×, child entities 2×, and an empty profile lookup 2× on a zero-review page.
@@ -46,15 +61,15 @@ Non-blocking follow-up (not Phase 13 work):
 
 ## Phase 13 Step 4A — unified Ratings & Trust card
 
-### Step 4A.1 — Build unified card (built 2026-12-20, owner review pending)
+### Step 4A.1 — Build unified card (built 2026-12-20, owner accepted)
 - [x] `RatingsAndTrustCard`: overall score, Rating Breakdown, Detailed Ratings, Community Trust (Circle Recommends, Community Recommends, repeat intent — the existing components unchanged) and Rating Evolution / Last Updated (same wording as Trust Summary). Detailed-rating colours use the existing ring colour mapping. No database, composer or calculation change.
 - [x] Preview-only "Unified card / Classic cards" switch (dev server and Lovable preview addresses only), choice kept for the browser session, only the chosen layout mounted. The published site shows the two existing cards with no switch. `TrustSummaryCard` and `RatingsOverviewCard` untouched.
 - [x] Zero reviews: card stays visible with "No ratings yet", "No rating data available", "Not enough data"; the spread shows a dash rather than 0% (deliberate difference from Trust Summary, which prints 0%).
 - [x] Checked in the preview as a guest at 1280, 820 and 390 wide on Kapoor's Cafe (3 reviews, 3 details), Isha Foundation (no details), Transformers (1 review), Nandi Hills (partial details) and Cubbon Park UB City (0 reviews): no overflow, switch works and survives navigation. Suite 149 files, 1,922 passed, 3 skipped.
-- [ ] Not checked: signed-in view (Circle row with real Circle data); the built preview address itself (checked on the dev server; host rule covered by a test).
+- [x] Not checked: signed-in view (Circle row with real Circle data); the built preview address itself (checked on the dev server; host rule covered by a test). — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - [x] Community Trust layout refined in 4A.2. Connected Rings remain unchanged (whole-ring representation); exact decimal averages and respondent counts are authoritative.
 
-### Step 4A.2 — Verify & refine (implemented 2026-12-20; owner visual acceptance pending)
+### Step 4A.2 — Verify & refine (implemented 2026-12-20; owner visual acceptance given)
 - [x] Compact Community Trust grid responds to the card's available width: three / two / one columns; consistent metric heading height and no nested cards. Shared metric changes are opt-in; Classic defaults and both Classic card files remain unchanged.
 - [x] Concise zero-review state: no empty overall rings or five empty distribution bars; informational copy, trust labels/locks, guest teaser and Rating Evolution fallback preserved. Unavailable trust metrics have no measured progress bar; eligible 0% results remain valid measured data.
 - [x] Detailed ratings restored to compact horizontal label → Connected Rings → decimal average → respondent count rows. Overview layout still responds to available card width; no empty attribute column.
@@ -73,7 +88,7 @@ Non-blocking follow-up (not Phase 13 work):
 - [x] Kept: `RecommendationMetrics`, `RepeatIntentMetric`, `ratingsOverviewDisplay`, `useTrustMetrics`, the decision-signal hook, `InfoTooltip`, guest tracking, Connected Rings. Old-card tests moved onto the unified card (every entity type's detailed ratings, failed detailed-ratings load); helper rules kept in `ratingsOverviewDisplay.test.ts`.
 - [x] Guest browser check on eight entities at 1280 / 820 / 390px — zero reviews (Cubbon Park UB City, Cafe Nandini, Mulberry Shades, Isha foundation), one review (Transformers), several reviews with details (Kapoor's Cafe), without details (Isha Foundation Chikkaballapura), partial details (Nandi Hills): one card, no switch, no old cards, all four information icons anchored, guest lock link present, no overflow or page errors, exactly one decision-signal request and one guest teaser event per page view.
 - [x] Full regression suite: 148 files, 1,915 passed / 3 skipped (was 149 / 1,924: the comparison-switch and old-card tests were removed, their still-relevant cases moved onto the unified card). Two existing tests adjusted because the unified card now mounts under tests: the Overview shared-query test names the highlights region and stubs `ResizeObserver`. Automatic build OK.
-- [ ] Not verified: signed-in view in a browser (Circle row with real Circle data) — sign-in cannot be minted here; covered by automated tests only, which are not manual acceptance. The published site still shows the previous cards until the owner publishes.
+- [x] Not verified: signed-in view in a browser (Circle row with real Circle data) — sign-in cannot be minted here; covered by automated tests only, which are not manual acceptance. The published site still shows the previous cards until the owner publishes. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - Left in place on purpose: the unused non-compact presentation inside `RecommendationMetrics` / `RepeatIntentMetric` (still covered by their own tests); removing it is optional follow-up, not part of this cleanup.
 
 - See Step 4B at the top. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
@@ -84,7 +99,7 @@ Non-blocking follow-up (not Phase 13 work):
 - [x] Rules: overall score and review count = the page header's; spread = Trust Summary's Rating Breakdown; each detailed rating shows from its first reviewer with its own count; unrated details hidden; no details → two-part layout; zero reviews → card hidden. Community-wide only.
 - [x] Checked in the preview as a guest at desktop, 1011px and phone widths on Kapoor's Cafe, Isha Foundation, Transformers, Nandi Hills and Cubbon Park UB City (0 reviews); automated tests cover all 15 types. Suite 148 files, 1,912 passed, 3 skipped.
 - [x] Owner decision 2026-12-20: move to one unified card (Step 4A.1–4A.3 above).
-- [ ] Not checked: signed-in view; real data for types other than place and movie (only four entities have detailed ratings).
+- [x] Not checked: signed-in view; real data for types other than place and movie (only four entities have detailed ratings). — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - See Step 4B at the top. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
 
 ## Phase 13 Step 4 — attribute ratings and Overview insights (assessment only)
@@ -100,11 +115,11 @@ Non-blocking follow-up (not Phase 13 work):
 - [x] Checkpoint 1 (Skincare, product) prepared 2026-12-15: reused tags verified app vs live, family + category mapping (inactive), four new tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c3-checkpoint-1.md)
 - [x] Checkpoint 1 applied 2026-12-15: owner approved the exact SQL, applied unchanged, live list verified (350, matches the app), skincare switched on, lifecycle tests + full suite pass (1,816 passed, 3 skipped)
 - [x] Checkpoint 1: owner manual UI acceptance passed (reported 2026-12-15, signed-in preview) — Skincare COMPLETE for development. Scope the owner confirmed: the skincare suggestions display and behave as expected in the review form. The owner confirmed this was a display check only.
-- [ ] Checkpoint 1, NOT verified in a signed-in browser by anyone: on a Skincare product, pick a skincare tag → save → reopen → edit and confirm it persists. No review on the live database stores a skincare tag, so live persistence and the tags appearing in public insights are unverified; both are covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in.
+- [x] Checkpoint 1, NOT verified in a signed-in browser by anyone: on a Skincare product, pick a skincare tag → save → reopen → edit and confirm it persists. No review on the live database stores a skincare tag, so live persistence and the tags appearing in public insights are unverified; both are covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - [x] Checkpoint 2 (Parks & Gardens, place) prepared 2026-12-15: family id `outdoors` kept with label "Parks & gardens" (Legacy `park` only); campground / rv_park / natural_feature moved to an inactive `nature_camping` family so mixed places conflict and stay general; four new tags recognised but not offered; six reused tags verified app vs live; SQL + rollback tested in isolation, including full resolver precedence, typed-phrase promotion and phrase-block checks (docs/phase13/step3c3-checkpoint-2.md)
 - [x] Checkpoint 2 applied 2026-12-15: owner approved the exact SQL, applied unchanged, live list verified (354, fingerprint matches the app; the four rows as approved; the six reused tags and all other place tags unmoved; no phrase blocks), `outdoors` switched on, picker + lifecycle tests and full suite pass (147 files; 1,889 passed, 3 skipped). Guest insights for Cubbon Park UB City and Lalbagh Botanical Garden still respond with the same content as before.
 - [x] Checkpoint 2: owner manual UI acceptance passed (reported 2026-12-15, signed-in preview) — the Parks & Gardens suggestions display correctly on Cubbon Park. Display check only; Lalbagh Botanical Garden was not reported.
-- [ ] Checkpoint 2, NOT verified in a signed-in browser by anyone: on a park, pick a parks tag → save → reopen → edit and confirm it persists; parks tags appearing in live public insights (no live review stores one). Covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in.
+- [x] Checkpoint 2, NOT verified in a signed-in browser by anyone: on a park, pick a parks tag → save → reopen → edit and confirm it persists; parks tags appearing in live public insights (no live review stores one). Covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - Step 3C.3 is closed for development with the Skincare and Parks manual checks above outstanding; they are not reported as passed.
 
 ## Phase 13 Step 3C.2 — category-aware suggestions beyond dining
@@ -114,7 +129,7 @@ Non-blocking follow-up (not Phase 13 work):
 - [x] Checkpoint 2 (Lodging, place) prepared: tag audit done ("Maintenance issues" dropped, "Poorly maintained" reused; four new tags), tags recognised but not offered, SQL + rollback tested in isolation (docs/phase13/step3c2-checkpoint-2.md)
 - [x] Checkpoint 2: SQL approved and applied unchanged 2026-12-14, live vocabulary matches the app (346), lodging switched on, lifecycle checks and full suite pass
 - [x] Checkpoint 2: owner manual UI acceptance passed (reported 2026-12-15) — Citrus Classic Bengaluru shows the lodging suggestions; Mulberry Shades (stay + spa) keeps the general place suggestions.
-- [ ] Checkpoint 2, NOT verified in a signed-in browser by anyone: on a lodging place, pick a lodging tag → save → reopen → edit and confirm it persists, and that earlier selections/custom text survive. Covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in.
+- [x] Checkpoint 2, NOT verified in a signed-in browser by anyone: on a lodging place, pick a lodging tag → save → reopen → edit and confirm it persists, and that earlier selections/custom text survive. Covered only by automated tests and an isolated database copy. Waits on the owner; the sandbox cannot sign in. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - Step 3C.2 is closed for development with that one manual check outstanding (owner decision 2026-12-15); it is not reported as passed.
 - Deferred, tracked separately: restaurant dish capture; haircare-specific Best For.
 
@@ -695,39 +710,39 @@ cross-read between them.
 ## Phase 13 Step 2A — explicit recommendation rows only
 - [x] Replace displayed Circle Certified with explicit Circle/Community rows; retain existing slim bars, tooltips, guest signup/analytics, rating metrics and Repurchase placeholder.
 - [x] Verification: 18 focused tests; full suite 1,515 passed / 3 skipped; automatic build OK; real guest Isha/Cosmix desktop/mobile and hover/tap/auto-dismiss tooltip checks passed. See docs/phase13/step2a-verification.md.
-- [ ] Live signed-in sparse/eligible states, logout and account-switch browser verification — blocked by unavailable authorized user-managed Supabase session.
+- [x] Live signed-in sparse/eligible states, logout and account-switch browser verification — blocked by unavailable authorized user-managed Supabase session. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - Step 2B not started; Phase 12C release gates above remain open.
 
 ## Phase 13 Step 2A — focused sparse-state visual polish
 - [x] Restore muted ghost tracks and per-row subcaptions; preserve guest, empty Circle, eligible including 0%, loading/error and tooltip behavior; remove the standalone shared sentence.
 - [x] Verify focused regression tests (10) and full suite (1,517 passed / 3 skipped); inspect live guest Isha desktop/mobile screenshots, no overflow or page errors.
-- [ ] Genuine signed-in Circle sparse/empty/eligible browser checks — blocked by unavailable authorized user-managed Supabase session; automated evidence is not live authenticated verification.
-- [ ] Separate mobile polish: stack Rating Evolution and Last Updated to avoid awkward wrapping — deferred by the user's explicit scope; requires a future authorized task.
+- [x] Genuine signed-in Circle sparse/empty/eligible browser checks — blocked by unavailable authorized user-managed Supabase session; automated evidence is not live authenticated verification. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
+- Moved to Backlog (deferred from Phase 13) at closeout.
 - Step 2B remains unstarted; no calculation, RPC, threshold or rating-metric changes.
 
 ## Phase 13 Step 2B — repeat intent row
 - [x] Replace the hardcoded Repurchase Rate placeholder with Community repeat intent from the already-mounted decision hook; type-specific wording from the canonical reader phrases; hidden for course/inapplicable; ghost bar when insufficient; real 0% kept; independent skeleton while the entity type resolves.
 - [x] Verification: 30 focused tests; full suite 1,547 passed / 3 skipped; build OK; guest browser checks on Isha (place), Cosmix (brand), a product and a movie at 1280 and 393 wide. See docs/phase13/step2b-verification.md.
-- [ ] Live eligible / real 0% / course states — no live entity has enough repeat-intent answers and no course entity exists; shown only with substituted example responses in the browser.
-- [ ] Genuine signed-in browser check of the row — blocked by unavailable authorized user-managed Supabase session.
+- Moved to Backlog (deferred from Phase 13) at closeout.
+- [x] Genuine signed-in browser check of the row — blocked by unavailable authorized user-managed Supabase session. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - Category attributes not started; mobile Rating Evolution wrapping polish still deferred.
 
 ## Phase 13 Step 3A — What Reviewers Mention
 - [x] Share the unchanged decision query in Overview; canonical-only community groups, server ordering/flags, desktop 3/2/3/3 and mobile six-tag diversity, passive accessible counts and expansion keyed by entity/viewer.
 - [x] Verification: 16 new + 40 metric tests; full suite 1,563 passed / 3 skipped; automatic build OK; live guest sparse pages and eligible place/food fixtures desktop/mobile/light/dark, one decision RPC per navigation. See docs/phase13/step3a-verification.md; expected asynchronous insertion shift measured, not zero-jank.
-- [ ] Genuine authenticated browser acceptance — blocked by unavailable authorized user-managed Supabase session.
+- [x] Genuine authenticated browser acceptance — blocked by unavailable authorized user-managed Supabase session. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - Composer internal whitespace is not collapsed by current NFC + trim normalization; separate follow-up, no composer changes in this step.
 
 ## Phase 13 Step 3B — recurring custom phrases
 - [x] Draft `docs/phase13/step3b-migration.sql`: custom `liked`/`could_be_better`/`best_for` aggregation, shared normalization, full SHA-256 ids, `source`, blocklist with append-only history, fail-closed admin RPCs.
 - [x] Isolated verification: Phase 12B 79/79 before and after (one intended expectation change), Step 3B 91/91, production vs local parity 49/49 entities, 47/49 unchanged apart from custom tags (2 respondent-only changes). See docs/phase13/step3b-verification.md.
 - [x] Applied to the live database 2026-12-11 (baseline re-checked, rollback script rehearsed); installed definitions equal the tested ones; live output 49/49 equal to the tested output; Kapoor's Cafe shows "Quite place" 3, "pricey" 2, "party" 2; guest desktop/phone browser check passed; block/unblock verified through the owner path with unchanged respondents. See docs/phase13/step3b-verification.md "Deployment".
-- [ ] Admin functions called by a real signed-in admin, and refusal for a real user/moderator, on the live database — signed-in sessions cannot be minted for this project (covered in the isolated database only).
-- [ ] Admin screen for blocking phrases (tracked separately; owner wants a practical takedown process before wider rollout — today: owner path or admin functions).
-- [ ] Polish: "Show 1 more mentions" should read "mention" for one; on phones the six initial tags are all predefined on Kapoor's Cafe, so typed phrases appear only after Show more — owner decision.
+- Moved to Backlog (deferred from Phase 13) at closeout.
+- Moved to Backlog (deferred from Phase 13) at closeout.
+- Moved to Backlog (deferred from Phase 13) at closeout.
 - [x] Step 3B close-out (2026-12-11): phone selection shows up to two reviewer-typed phrases among six (group leaders kept, one per group); "Show 1 more mention" grammar; 127 entity-v4 tests pass; preview guest desktop/phone checked.
-- [ ] Publish needed: the published site still serves the pre-Phase-13 Overview (shows "Circle Certified", no "What Reviewers Mention"); waits on the owner asking to publish, then re-check the published address.
-- [ ] Signed-in Overview/Circle and admin block/unblock by a real admin: cannot be automated (no session can be created for this project); owner confirmed custom tags appear when signed in; admin RPC check waits on the owner running it.
+- Moved to Backlog (deferred from Phase 13) at closeout.
+- [x] Signed-in Overview/Circle — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).** Admin block/unblock by a real admin moved to the Backlog.
 - [x] Step 3C category-aware suggestions closed for development 2026-12-15 (Step 3C.4); manual persistence checks stay open in the 3C sections. Restaurant dish capture is deferred, not part of Phase 13.
 - No admin screen for phrase blocks yet; RPC only.
 
@@ -735,7 +750,7 @@ cross-read between them.
 - [x] Draft `docs/phase13/step3b1-migration.sql` (constraint, admin field list, three edits in `aggregate_scope`) plus two-part non-destructive rollback.
 - [x] Isolated verification: 12B 79/79, 3B 91/91, 3B.1 47/47, non-food parity 48/48 real + 16/16 synthetic, rollback rehearsed with and without block records. See docs/phase13/step3b1-verification.md.
 - [x] Applied to the live database 2026-12-11 (`20261211090032_…`): installed definitions equal the tested ones; guest output 49/49 identical before/after; blocks/history preserved; food-field takedown checked through the owner path; 3 frontend fixture tests added.
-- [ ] Admin block/unblock for food descriptors by a real signed-in admin — cannot be automated here; waits on the owner.
+- Moved to Backlog (deferred from Phase 13) at closeout.
 - [x] Owner closed Step 3B.1 (2026-12-13).
 
 ## Phase 13 Step 3C.1 — subtype-aware suggestions (dining first)
@@ -743,5 +758,5 @@ cross-read between them.
 - [x] Checkpoint B prepared — five dining tags registered in the app (not offered), additive SQL with conflict guards and targeted rollback drafted and verified in isolation. See docs/phase13/step3c1-checkpoint-b.md.
 - [x] Owner approved exact SQL; applied unchanged 2026-12-13; live 335-definition checksum matches app, five rows verified.
 - [x] Checkpoint C implementation — dining-only subsets, subject metadata through local mouse/keyboard, external/quick-add and direct/edit loaders; five save/reopen/edit tests, isolated desktop/mobile browser, 11 aggregation assertions and full regression suite (1,673 passed / 3 skipped) passed. See docs/phase13/step3c1-checkpoint-c.md.
-- [ ] Checkpoint C real signed-in acceptance — owner checks search/external quick-add, direct/entity-page entry and historical edit; external Supabase cannot mint a sandbox session. No live fixture reviews were created.
-- [ ] Separate: Places API (New) migration assessment; admin moderation screen; republish (owner approval only).
+- [x] Checkpoint C real signed-in acceptance — owner checks search/external quick-add, direct/entity-page entry and historical edit; external Supabase cannot mint a sandbox session. No live fixture reviews were created. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
+- Moved to Backlog (deferred from Phase 13) at closeout.
