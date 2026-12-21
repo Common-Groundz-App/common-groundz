@@ -9,3 +9,5 @@
 - Per-profile suggestion subsets live in `PROFILE_SUGGESTION_IDS`; a tag set a profile omits keeps the general list, so a profile can customise any of Highlights, Watch-outs or Best For without new plumbing.
 
 - A provider type that must not select a profile but should still block one (e.g. `campground` beside `park`) stays a domain type in its own inactive family, never neutral; neutral types are dropped before matching, so the mixed place would wrongly get the specialised list.
+
+- Detailed-rating (attribute) lists resolve only through `attributeProfiles.ts`: canonical defaults, full catalog and per-profile ordered subsets are three separate things, and any activation gate lives in that resolver. The profile subset decides what the form prompts and the Overview shows; hydration, saving and review details always use the full catalog, so a profile or classification change can never drop a saved rating.

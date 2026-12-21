@@ -19,13 +19,26 @@ export function overallRatingDisplay(
 }
 
 /**
- * Community attribute averages, in server order, shown from the first respondent.
+ * Community attribute averages, shown from the first respondent.
  * Each row keeps its own respondent count; rows nobody rated are dropped.
+ *
+ * `display` is the entity's resolved detail list (`getEntityProfileAttributes`): when given, only
+ * those details are shown, in that order. It is presentation only — the averages are untouched and
+ * details outside the list stay in the data and in individual reviews. Without it: server order.
  */
-export function attributeRatingRows(data: EntityDecisionSignals | undefined): AttributeRatingRow[] {
+export function attributeRatingRows(
+  data: EntityDecisionSignals | undefined,
+  display?: readonly { id: string }[] | null,
+): AttributeRatingRow[] {
   if (!data?.entity_eligible) return [];
   const seen = new Set<string>();
-  return data.community.attributes.flatMap(attribute => {
+  const order = display ? display.map(d => d.id) : null;
+  const source = order
+    ? [...data.community.attributes]
+        .filter(attribute => order.includes(attribute?.id))
+        .sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id))
+    : data.community.attributes;
+  return source.flatMap(attribute => {
     const { id, label, respondents, average } = attribute;
     if (typeof id !== 'string' || typeof label !== 'string' || seen.has(id)) return [];
     if (!Number.isInteger(respondents) || respondents < 1) return [];

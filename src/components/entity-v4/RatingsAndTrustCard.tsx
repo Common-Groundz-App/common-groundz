@@ -24,6 +24,8 @@ interface RatingsAndTrustCardProps {
   /** Live entity stats — the same overall score and review count as the page header. */
   stats: { averageRating: number | null; reviewCount: number } | null | undefined;
   decisionSignals: DecisionSignalsState;
+  /** Resolved detail list for this entity (which details to show, in order); omitted = all, server order. */
+  displayAttributes?: readonly { id: string }[] | null;
 }
 
 /**
@@ -31,7 +33,7 @@ interface RatingsAndTrustCardProps {
  * and Rating Evolution. Every number comes from its existing source; nothing is recalculated here.
  * Always rendered: with no reviews it shows the informational empty state.
  */
-export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entityId, userId, entityType, stats, decisionSignals }) => {
+export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entityId, userId, entityType, stats, decisionSignals, displayAttributes }) => {
   const { data: trustMetrics, isLoading, error } = useTrustMetrics(entityId, userId ?? null);
   const hasTrackedTrustTeaser = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -59,7 +61,7 @@ export const RatingsAndTrustCard: React.FC<RatingsAndTrustCardProps> = ({ entity
   }, [userId, entityId]);
 
   const overall = overallRatingDisplay(stats);
-  const attributes = attributeRatingRows(decisionSignals.data);
+  const attributes = attributeRatingRows(decisionSignals.data, displayAttributes);
   const hasAttributes = attributes.length > 0;
   const overallColor = overall ? getSentimentColor(overall.rating, true) : undefined;
   const hasRatingData = Object.keys(trustMetrics?.ratingBreakdown || {}).length > 0;

@@ -20,6 +20,16 @@ describe('Phase 12B complete canonical vocabulary parity', () => {
   it('compares every type, field/group, ID and relevant metadata with the app registry', () => {
     expect(normalizeDefinitions(seed)).toEqual(expected);
   });
+  it('Step 4B.2 draft: its two rows are exactly what the app registers once the new attributes are switched on', () => {
+    const text = readFileSync('docs/phase13/step4b2-migration.sql','utf8');
+    const draft = JSON.parse(text.slice(text.indexOf("jsonb := '") + 10, text.indexOf("]';") + 1)) as Definition[];
+    expect(draft.map(d=>d.id)).toEqual(['food_quality','room_comfort']);
+    const activated = normalizeDefinitions(canonicalDefinitions(true));
+    const combined = normalizeDefinitions([...seed, ...draft]);
+    // Until the gate is switched on the live registry equals the seed alone (first test above).
+    expect(activated.length === expected.length ? normalizeDefinitions(seed) : combined).toEqual(activated);
+    expect(combined).toEqual(normalizeDefinitions(canonicalDefinitions(true)));
+  });
   it('contains all 15 canonical entity types and no extras', () => {
     expect([...new Set(seed.map(d=>d.entity_type))].sort()).toEqual([...CANONICAL_ENTITY_TYPES].sort());
   });

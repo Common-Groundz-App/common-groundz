@@ -1,5 +1,32 @@
 # Roadmap
 
+## Phase 13 Step 4B — category-specific detailed ratings
+
+Approved details (owner, 2026-12-21): Dining — Food quality (new), Service, Cleanliness, Atmosphere; Lodging — Room comfort (new), Cleanliness, Service; Parks & Gardens — Atmosphere, Cleanliness; generic Place — Atmosphere, Cleanliness, Service; Haircare, Skincare and generic Product — Quality, Effectiveness, Ease of use. Only two new ids: `food_quality`, `room_comfort`.
+
+### Step 4B.1 — catalog, resolver and fallback isolation (done 2026-12-21)
+- [x] `questionnaire/attributeProfiles.ts`: canonical defaults (`ATTRIBUTE_RATINGS`, unchanged), full catalog (`getAttributeCatalog`), `PROFILE_ATTRIBUTE_IDS`, `getProfileAttributes` / `getEntityProfileAttributes` with canonical-type and active-family checks, and the one temporary gate `NEW_ATTRIBUTES_ACTIVE = false`.
+- [x] Gate off: Food quality and Room comfort are not in the live catalog, cannot be prompted or saved, and Dining and Lodging keep the three canonical Place details. The app vocabulary still equals the database (354).
+- [x] Parks & Gardens is live in the preview now (needs no new id): the review form prompts Atmosphere and Cleanliness; the Overview shows only those two.
+- [x] Review form prompts and Overview rows come from the same resolver. Hydration, saving and review details use the full catalog, so a saved rating that is no longer prompted is kept and still shown on the review itself.
+- [x] Tests (`phase13Step4bAttributes.test.tsx`, 23): five profiles, 15 canonical fallbacks, wrong-type / inactive / unknown profiles, mixed places (hotel + spa, park + campground), reclassification Place → Lodging / Dining / Parks, single-key clearing, untouched passthrough, prompts with the gate off. Overview filter and order tests added. Full suite: see Step 4B.2 line.
+- [x] Found and fixed: `ratingsOverviewDisplay.test.ts` was not in the test runner's list after its rename in Step 4A.3 (it had not been running); it runs again.
+- Known limitation (accepted for now): a saved rating for a detail the current profile does not prompt cannot be changed or cleared in the review form; it is kept as saved.
+
+### Step 4B.2 — database definitions (draft tested, NOT applied — owner approval pending)
+- [x] Draft `docs/phase13/step4b2-migration.sql` and `step4b2-rollback.sql`; isolated run `scripts/phase13/step4b2/run-local.sh` on a throwaway database passed (evidence in `docs/phase13/step4b-checkpoint.md`). Existing attribute rows store sentiment and emoji as NULL, so the two rows do too.
+- [ ] Owner approves the SQL → apply → confirm 356 definitions in the shared database.
+
+### Step 4B.3 — activation and verification (not started)
+- [ ] Switch `NEW_ATTRIBUTES_ACTIVE` on, add the Step 4B.2 file to the parity test's list, run database parity with `--activated`.
+- [ ] Check create → save → reopen → edit → Overview on Kapoor's Cafe (Dining), Citrus Classic Bengaluru (Lodging), Mulberry Shades (mixed, stays generic), Cubbon Park (Parks), a Haircare and a Skincare product. Signed-in steps need the owner; mark what could not be checked.
+- [ ] Remove the temporary gate once verified.
+
+### Phase 13 final verification (still open)
+- [ ] Signed-in Circle view of the Ratings & Trust card in a browser.
+- [ ] Step 3C manual save → reopen → edit on Dining, Lodging, Skincare and Parks & Gardens; tags in live public insights.
+- [ ] Trust-metrics request count in the browser (single mount confirmed, requests not counted).
+
 ## Phase 13 Step 4A — unified Ratings & Trust card
 
 ### Step 4A.1 — Build unified card (built 2026-12-20, owner review pending)
@@ -32,7 +59,7 @@
 - [ ] Not verified: signed-in view in a browser (Circle row with real Circle data) — sign-in cannot be minted here; covered by automated tests only, which are not manual acceptance. The published site still shows the previous cards until the owner publishes.
 - Left in place on purpose: the unused non-compact presentation inside `RecommendationMetrics` / `RepeatIntentMetric` (still covered by their own tests); removing it is optional follow-up, not part of this cleanup.
 
-- [ ] Step 4B (category-specific rating dimensions) not started. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
+- See Step 4B at the top. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
 
 ### Earlier prototype (2026-12-17)
 
@@ -41,7 +68,7 @@
 - [x] Checked in the preview as a guest at desktop, 1011px and phone widths on Kapoor's Cafe, Isha Foundation, Transformers, Nandi Hills and Cubbon Park UB City (0 reviews); automated tests cover all 15 types. Suite 148 files, 1,912 passed, 3 skipped.
 - [x] Owner decision 2026-12-20: move to one unified card (Step 4A.1–4A.3 above).
 - [ ] Not checked: signed-in view; real data for types other than place and movie (only four entities have detailed ratings).
-- [ ] Step 4B (category-specific rating dimensions) not started. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
+- See Step 4B at the top. Step 3C manual save/reopen/edit checks stay open in the 3C sections.
 
 ## Phase 13 Step 4 — attribute ratings and Overview insights (assessment only)
 - [x] Audit and recommendations delivered 2026-12-15 (no code or database change).

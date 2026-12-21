@@ -18,6 +18,7 @@ import ChoiceChips from './ChoiceChips';
 import CuratedTagSelector from './CuratedTagSelector';
 import CompactConnectedRingsRating from './CompactConnectedRingsRating';
 import { attributeRatingKey } from './envelope';
+import { getProfileAttributes } from './attributeProfiles';
 import type { CuratedTagAnswer } from './curatedTagInput';
 import type { QuestionnaireConfig, QuestionnaireField } from './registry';
 
@@ -47,6 +48,8 @@ export interface QuestionnaireSectionsProps {
 
 const FieldRenderer: React.FC<{
   field: QuestionnaireField;
+  /** Questionnaire key (the canonical type), used only to resolve which details to prompt. */
+  subjectType: string;
   activeProfile?: string | null;
   answers: QuestionnaireAnswers;
   onAddTag: (fieldId: string, tag: string) => void;
@@ -54,7 +57,7 @@ const FieldRenderer: React.FC<{
   onTextChange: (fieldId: string, value: string) => void;
   onChoiceChange: (fieldId: string, value: string | undefined) => void;
   onCuratedChange: (fieldId: string, value: CuratedTagAnswer) => void;
-}> = ({ field, activeProfile, answers, onAddTag, onRemoveTag, onTextChange, onChoiceChange, onCuratedChange }) => {
+}> = ({ field, subjectType, activeProfile, answers, onAddTag, onRemoveTag, onTextChange, onChoiceChange, onCuratedChange }) => {
   switch (field.kind) {
     case 'tags': {
       if (!field.tagSet) return null;
@@ -125,10 +128,12 @@ const FieldRenderer: React.FC<{
           )}
         </div>
       );
-    case 'attribute-ratings':
+    case 'attribute-ratings': {
+      // Prompts only: saved ratings for details not prompted here are kept by the save logic.
+      const prompted = getProfileAttributes(activeProfile, subjectType) ?? field.attributes ?? [];
       return (
         <div className="space-y-5" role="group" aria-label={field.label}>
-          {(field.attributes ?? []).map((attr) => {
+          {prompted.map((attr) => {
             const key = attributeRatingKey(field.id, attr.id);
             const raw = answers.choices[key];
             const value = raw && /^[1-5]$/.test(raw) ? Number(raw) : undefined;
@@ -144,6 +149,7 @@ const FieldRenderer: React.FC<{
           })}
         </div>
       );
+    }
     default:
       // `select` / `multi-select` are declarable but not yet rendered (Phase 3C).
       return null;
@@ -184,6 +190,7 @@ const QuestionnaireSections: React.FC<QuestionnaireSectionsProps> = ({
               <FieldRenderer
                 key={field.id}
                 field={field}
+                subjectType={config.key}
                 activeProfile={activeProfile}
                 answers={answers}
                 onAddTag={onAddTag}

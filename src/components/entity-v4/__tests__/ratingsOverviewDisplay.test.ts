@@ -28,6 +28,16 @@ describe('ratings overview rules', () => {
     const rows = attributeRatingRows(signals([attr('atmosphere', 'Atmosphere', 1, 4), attr('service', 'Service', 0, 0), attr('cleanliness', 'Cleanliness', 4, 4.25)]).data);
     expect(rows.map(r => [r.id, r.average, r.countLabel])).toEqual([['atmosphere', 4, '1 review'], ['cleanliness', 4.25, '4 reviews']]);
   });
+  it('shows only the resolved details, in the resolved order, without changing any number', () => {
+    const data = signals([attr('atmosphere', 'Atmosphere', 2, 4.5), attr('cleanliness', 'Cleanliness', 4, 4.3), attr('service', 'Service', 3, 3.7), attr('room_comfort', 'Room comfort', 1, 5)]).data;
+    const lodging = [{ id: 'room_comfort' }, { id: 'cleanliness' }, { id: 'service' }];
+    expect(attributeRatingRows(data, lodging).map(r => [r.id, r.average, r.countLabel]))
+      .toEqual([['room_comfort', 5, '1 review'], ['cleanliness', 4.3, '4 reviews'], ['service', 3.7, '3 reviews']]);
+    expect(attributeRatingRows(data, [{ id: 'atmosphere' }, { id: 'cleanliness' }]).map(r => r.id)).toEqual(['atmosphere', 'cleanliness']);
+    expect(attributeRatingRows(data, []).map(r => r.id)).toEqual([]);
+    expect(attributeRatingRows(data, null).map(r => r.id)).toEqual(['atmosphere', 'cleanliness', 'service', 'room_comfort']);
+    expect(data.community.attributes).toHaveLength(4);
+  });
   it('shows no attributes for an ineligible entity', () => {
     expect(attributeRatingRows(signals([attr('atmosphere', 'Atmosphere', 3, 4)], false).data)).toEqual([]);
     expect(attributeRatingRows(undefined)).toEqual([]);

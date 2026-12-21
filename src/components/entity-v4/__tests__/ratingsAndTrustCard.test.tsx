@@ -169,6 +169,18 @@ describe('detailed ratings for every entity type', () => {
     });
   }
 
+  it('a park shows Atmosphere and Cleanliness and leaves an older Service average out', () => {
+    render(
+      <MemoryRouter>
+        <RatingsAndTrustCard entityId="e1" userId="A" entityType="place" stats={{ averageRating: 4, reviewCount: 3 }}
+          decisionSignals={signals([attr('atmosphere', 'Atmosphere', 3, 4.7), attr('cleanliness', 'Cleanliness', 2, 5), attr('service', 'Service', 1, 2)]) as any}
+          displayAttributes={[{ id: 'atmosphere' }, { id: 'cleanliness' }]} />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByTestId('ratings-trust-attribute').map(row => row.textContent))
+      .toEqual(['Atmosphere4.7(3 reviews)', 'Cleanliness5.0(2 reviews)']);
+  });
+
   it('mounts one trust-metrics reader per card', () => {
     show({ averageRating: 4, reviewCount: 3 }, signals([]));
     expect(new Set(m.mounts)).toEqual(new Set(['e1']));

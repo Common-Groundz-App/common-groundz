@@ -18,6 +18,7 @@
  */
 import { CANONICAL_ENTITY_TYPES, type CanonicalEntityType } from '@/services/entityType';
 import type { CuratedTagSet } from './vocabularies';
+import { ATTRIBUTE_RATINGS, getAttributeCatalog } from './attributeProfiles';
 
 /**
  * Field kinds the registry may declare. The renderer implements the kinds that
@@ -374,34 +375,14 @@ export const EXPERIENCE_CONTEXT_FIELDS: Record<CanonicalEntityType, readonly Que
 
 export const ATTRIBUTE_RATINGS_FIELD_ID = 'attribute_ratings';
 
-const a = (id: string, label: string): QuestionnaireAttribute => ({ id, label });
-
-export const ATTRIBUTE_RATINGS: Record<CanonicalEntityType, readonly QuestionnaireAttribute[]> = {
-  movie: [a('story', 'Story'), a('acting', 'Acting'), a('visuals', 'Visuals'), a('pacing', 'Pacing')],
-  tv_show: [a('story', 'Story'), a('acting', 'Acting'), a('visuals', 'Visuals'), a('pacing', 'Pacing')],
-  book: [a('writing_style', 'Writing style'), a('depth', 'Depth'), a('pacing', 'Pacing')],
-  food: [
-    a('taste_flavor', 'Taste & flavor'),
-    a('texture', 'Texture'),
-    a('freshness', 'Freshness'),
-    a('presentation', 'Presentation'),
-  ],
-  place: [a('atmosphere', 'Atmosphere'), a('cleanliness', 'Cleanliness'), a('service', 'Service')],
-  product: [a('quality', 'Quality'), a('effectiveness', 'Effectiveness'), a('ease_of_use', 'Ease of use')],
-  app: [a('ease_of_use', 'Ease of use'), a('reliability', 'Reliability'), a('design', 'Design')],
-  game: [a('gameplay', 'Gameplay'), a('visuals', 'Visuals'), a('performance', 'Performance')],
-  brand: [a('overall_quality', 'Overall quality'), a('customer_support', 'Customer support')],
-  service: [a('quality_of_work', 'Quality of work'), a('communication', 'Communication'), a('reliability', 'Reliability')],
-  professional: [a('expertise', 'Expertise'), a('communication', 'Communication'), a('professionalism', 'Professionalism')],
-  event: [a('organization', 'Organization'), a('atmosphere', 'Atmosphere')],
-  experience: [a('organization', 'Organization'), a('atmosphere', 'Atmosphere')],
-  course: [a('content_quality', 'Content quality'), a('teaching', 'Teaching'), a('structure', 'Structure')],
-  others: [],
-};
+// Canonical defaults, the full catalog and the profile resolver live in `attributeProfiles.ts`.
+export { ATTRIBUTE_RATINGS };
 
 /** Returns the section, or nothing for types without attributes (`others`). */
 const attributeSection = (type: CanonicalEntityType): QuestionnaireSectionConfig[] => {
-  const attributes = ATTRIBUTE_RATINGS[type];
+  // The field carries the whole recognised catalog so saved ratings a profile no longer prompts
+  // still hydrate, save and show in review details; what is PROMPTED is resolved separately.
+  const attributes = getAttributeCatalog(type);
   if (attributes.length === 0) return [];
   return [
     {
