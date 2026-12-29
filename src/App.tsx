@@ -35,6 +35,7 @@ import CompleteProfile from '@/pages/CompleteProfile';
 import AccountDeleted from '@/pages/AccountDeleted';
 import CreatePost from '@/pages/CreatePost';
 import ReviewComposerPage from '@/pages/ReviewComposerPage';
+import { REVIEW_PAGE_PATHS } from '@/services/review/composerRoutes';
 import PrivacyPolicy from '@/pages/PrivacyPolicy';
 import TermsOfService from '@/pages/TermsOfService';
 import CookiePolicy from '@/pages/CookiePolicy';
@@ -218,28 +219,15 @@ function App() {
                       <CreatePost />
                     </AppProtectedRoute>
                   } />
-                  {/* Step 3B — review composer page (temporary admin/switch gate inside the page). */}
-                  <Route path="/review" element={
-                    <AppProtectedRoute>
-                      <ReviewComposerPage />
-                    </AppProtectedRoute>
-                  } />
-                  <Route path="/review/:reviewId/edit" element={
-                    <AppProtectedRoute>
-                      <ReviewComposerPage />
-                    </AppProtectedRoute>
-                  } />
-                  {/* Step 3C — timeline updates on the same gated page. */}
-                  <Route path="/review/:reviewId/timeline/new" element={
-                    <AppProtectedRoute>
-                      <ReviewComposerPage />
-                    </AppProtectedRoute>
-                  } />
-                  <Route path="/review/:reviewId/timeline/:updateId/edit" element={
-                    <AppProtectedRoute>
-                      <ReviewComposerPage />
-                    </AppProtectedRoute>
-                  } />
+                  {/* Review Hub, writing page, edit and timeline updates: one gated page.
+                      Paths and their order live in composerRoutes (REVIEW_PAGE_PATHS). */}
+                  {REVIEW_PAGE_PATHS.map((path) => (
+                    <Route key={path} path={path} element={
+                      <AppProtectedRoute>
+                        <ReviewComposerPage />
+                      </AppProtectedRoute>
+                    } />
+                  ))}
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 {/* The single app-wide notifications drawer. */}

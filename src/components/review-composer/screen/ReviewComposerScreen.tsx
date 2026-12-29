@@ -83,6 +83,10 @@ type Props =
       cancelTo: string;
       fromKnown?: boolean;
       onPickAnother?: never;
+      /** Where "Choose something else" goes (the Review Hub). Asks first when there is anything to lose. */
+      changeSubjectTo?: string;
+      /** The Hub already recorded that the search step was shown. */
+      subjectStepLogged?: boolean;
     }
   | {
       mode: 'edit-review';
@@ -352,7 +356,9 @@ export function ReviewComposerScreen(props: Props) {
   // Parity with the popup: fires when the subject section becomes visible.
   const subjectStepVisible = onStep(SID.subject);
   useEffect(() => {
-    if (subjectStepVisible) logFunnel({ event: 'review_subject_step_shown', source: 'review_form' });
+    if (subjectStepVisible && !(props.mode === 'create-review' && props.subjectStepLogged)) {
+      logFunnel({ event: 'review_subject_step_shown', source: 'review_form' });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subjectStepVisible]);
 
@@ -504,6 +510,8 @@ export function ReviewComposerScreen(props: Props) {
     setLeaveDialog({ mode: guardMode, action });
   };
   const requestCancel = () => requestLeave(() => navigate(props.cancelTo, { replace: true }));
+  const changeSubjectTo = props.mode === 'create-review' ? props.changeSubjectTo ?? null : null;
+  const requestChangeSubject = () => changeSubjectTo && requestLeave(() => navigate(changeSubjectTo, { replace: true }));
 
   const openTimeline = (reviewId: string | null) => {
     // Step 3C — inside the gated page, a known review opens the timeline page.
@@ -613,6 +621,13 @@ export function ReviewComposerScreen(props: Props) {
                 <p className="text-sm font-medium text-foreground">{state.stored?.title}</p>
                 {state.stored?.venue && <p className="text-sm text-muted-foreground">{state.stored.venue}</p>}
                 <p className="text-xs text-muted-foreground">The subject of a review can't be changed.</p>
+              </div>
+            )}
+            {changeSubjectTo && (
+              <div className="flex justify-center">
+                <Button type="button" variant="link" size="sm" onClick={requestChangeSubject} disabled={state.status === 'saving'}>
+                  Choose something else
+                </Button>
               </div>
             )}
             {err('subject') && <FieldError message={err('subject')!} />}

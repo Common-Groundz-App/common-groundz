@@ -77,6 +77,8 @@ interface UnifiedEntitySelectorProps {
   externalResultPolicy?: 'createIfMissing' | 'existingOnly';
   /** True while an external pick is being saved to Groundz (blocks progression). */
   onResolvingChange?: (resolving: boolean) => void;
+  /** Reports search text the person typed, cleared or picked from recents. */
+  onQueryChange?: (query: string) => void;
 }
 
 
@@ -166,6 +168,7 @@ export function UnifiedEntitySelector({
   allowInlineCreate = true,
   externalResultPolicy = 'createIfMissing',
   onResolvingChange,
+  onQueryChange,
 }: UnifiedEntitySelectorProps) {
   const isModal = variant === 'modal';
   const isSubjectMode = mode === 'subject';
@@ -767,6 +770,7 @@ export function UnifiedEntitySelector({
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
+              onQueryChange?.(e.target.value);
               setShowResults(true);
             }}
             onKeyDown={handleKeyDown}
@@ -783,6 +787,7 @@ export function UnifiedEntitySelector({
             <button
               onClick={() => {
                 setSearchQuery('');
+                onQueryChange?.('');
                 setDebouncedQuery('');
                 setShowResults(false);
                 inputRef.current?.focus();
@@ -877,6 +882,7 @@ export function UnifiedEntitySelector({
 
                   // Query-kind recent: fill search input (existing behavior)
                   setSearchQuery(q);
+                  onQueryChange?.(q);
                   setDebouncedQuery(q);
                   setShowResults(true);
                   inputRef.current?.focus();

@@ -39,6 +39,9 @@ interface SubjectSelectStepProps {
   locked?: boolean;
   lockedStatus?: 'loading' | 'error' | 'ready';
   onRetryLocked?: () => void;
+  /** Search text to start with, and a report of what the person typed. */
+  initialQuery?: string;
+  onQueryChange?: (query: string) => void;
 }
 
 export const SubjectThumbnail = ({ subject }: { subject: EntityAdapter }) => {
@@ -83,6 +86,8 @@ const SubjectSelectStep = ({
   locked = false,
   lockedStatus = 'ready',
   onRetryLocked,
+  initialQuery,
+  onQueryChange,
 }: SubjectSelectStepProps) => {
   const isLocked = locked || disabled;
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
@@ -136,6 +141,8 @@ const SubjectSelectStep = ({
           allowInlineCreate={false}
           externalResultPolicy="createIfMissing"
           onResolvingChange={onAddingChange}
+          initialQuery={initialQuery}
+          onQueryChange={onQueryChange}
           onEntitiesChange={(entities) => onSubjectChange(entities[0] ?? null)}
         />
       )}

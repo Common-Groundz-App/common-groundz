@@ -49,7 +49,9 @@ describe('3D page gate (no admin bypass)', () => {
 describe('return destinations', () => {
   it('accepts only same-app paths', () => {
     expect(safeOrigin('/entity/toit')).toBe('/entity/toit');
-    for (const bad of ['https://evil.com', '//evil.com', 'entity/x', '/review', '/review/abc/edit', 42, null]) {
+    // Step 1: the Review Hub itself is a valid return; other review addresses are not.
+    expect(safeOrigin('/review')).toBe('/review');
+    for (const bad of ['https://evil.com', '//evil.com', 'entity/x', '/review/abc/edit', '/review/write/toit', '/review?entityId=abc', 42, null]) {
       expect(safeOrigin(bad)).toBeNull();
     }
   });

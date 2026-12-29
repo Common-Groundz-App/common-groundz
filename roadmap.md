@@ -1,5 +1,29 @@
 # Roadmap
 
+## Main Review Experience — UI/UX refinement (separate project from Phases 0–13; started 2026-12-29)
+Decisions (owner, 2026-12-29): `/review` is the Review Hub; writing uses readable `/review/write/:slug` and `/review/write/:parentSlug/:childSlug`; edit and Timeline Update addresses stay as they are; standard desktop sidebar on both pages if leaving can be protected, focused header without bottom navigation on the phone writing page; "Your reviews" on the Hub; saved drafts / "Pick up where you left off" are a separate future project; Timeline Update form untouched. **Nothing is published until Steps 1–3 are complete, verified and approved.** Each step needs the owner's review before the next starts.
+
+### Step 1 — page separation and routing (built 2026-12-29; waiting for owner review)
+- [x] `/review` shows only the existing search / add-something-new picker, moved unchanged; a pick opens that entity's writing address and Back returns to the Hub with the search text restored.
+- [x] `/review/write/...` opens the existing form for that entity, resolved the same way as entity pages (current slug, id, slug history) and corrected in place to the canonical address (renamed entity, wrong or missing parent, id in the address).
+- [x] Legacy `/review?entityId=<id>` (every existing "Write a review" entry point) replaces itself with the writing address and keeps where the person came from; no extra history entry.
+- [x] Return destinations: only the Hub itself (with or without its search text) is accepted among review addresses; writing, edit, timeline and legacy addresses and outside links are still refused. A direct link without an origin returns to the Hub.
+- [x] "Choose something else" on a new review goes to the Hub through the form's existing leave path (asks first for any entered rating, answer, text, media or upload; cleans up abandoned uploads). Not offered when editing a saved review.
+- [x] Removed, unknown or malformed entities show "Subject not found" with a way to the Hub; a failed load offers Retry; no form opens on an incomplete entity.
+- [x] One-review-per-person: unchanged and still enforced on the writing page and at save for every entry point (Hub, entity page, direct link).
+- [x] Route order and reserved segment `write` checked against the registered path list (`/review/write/edit`, `/review/write/timeline/new` are writing addresses).
+- [x] Automated (not manual acceptance): 49 new tests in 4 files plus the previously unregistered `composerRoutes3d` suite now running; full suite 155 files, 2,019 passed, 3 skipped; build OK. Signed-out preview check: all new addresses send a visitor to the landing page as before, no errors.
+- [ ] Owner signed-in check in preview (cannot sign in from here): Hub search → pick → form; Back/Cancel returns to the Hub with the search restored; "Write a review" on an entity page; an already-reviewed entity; "Choose something else" with and without entered content; publish; edit and Timeline Update still open.
+- Known, unchanged: a signed-out visitor is sent to the landing page and is not brought back to the review address after signing in (existing behaviour of all protected pages).
+- Known, unchanged: search result rows for reviews link to `/review/<id>`, an address that has never existed (`ReviewResultItem.tsx`); not used by the Hub. Decide in Step 3 when "View review" is added.
+- Deferred to Step 3: richer "already reviewed" card on the Hub (today the writing page shows the existing notice with Add timeline update), "Your reviews", Hub loading/empty/offline states.
+
+### Step 2 — application shell and safe navigation (not started; needs owner approval)
+### Step 3 — Review Hub UI/UX (not started) — approval checkpoint before Step 4
+### Step 4 — main review composer UI/UX (not started; design discussed first)
+### Step 5 — final verification and sign-off (not started)
+### Future project — persistent review drafts ("Pick up where you left off")
+
 ## Phase 13 — COMPLETE (closed 2026-12-21)
 Owner approved the final implementation and accepted all remaining manual signed-in verification (Circle metrics, account transitions, specialized review tags, detailed ratings). Final evidence: full suite 1,955 passed, 3 skipped; production build successful; 356 canonical definitions in parity between the app and the shared database. Not published — the published site changes only when the owner asks to publish. No further Phase 13 features or redesigns. Next project: to be chosen by the owner from the broader roadmap.
 

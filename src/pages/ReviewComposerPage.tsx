@@ -1,12 +1,17 @@
 /**
- * Step 3B/3C/3D — /review, /review?entityId=<id>, /review/:reviewId/edit,
- * /review/:reviewId/timeline/new, /review/:reviewId/timeline/:updateId/edit.
+ * Step 3B/3C/3D — /review/:reviewId/edit, /review/:reviewId/timeline/new,
+ * /review/:reviewId/timeline/:updateId/edit.
+ *
+ * Review Experience Step 1 — /review is the Review Hub (find what to review),
+ * /review/write/:slug and /review/write/:parentSlug/:childSlug are the writing
+ * page, and the legacy /review?entityId=<id> replaces itself with the writing
+ * address.
  *
  * Step 3D gate: the page follows the rollout switch only. A route session is
  * latched once the switch is confirmed on, so a later switch-off never
  * replaces an open draft; a new route visit checks the switch again.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import SEOHead from '@/components/seo/SEOHead';
 import { Button } from '@/components/ui/button';
@@ -15,14 +20,17 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useReviewComposerImplementation } from '@/hooks/useReviewComposerImplementation';
 import { isWithinEditWindow } from '@/utils/reviewEditPolicy';
 import { findOwnReviewForEntity } from '@/services/review/ownReview';
-import { safeOrigin } from '@/services/review/composerRoutes';
+import { REVIEW_HUB_PATH, parseWriteRoute, safeOrigin } from '@/services/review/composerRoutes';
 import { ReviewComposerScreen, ComposerSkeleton } from '@/components/review-composer/screen/ReviewComposerScreen';
+import { ReviewHubScreen } from '@/components/review-composer/screen/ReviewHubScreen';
 import {
   loadReviewForEdit,
-  loadSubject,
+  loadSubjectForWrite,
+  resolveWritePathForEntity,
   type LoadedReview,
   type ReviewLoad,
-  type SubjectLoad,
+  type WritePathLookup,
+  type WriteSubjectLoad,
 } from '@/components/review-composer/screen/loaders';
 import { TimelineComposerScreen, type LoadedTimelineContext } from '@/components/review-composer/screen/TimelineComposerScreen';
 import { loadUpdateForEdit, type UpdateLoad } from '@/components/review-composer/screen/timelineLoaders';
@@ -51,8 +59,11 @@ export default function ReviewComposerPage() {
   const { implementation, isResolved } = useReviewComposerImplementation();
   const { reviewId, updateId } = useParams();
   const { pathname, search } = useLocation();
-  const isTimeline = reviewId !== undefined && pathname.includes('/timeline/');
-  const isEdit = reviewId !== undefined && !isTimeline;
+  // Decided from the address itself, so a slug such as `edit` or `timeline`
+  // can never be mistaken for the edit or timeline pages.
+  const write = parseWriteRoute(pathname);
+  const isTimeline = !write && reviewId !== undefined && pathname.includes('/timeline/');
+  const isEdit = !write && reviewId !== undefined && !isTimeline;
 
   const routeKey = `${pathname}${search}`;
   const [latchedKey, setLatchedKey] = useState<string | null>(null);
@@ -66,7 +77,8 @@ export default function ReviewComposerPage() {
   if (!user || gate === 'loading' || (isEdit && adminLoading)) body = <ComposerSkeleton />;
   else if (gate === 'unavailable') body = <NotAvailable />;
   else if (isTimeline) body = <TimelineRoute reviewId={reviewId!} updateId={updateId ?? null} userId={user.id} />;
-  else body = isEdit ? <EditRoute reviewId={reviewId!} userId={user.id} isAdmin={isAdmin} /> : <CreateRoute userId={user.id} />;
+  else if (write) body = <WriteRoute slug={write.slug} userId={user.id} />;
+  else body = isEdit ? <EditRoute reviewId={reviewId!} userId={user.id} isAdmin={isAdmin} /> : <HubRoute />;
 
   return (
     <div className="min-h-screen bg-background">
@@ -83,52 +95,130 @@ function useCancelTo(fallback: string) {
   return { cancelTo: from ?? fallback, fromKnown: from !== null };
 }
 
-/* --------------------------------- create --------------------------------- */
+/* ---------------------------------- hub ----------------------------------- */
 
-function CreateRoute({ userId }: { userId: string }) {
+function HubRoute() {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const entityId = params.get('entityId');
-  const { cancelTo, fromKnown } = useCancelTo('/home');
-  const [load, setLoad] = useState<SubjectLoad | 'loading' | null>(entityId ? 'loading' : null);
+  const { cancelTo } = useCancelTo('/home');
+  if (entityId !== null) return <LegacyEntityRedirect entityId={entityId} />;
+  return <ReviewHubScreen initialQuery={params.get('q') ?? ''} cancelTo={cancelTo} />;
+}
+
+/** `/review?entityId=<id>` → the readable writing address, without a new history entry. */
+function LegacyEntityRedirect({ entityId }: { entityId: string }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = safeOrigin((location.state as { from?: unknown } | null)?.from);
+  const [failed, setFailed] = useState<Exclude<WritePathLookup['status'], 'ok'> | null>(null);
 
   const run = useCallback(() => {
-    if (!entityId) return setLoad(null);
     let cancelled = false;
-    setLoad('loading');
-    loadSubject(entityId).then((r) => !cancelled && setLoad(r));
+    setFailed(null);
+    resolveWritePathForEntity(entityId).then((r) => {
+      if (cancelled) return;
+      if (r.status === 'ok') navigate(r.path, { replace: true, state: from ? { from } : {} });
+      else setFailed(r.status);
+    });
     return () => {
       cancelled = true;
     };
-  }, [entityId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entityId, from]);
   useEffect(() => run(), [run]);
 
-  if (load === 'loading') return <ComposerSkeleton />;
-  if (load?.status === 'not_found') {
-    return (
-      <StatePanel title="Subject not found" body="We couldn't find what you wanted to review. It may have been removed.">
-        <Button onClick={() => navigate('/review', { replace: true })}>Pick another</Button>
-      </StatePanel>
-    );
-  }
-  if (load?.status === 'error') {
+  if (failed === 'not_found') return <SubjectNotFound />;
+  if (failed === 'error') {
     return (
       <StatePanel title="Couldn't load this" body="Check your connection and try again.">
         <Button onClick={() => run()}>Retry</Button>
       </StatePanel>
     );
   }
-  // Keyed by subject: "Pick another" (→ /review) starts a genuinely fresh session.
+  return <ComposerSkeleton />;
+}
+
+function SubjectNotFound() {
+  const navigate = useNavigate();
+  return (
+    <StatePanel title="Subject not found" body="We couldn't find what you wanted to review. It may have been removed or renamed.">
+      <Button onClick={() => navigate(REVIEW_HUB_PATH, { replace: true })}>Pick another</Button>
+    </StatePanel>
+  );
+}
+
+/* ---------------------------------- write --------------------------------- */
+
+function WriteRoute({ slug, userId }: { slug: string; userId: string }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { cancelTo, fromKnown } = useCancelTo(REVIEW_HUB_PATH);
+  const [load, setLoad] = useState<(WriteSubjectLoad & { slug: string }) | null>(null);
+
+  const loaded = useRef(load);
+  loaded.current = load;
+
+  const run = useCallback((force = false) => {
+    let cancelled = false;
+    // After a redirect to the canonical address the subject is already loaded.
+    const prev = loaded.current;
+    if (!force && prev?.status === 'ok' && prev.canonicalPath === pathOf(location.pathname)) {
+      setLoad({ ...prev, slug });
+      return;
+    }
+    setLoad(null);
+    loadSubjectForWrite(slug).then((r) => !cancelled && setLoad({ ...r, slug }));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+  useEffect(() => run(), [run]);
+
+  const current = load?.slug === slug ? load : null;
+  // A renamed entity, a wrong or missing parent, or an id in the address: move
+  // to the canonical address in place, keeping where the person came from.
+  const redirectTo =
+    current?.status === 'ok' && current.canonicalPath && current.canonicalPath !== pathOf(location.pathname) ? current.canonicalPath : null;
+  useEffect(() => {
+    if (redirectTo) navigate(redirectTo, { replace: true, state: location.state });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [redirectTo]);
+
+  if (!current || redirectTo) return <ComposerSkeleton />;
+  if (current.status === 'not_found') return <SubjectNotFound />;
+  if (current.status === 'error') {
+    return (
+      <StatePanel title="Couldn't load this" body="Check your connection and try again.">
+        <Button onClick={() => run(true)}>Retry</Button>
+        <Button variant="ghost" onClick={() => navigate(REVIEW_HUB_PATH, { replace: true })}>
+          Pick another
+        </Button>
+      </StatePanel>
+    );
+  }
+  const fromHub = fromKnown && cancelTo.startsWith(REVIEW_HUB_PATH);
+  // Keyed by subject: another entity is always a genuinely fresh session.
   return (
     <ReviewComposerScreen
-      key={entityId ?? 'generic'}
+      key={current.value.subject.id}
       mode="create-review"
       userId={userId}
-      preselected={load?.status === 'ok' ? load.value : null}
+      preselected={current.value}
       cancelTo={cancelTo}
       fromKnown={fromKnown}
+      changeSubjectTo={fromHub ? cancelTo : REVIEW_HUB_PATH}
+      subjectStepLogged={fromHub}
     />
   );
+}
+
+function pathOf(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname).replace(/\/+$/, '');
+  } catch {
+    return pathname;
+  }
 }
 
 /* ---------------------------------- edit ---------------------------------- */
