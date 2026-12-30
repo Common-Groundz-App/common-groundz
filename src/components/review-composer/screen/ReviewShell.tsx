@@ -2,21 +2,18 @@
  * Review Experience Step 2 — the app shell around the Review Hub and the main
  * review form (new review / edit review). Timeline Updates do not use it.
  *
- * - hub: a normal Common Groundz page (sidebar on desktop; top bar, bottom
- *   navigation and the standard footer on smaller screens).
+ * - hub: a normal Common Groundz page (sidebar on desktop; top bar and bottom
+ *   navigation on smaller screens), without a footer.
  * - composer: sidebar on desktop only; on smaller screens the form's own
- *   header is the only bar and there is no bottom navigation. The compact
- *   footer opens its links in a new tab so an unfinished review is never lost.
+ *   header is the only bar and there is no bottom navigation or footer.
  *
  * Leaving the form through the sidebar is protected by the form itself
  * (`navigationLeaveGuard`); the shell adds no leave logic of its own.
  */
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { VerticalTubelightNavbar } from '@/components/ui/vertical-tubelight-navbar';
 import { BottomNavigation } from '@/components/navigation/BottomNavigation';
-import Footer from '@/components/Footer';
 import Logo from '@/components/Logo';
 import { NotificationBadge } from '@/components/notifications/NotificationBadge';
 import { useNotificationsContext } from '@/contexts/NotificationsContext';
@@ -24,11 +21,6 @@ import { cn } from '@/lib/utils';
 
 export type ReviewShellVariant = 'hub' | 'composer';
 
-const LEGAL_LINKS = [
-  { to: '/privacy', label: 'Privacy' },
-  { to: '/terms', label: 'Terms' },
-  { to: '/cookies', label: 'Cookies' },
-] as const;
 
 export function ReviewShell({ variant, children }: { variant: ReviewShellVariant; children: React.ReactNode }) {
   const isHub = variant === 'hub';
@@ -44,10 +36,7 @@ export function ReviewShell({ variant, children }: { variant: ReviewShellVariant
         <VerticalTubelightNavbar initialActiveTab="Review" className="fixed left-0 top-0 z-50 h-screen pl-4 pt-4" />
       </div>
 
-      <div className={cn('flex min-w-0 flex-1 flex-col xl:ml-64', isHub && 'pt-16 xl:pt-0')}>
-        <div className="flex-1">{children}</div>
-        {isHub ? <Footer /> : <ComposerFooter />}
-      </div>
+      <div className={cn('min-w-0 flex-1 xl:ml-64', isHub && 'pt-16 xl:pt-0')}>{children}</div>
 
       {isHub && (
         <div className="xl:hidden">
@@ -76,29 +65,5 @@ function HubMobileHeader() {
         </button>
       </div>
     </div>
-  );
-}
-
-function ComposerFooter() {
-  return (
-    <footer className="border-t border-border px-4 py-2">
-      <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-x-4 text-xs text-muted-foreground">
-        <span>© 2026 Common Groundz</span>
-        <nav aria-label="Legal" className="flex items-center gap-1">
-          {LEGAL_LINKS.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center px-2 transition-colors hover:text-foreground"
-            >
-              {l.label}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
-    </footer>
   );
 }
