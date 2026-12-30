@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { cn } from '@/lib/utils';
 import { parseEntityTypeAtBoundary, type CanonicalEntityType } from '@/services/entityType';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -79,6 +80,9 @@ interface UnifiedEntitySelectorProps {
   onResolvingChange?: (resolving: boolean) => void;
   /** Reports search text the person typed, cleared or picked from recents. */
   onQueryChange?: (query: string) => void;
+  /** Optional wording and extra classes for the search box (Review Hub). */
+  searchPlaceholder?: string;
+  searchInputClassName?: string;
 }
 
 
@@ -169,6 +173,8 @@ export function UnifiedEntitySelector({
   externalResultPolicy = 'createIfMissing',
   onResolvingChange,
   onQueryChange,
+  searchPlaceholder = 'Search for places, products, books, movies...',
+  searchInputClassName,
 }: UnifiedEntitySelectorProps) {
   const isModal = variant === 'modal';
   const isSubjectMode = mode === 'subject';
@@ -766,7 +772,7 @@ export function UnifiedEntitySelector({
           />
           <Input
             ref={inputRef}
-            placeholder="Search for places, products, books, movies..."
+            placeholder={searchPlaceholder}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -776,11 +782,12 @@ export function UnifiedEntitySelector({
             onKeyDown={handleKeyDown}
             onFocus={() => setShowResults(true)}
             autoFocus={autoFocusSearch}
-            className={
+            className={cn(
               isModal
                 ? 'h-12 pl-12 pr-10 rounded-full bg-muted/40 border-border/60 text-base focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary/40'
-                : 'pl-8 pr-8'
-            }
+                : 'pl-8 pr-8',
+              searchInputClassName,
+            )}
             disabled={isMaxReached}
           />
           {searchQuery && (

@@ -15,9 +15,13 @@ export interface OwnReviewSummary {
   user_id: string;
   title: string;
   rating: number;
+  /** Current rating after Timeline updates, when the review has any. */
+  latest_rating?: number | null;
   visibility: string;
   has_timeline: boolean | null;
   timeline_count: number | null;
+  /** When the review was first posted; the one-hour Edit window counts from it. */
+  created_at?: string | null;
 }
 
 export type OwnReviewLookup =
@@ -39,7 +43,7 @@ export async function findOwnReviewForEntity(
 
     let query = supabase
       .from('reviews')
-      .select('id, entity_id, user_id, title, rating, visibility, has_timeline, timeline_count')
+      .select('id, entity_id, user_id, title, rating, latest_rating, visibility, has_timeline, timeline_count, created_at')
       .eq('user_id', ownerId)
       .eq('entity_id', entityId);
     if (options.excludeReviewId) query = query.neq('id', options.excludeReviewId);

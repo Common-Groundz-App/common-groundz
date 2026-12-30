@@ -720,7 +720,7 @@ serve(async (req) => {
       // The legacy recommendations layer is frozen (Phase 4.3) — not searched.
       const [usersResult, reviewsResult] = await Promise.allSettled([
         supabase.from('profiles').select('id, username, avatar_url, bio').or(`username.ilike.%${query}%, bio.ilike.%${query}%`).limit(limit),
-        supabase.from('reviews').select(`id, title, description, rating, created_at, user_id, entities!inner(name, slug)`).or(`title.ilike.%${query}%, description.ilike.%${query}%`).eq('status', 'published').limit(limit)
+        supabase.from('reviews').select(`id, title, description, rating, created_at, user_id, entities!inner(name, slug)`).or(`title.ilike.%${query}%, description.ilike.%${query}%`).eq('status', 'published').eq('visibility', 'public').limit(limit) // Privacy: service role bypasses RLS; Public reviews only
       ])
 
       // Collect unique user IDs from reviews

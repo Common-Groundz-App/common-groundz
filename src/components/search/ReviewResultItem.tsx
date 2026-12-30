@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ReviewSearchResult } from '@/hooks/use-unified-search';
 import { Star } from 'lucide-react';
+import { getEntityUrlWithParent } from '@/utils/entityUrlUtils';
 
 interface ReviewResultItemProps {
   review: ReviewSearchResult;
@@ -10,9 +11,12 @@ interface ReviewResultItemProps {
 }
 
 export function ReviewResultItem({ review, onClick }: ReviewResultItemProps) {
+  // A review has no page of its own: the row opens the page of what was reviewed.
+  const entity = review.entities;
+  const to = entity && (entity.slug || entity.id) ? getEntityUrlWithParent(entity) : '/search';
   return (
     <Link
-      to={`/review/${review.id}`}
+      to={to}
       className="flex items-center gap-2 px-4 py-1.5 hover:bg-muted/30 transition-colors"
       onClick={onClick}
     >

@@ -45,6 +45,11 @@ export interface ReviewSearchResult {
   avatar_url: string | null;
   entities?: {
     name: string;
+    /** For the entity page address (same fields `getEntityUrlWithParent` reads). */
+    id?: string;
+    slug?: string | null;
+    parent_id?: string | null;
+    parent_slug?: string | null;
   };
 }
 

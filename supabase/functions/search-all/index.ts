@@ -234,10 +234,13 @@ serve(async (req) => {
         .from('reviews')
         .select(`
           id, title, description, rating, created_at, user_id,
-          entities!inner(name, slug)
+          entities!inner(id, name, slug, parent_id)
         `)
         .or(`title.ilike.%${query}%, description.ilike.%${query}%`)
         .eq('status', 'published')
+        // Privacy: this runs with the service role (no RLS), so the filter is
+        // the only gate. Global search returns Public reviews only.
+        .eq('visibility', 'public')
         .limit(limit)
 
       // The legacy recommendations layer is frozen (Phase 4.3) — not searched.
@@ -260,8 +263,16 @@ serve(async (req) => {
       // Set hydrated entity results
       results.entities = hydratedEntities
       results.users = users || []
+      // Entity page address fields for review results (parent slug for
+      // parent-child entities), so a result can link to the canonical page.
+      const reviewEntities = await hydrateParents(
+        (reviews || []).map(review => review.entities).filter(e => e != null)
+      )
+      const reviewEntityMap = new Map(reviewEntities.map(e => [e.id, e]))
+
       results.reviews = (reviews || []).map(review => ({
         ...review,
+        entities: review.entities ? (reviewEntityMap.get(review.entities.id) || review.entities) : review.entities,
         entity_name: review.entities?.name || '',
         username: profilesMap.get(review.user_id)?.username || '',
         avatar_url: profilesMap.get(review.user_id)?.avatar_url || null

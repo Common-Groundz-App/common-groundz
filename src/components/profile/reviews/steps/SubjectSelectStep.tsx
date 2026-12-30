@@ -42,6 +42,12 @@ interface SubjectSelectStepProps {
   /** Search text to start with, and a report of what the person typed. */
   initialQuery?: string;
   onQueryChange?: (query: string) => void;
+  /**
+   * `hub`: the Review Hub supplies its own heading, so the step shows only the
+   * search box and "add something new". Everything else is unchanged.
+   */
+  appearance?: 'default' | 'hub';
+  searchPlaceholder?: string;
 }
 
 export const SubjectThumbnail = ({ subject }: { subject: EntityAdapter }) => {
@@ -88,19 +94,24 @@ const SubjectSelectStep = ({
   onRetryLocked,
   initialQuery,
   onQueryChange,
+  appearance = 'default',
+  searchPlaceholder,
 }: SubjectSelectStepProps) => {
   const isLocked = locked || disabled;
+  const isHub = appearance === 'hub';
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const { log: logFunnel } = useSearchFunnel();
 
   return (
-    <div className="flex flex-col py-6 px-2 sm:px-4 space-y-5 w-full">
-      <div className="text-center space-y-1">
-        <h2 className="text-xl font-medium">What are you reviewing?</h2>
-        <p className="text-sm text-muted-foreground">
-          Search for the exact thing — a dish, a product, a place, a book, a course.
-        </p>
-      </div>
+    <div className={isHub ? 'flex w-full flex-col space-y-3' : 'flex flex-col py-6 px-2 sm:px-4 space-y-5 w-full'}>
+      {!isHub && (
+        <div className="text-center space-y-1">
+          <h2 className="text-xl font-medium">What are you reviewing?</h2>
+          <p className="text-sm text-muted-foreground">
+            Search for the exact thing — a dish, a product, a place, a book, a course.
+          </p>
+        </div>
+      )}
 
       {subject ? (
         <EntityPreviewCard
@@ -143,6 +154,7 @@ const SubjectSelectStep = ({
           onResolvingChange={onAddingChange}
           initialQuery={initialQuery}
           onQueryChange={onQueryChange}
+          {...(isHub ? { searchPlaceholder, searchInputClassName: 'h-14 bg-background border-border' } : {})}
           onEntitiesChange={(entities) => onSubjectChange(entities[0] ?? null)}
         />
       )}
@@ -157,8 +169,9 @@ const SubjectSelectStep = ({
         <div className="text-center space-y-2">
           <Button
             type="button"
-            variant="outline"
+            variant={isHub ? 'ghost' : 'outline'}
             size="sm"
+            className={isHub ? 'min-h-11 text-primary hover:bg-primary/10 hover:text-primary' : undefined}
             onClick={() => setQuickCreateOpen(true)}
           >
             <PlusCircle className="h-4 w-4 mr-1.5" />

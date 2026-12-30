@@ -82,7 +82,7 @@ export default function ReviewComposerPage() {
   else if (gate === 'unavailable') body = <NotAvailable />;
   else if (isTimeline) body = <TimelineRoute reviewId={reviewId!} updateId={updateId ?? null} userId={user.id} />;
   else if (write) body = <WriteRoute slug={write.slug} userId={user.id} />;
-  else body = isEdit ? <EditRoute reviewId={reviewId!} userId={user.id} isAdmin={isAdmin} /> : <HubRoute />;
+  else body = isEdit ? <EditRoute reviewId={reviewId!} userId={user.id} isAdmin={isAdmin} /> : <HubRoute userId={user.id} isAdmin={isAdmin} />;
 
   const seo = <SEOHead noindex={true} title={`${isTimeline ? 'Timeline update' : isEdit ? 'Edit review' : 'Write a review'} — Common Groundz`} />;
   // Timeline Updates keep their own bare page. The legacy `?entityId=` address
@@ -117,12 +117,13 @@ function useCancelTo(fallback: string) {
 
 /* ---------------------------------- hub ----------------------------------- */
 
-function HubRoute() {
+function HubRoute({ userId, isAdmin }: { userId: string; isAdmin: boolean }) {
   const [params] = useSearchParams();
   const entityId = params.get('entityId');
-  const { cancelTo } = useCancelTo('/home');
+  const { cancelTo, fromKnown } = useCancelTo('/home');
   if (entityId !== null) return <LegacyEntityRedirect entityId={entityId} />;
-  return <ReviewHubScreen initialQuery={params.get('q') ?? ''} cancelTo={cancelTo} />;
+  // The Hub is a destination of its own: Back shows only for a known in-app origin.
+  return <ReviewHubScreen initialQuery={params.get('q') ?? ''} backTo={fromKnown ? cancelTo : null} userId={userId} isAdmin={isAdmin} />;
 }
 
 /** `/review?entityId=<id>` → the readable writing address, without a new history entry. */

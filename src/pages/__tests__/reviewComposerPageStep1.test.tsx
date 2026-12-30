@@ -21,6 +21,9 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 const logFunnel = vi.fn();
 vi.mock('@/hooks/useSearchFunnel', () => ({ useSearchFunnel: () => ({ log: logFunnel }) }));
 vi.mock('@/services/review/ownReview', () => ({ findOwnReviewForEntity: vi.fn(async () => ({ status: 'none' })) }));
+// Step 3: the Hub's own list and profile link are covered in reviewHubStep3.
+vi.mock('@/hooks/useHubReviews', () => ({ useHubReviews: () => ({ data: [], isError: false, refetch: vi.fn() }) }));
+vi.mock('@/hooks/useCanonicalProfileUrl', () => ({ useCanonicalProfileUrl: () => ({ profileUrl: '/u/me', isLoading: false }) }));
 
 const screenProps = vi.fn();
 vi.mock('@/components/review-composer/screen/ReviewComposerScreen', () => ({
