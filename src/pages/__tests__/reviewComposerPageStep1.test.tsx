@@ -44,6 +44,10 @@ vi.mock('@/components/profile/reviews/steps/SubjectSelectStep', () => ({
   ),
 }));
 
+vi.mock('@/components/review-composer/screen/ReviewShell', () => ({
+  ReviewShell: (p: any) => <div data-testid="shell" data-variant={p.variant}>{p.children}</div>,
+}));
+
 const loaders = vi.hoisted(() => ({
   loadSubjectForWrite: vi.fn(),
   resolveWritePathForEntity: vi.fn(),
@@ -232,5 +236,43 @@ describe('edit address is untouched', () => {
     expect(await screen.findByText('Review not found')).toBeInTheDocument();
     expect(loaders.loadReviewForEdit).toHaveBeenCalledWith(R, 'u1');
     expect(loaders.loadSubjectForWrite).not.toHaveBeenCalled();
+  });
+});
+
+describe('page layout (Step 2)', () => {
+  const variant = () => screen.queryByTestId('shell')?.getAttribute('data-variant') ?? null;
+
+  it('the Hub uses the standard page layout', async () => {
+    open('/review');
+    await screen.findByTestId('picker');
+    expect(variant()).toBe('hub');
+  });
+
+  it('a new review, the legacy address and Edit use the writing layout', async () => {
+    const a = open('/review/write/sony/wh-1000xm5');
+    await screen.findByTestId('composer');
+    expect(variant()).toBe('composer');
+    a.unmount();
+
+    loaders.resolveWritePathForEntity.mockReturnValue(new Promise(() => {}));
+    const b = open(`/review?entityId=${E}`);
+    expect(variant()).toBe('composer');
+    b.unmount();
+
+    loaders.loadReviewForEdit.mockResolvedValue({ status: 'not_found' });
+    open(`/review/${R}/edit`);
+    await screen.findByText('Review not found');
+    expect(variant()).toBe('composer');
+  });
+
+  it('Timeline Updates keep their own bare page', async () => {
+    loaders.loadReviewForEdit.mockResolvedValue({ status: 'not_found' });
+    const a = open(`/review/${R}/timeline/new`);
+    await screen.findByText('Review not found');
+    expect(variant()).toBeNull();
+    a.unmount();
+    open(`/review/${R}/timeline/${E}/edit`);
+    await screen.findByText('Review not found');
+    expect(variant()).toBeNull();
   });
 });

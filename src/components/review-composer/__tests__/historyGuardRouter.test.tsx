@@ -108,6 +108,28 @@ describe('useHistoryGuard with a real router', () => {
     expect(probe.blocked).toEqual([]);
   });
 
+  it('leaving through a sidebar link: release, then an ordinary navigation', async () => {
+    const { probe, queryByTestId, setMode } = setup('clean', { entries: ['/a', '/review'] });
+    setMode('dirty');
+    let pending!: Promise<boolean>;
+    act(() => {
+      pending = probe.release();
+    });
+    expect(await pending).toBe(true);
+    act(() => probe.nav('/explore'));
+    expect(queryByTestId('composer')).toBeNull();
+    expect(probe.loc.pathname).toBe('/explore');
+    expect(guardSessionOf(probe.loc.state)).toBeNull();
+    // Back returns to a fresh form (a new, empty session), then to where it was opened from.
+    setMode('clean');
+    back(probe);
+    expect(queryByTestId('composer')).not.toBeNull();
+    expect(guardSessionOf(probe.loc.state)).toBeNull();
+    back(probe);
+    expect(probe.loc.pathname).toBe('/a');
+    expect(probe.blocked).toEqual([]);
+  });
+
   it('saving and ambiguous are protected too', () => {
     const { probe, queryByTestId, setMode } = setup('clean');
     setMode('saving');

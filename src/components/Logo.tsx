@@ -6,9 +6,11 @@ import { useTheme } from '@/contexts/ThemeContext';
 interface LogoProps {
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  /** Optional: lets a page step in before the logo link navigates. */
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 }
 
-const Logo: React.FC<LogoProps> = ({ className, size = 'md' }) => {
+const Logo: React.FC<LogoProps> = ({ className, size = 'md', onClick }) => {
   const { getThemedValue } = useTheme();
   
   const sizeClasses = {
@@ -24,7 +26,7 @@ const Logo: React.FC<LogoProps> = ({ className, size = 'md' }) => {
   );
 
   return (
-    <Link to="/">
+    <Link to="/" onClick={onClick}>
       <img 
         src={logoSrc} 
         alt="Common Groundz Logo" 

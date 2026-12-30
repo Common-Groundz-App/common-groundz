@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { resolveNotificationDestination, destinationUnavailableMessage } from '@/utils/notificationDestination';
 import type { NotificationGroup } from '@/utils/notificationGrouping';
 import { NotificationList } from './NotificationList';
+import { runWithLeaveGuard } from '@/services/review/navigationLeaveGuard';
 
 
 
@@ -79,7 +80,8 @@ export function NotificationDrawer() {
     const destination = resolveNotificationDestination(group.representative);
 
     if (destination.kind === 'route') {
-      navigate(destination.path);
+      // An open review form is asked first; everywhere else this runs at once.
+      runWithLeaveGuard(() => navigate(destination.path));
       return;
     }
 

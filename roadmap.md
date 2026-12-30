@@ -3,7 +3,7 @@
 ## Main Review Experience — UI/UX refinement (separate project from Phases 0–13; started 2026-12-29)
 Decisions (owner, 2026-12-29): `/review` is the Review Hub; writing uses readable `/review/write/:slug` and `/review/write/:parentSlug/:childSlug`; edit and Timeline Update addresses stay as they are; standard desktop sidebar on both pages if leaving can be protected, focused header without bottom navigation on the phone writing page; "Your reviews" on the Hub; saved drafts / "Pick up where you left off" are a separate future project; Timeline Update form untouched. **Nothing is published until Steps 1–3 are complete, verified and approved.** Each step needs the owner's review before the next starts.
 
-### Step 1 — page separation and routing (built 2026-12-29; waiting for owner review)
+### Step 1 — page separation and routing (built 2026-12-29; owner verified and closed 2026-12-30)
 - [x] `/review` shows only the existing search / add-something-new picker, moved unchanged; a pick opens that entity's writing address and Back returns to the Hub with the search text restored.
 - [x] `/review/write/...` opens the existing form for that entity, resolved the same way as entity pages (current slug, id, slug history) and corrected in place to the canonical address (renamed entity, wrong or missing parent, id in the address).
 - [x] Legacy `/review?entityId=<id>` (every existing "Write a review" entry point) replaces itself with the writing address and keeps where the person came from; no extra history entry.
@@ -13,12 +13,25 @@ Decisions (owner, 2026-12-29): `/review` is the Review Hub; writing uses readabl
 - [x] One-review-per-person: unchanged and still enforced on the writing page and at save for every entry point (Hub, entity page, direct link).
 - [x] Route order and reserved segment `write` checked against the registered path list (`/review/write/edit`, `/review/write/timeline/new` are writing addresses).
 - [x] Automated (not manual acceptance): 49 new tests in 4 files plus the previously unregistered `composerRoutes3d` suite now running; full suite 155 files, 2,019 passed, 3 skipped; build OK. Signed-out preview check: all new addresses send a visitor to the landing page as before, no errors.
-- [ ] Owner signed-in check in preview (cannot sign in from here): Hub search → pick → form; Back/Cancel returns to the Hub with the search restored; "Write a review" on an entity page; an already-reviewed entity; "Choose something else" with and without entered content; publish; edit and Timeline Update still open.
+- [x] Owner signed-in check in preview — **accepted 2026-12-30: owner manually verified every scenario.** Hub search → pick → form; Back/Cancel returns to the Hub with the search restored; "Write a review" on an entity page; an already-reviewed entity; "Choose something else" with and without entered content; publish; edit and Timeline Update still open.
 - Known, unchanged: a signed-out visitor is sent to the landing page and is not brought back to the review address after signing in (existing behaviour of all protected pages).
 - Known, unchanged: search result rows for reviews link to `/review/<id>`, an address that has never existed (`ReviewResultItem.tsx`); not used by the Hub. Decide in Step 3 when "View review" is added.
+- Known, small, outside Step 2 by owner decision: Retry on the "Couldn't load this" panels (legacy address and writing page) does not cancel its request if the page is left mid-load (harmless today); an unused variable in the expired-edit panel.
+- Known, unchanged: a very rapid double Back can pass the Back protection before it re-arms (documented in Step 3B); no router migration planned.
 - Deferred to Step 3: richer "already reviewed" card on the Hub (today the writing page shows the existing notice with Add timeline update), "Your reviews", Hub loading/empty/offline states.
 
-### Step 2 — application shell and safe navigation (not started; needs owner approval)
+### Step 2 — application shell and safe navigation (built 2026-12-30; waiting for owner review)
+Scope (owner, 2026-12-30): the new layout applies only to `/review`, `/review/write/...` and `/review/:reviewId/edit`. Timeline Updates (create and edit) are completely untouched — no new layout, no new leave protection, `TimelineComposerScreen` not modified.
+- [x] Review Hub: standard page layout — sidebar on desktop; on phones and tablets the usual top bar (logo, notifications), bottom navigation and the standard footer.
+- [x] Main review form (new and edit): sidebar on desktop; on phones and tablets only the form's own header, no bottom navigation; compact footer whose Privacy / Terms / Cookies links open in a new tab. The form itself is unchanged.
+- [x] Every way out through shared navigation asks the open form first, through its existing leave path (same questions for unsaved changes, saving and unconfirmed save; same upload cleanup): sidebar links, logo, account menu (View Profile, Settings), Sign out, and a notification that goes somewhere. Opening or closing the notifications panel or the account menu is not leaving. Staying keeps the address, the content and the signed-in session; on Sign out, cleanup finishes before the session ends.
+- [x] Opt-in: the form registers while it is open and unregisters when it closes (`navigationLeaveGuard`); with nothing registered the sidebar, logo, account menu and notifications behave exactly as before on every other page. New-tab clicks are left alone.
+- [x] No sidebar item is highlighted on the review pages.
+- [x] Automated (not manual acceptance): 43 new tests (leave guard 5, layout 4, guarded navigation 23, form registration 7, page layout 3, Back history after a sidebar exit 1); full suite 159 files, 2,062 passed, 3 skipped; build OK. Signed-out preview check: the review addresses still send a visitor to the landing page, no errors. The new layout itself was not seen in a browser from here (needs sign-in).
+- [ ] Owner signed-in check in preview (cannot sign in from here) — desktop: sidebar on the Hub and on the form; with something entered, click Home / Explore / My Stuff / Profile / Settings / the logo / View Profile → question appears; Keep editing keeps everything; Discard goes where clicked. Sign out with something entered → question; Keep editing stays signed in. Notifications: open and close freely; click a notification with something entered → question. Nothing entered → all leave at once. Phone: Hub shows top bar and bottom navigation; the form shows neither; footer links open a new tab; Publish bar not covered. Light and dark. Edit review behaves the same; Timeline Update pages look exactly as before.
+- Known: when the question is answered "Keep editing" after clicking a notification, the notifications panel has already closed and that notification is already marked read.
+- Known: the Hub still shows its Step 1 "Back / Write a review" bar under the phone top bar; the Hub's own design is Step 3.
+- Known: toasts or other pages' in-page links are not part of shared navigation; the form has none besides its own buttons.
 ### Step 3 — Review Hub UI/UX (not started) — approval checkpoint before Step 4
 ### Step 4 — main review composer UI/UX (not started; design discussed first)
 ### Step 5 — final verification and sign-off (not started)

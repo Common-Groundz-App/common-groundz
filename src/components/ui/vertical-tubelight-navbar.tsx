@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LucideIcon, MoreHorizontal, Settings, Home, Star, Search, User, Bell, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Logo from "@/components/Logo";
@@ -22,6 +22,7 @@ import { useNotificationsContext } from "@/contexts/NotificationsContext";
 import { useProfile } from "@/hooks/use-profile-cache";
 import { useCanonicalProfileUrl } from "@/hooks/useCanonicalProfileUrl";
 import { NotificationBadge } from '@/components/notifications/NotificationBadge';
+import { guardLinkClick, hasLeaveGuard, runWithLeaveGuard } from '@/services/review/navigationLeaveGuard';
 
 interface NavItem {
   name: string;
@@ -69,6 +70,10 @@ export function VerticalTubelightNavbar({
   const { user, signOut } = useAuth();
   const { toast } = useToast();
   const location = useLocation();
+  const navigate = useNavigate();
+  // While a review form is open it is asked before any of these links leave
+  // the page; everywhere else this does nothing and the links work as usual.
+  const guarded = (to: string) => (e: React.MouseEvent<HTMLElement>) => guardLinkClick(e, () => navigate(to));
   
   // Use enhanced profile service
   const { data: profile, isLoading } = useProfile(user?.id);
@@ -95,7 +100,8 @@ export function VerticalTubelightNavbar({
   }, [location.pathname]);
 
   const handleNavItemClick = (item: NavItem) => {
-    setActiveTab(item.name);
+    // A protected link may be cancelled: the highlight then follows the address.
+    if (item.onClick || !hasLeaveGuard()) setActiveTab(item.name);
     if (item.onClick) {
       item.onClick();
     }
@@ -142,7 +148,7 @@ export function VerticalTubelightNavbar({
       )}>
         {/* Logo Section - Made sticky to stay visible on scroll */}
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border/50 p-4 flex justify-center xl:justify-start flex-shrink-0">
-          <Logo size={logoSize} />
+          <Logo size={logoSize} onClick={guarded('/')} />
         </div>
 
         {/* Navigation Items - Use flex-1 to take remaining space */}
@@ -181,6 +187,7 @@ export function VerticalTubelightNavbar({
                   ) : (
                     <Link 
                       to={item.url} 
+                      onClick={guarded(item.url)}
                       className={cn(
                         "flex items-center w-full space-x-2 px-3 py-3 xl:py-2 rounded-md",
                         isActive && "bg-muted text-primary"
@@ -235,13 +242,13 @@ export function VerticalTubelightNavbar({
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="end">
                 <DropdownMenuItem asChild>
-                  <Link to={profileUrl} className="cursor-pointer">View Profile</Link>
+                  <Link to={profileUrl} onClick={guarded(profileUrl)} className="cursor-pointer">View Profile</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/settings" className="cursor-pointer">Settings</Link>
+                  <Link to="/settings" onClick={guarded('/settings')} className="cursor-pointer">Settings</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
+                <DropdownMenuItem onClick={() => runWithLeaveGuard(handleSignOut)} className="cursor-pointer">
                   Sign Out
                 </DropdownMenuItem>
               </DropdownMenuContent>

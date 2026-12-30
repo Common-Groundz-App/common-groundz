@@ -7,6 +7,9 @@
  * page, and the legacy /review?entityId=<id> replaces itself with the writing
  * address.
  *
+ * Review Experience Step 2 — the Hub and the main review form (new / edit) sit
+ * inside ReviewShell; Timeline Updates keep their bare page.
+ *
  * Step 3D gate: the page follows the rollout switch only. A route session is
  * latched once the switch is confirmed on, so a later switch-off never
  * replaces an open draft; a new route visit checks the switch again.
@@ -23,6 +26,7 @@ import { findOwnReviewForEntity } from '@/services/review/ownReview';
 import { REVIEW_HUB_PATH, parseWriteRoute, safeOrigin } from '@/services/review/composerRoutes';
 import { ReviewComposerScreen, ComposerSkeleton } from '@/components/review-composer/screen/ReviewComposerScreen';
 import { ReviewHubScreen } from '@/components/review-composer/screen/ReviewHubScreen';
+import { ReviewShell, type ReviewShellVariant } from '@/components/review-composer/screen/ReviewShell';
 import {
   loadReviewForEdit,
   loadSubjectForWrite,
@@ -80,11 +84,27 @@ export default function ReviewComposerPage() {
   else if (write) body = <WriteRoute slug={write.slug} userId={user.id} />;
   else body = isEdit ? <EditRoute reviewId={reviewId!} userId={user.id} isAdmin={isAdmin} /> : <HubRoute />;
 
+  const seo = <SEOHead noindex={true} title={`${isTimeline ? 'Timeline update' : isEdit ? 'Edit review' : 'Write a review'} — Common Groundz`} />;
+  // Timeline Updates keep their own bare page. The legacy `?entityId=` address
+  // is on its way to the writing page, so it already uses that layout.
+  const shell: ReviewShellVariant | null = isTimeline
+    ? null
+    : write || isEdit || new URLSearchParams(search).has('entityId')
+      ? 'composer'
+      : 'hub';
+  if (!shell) {
+    return (
+      <div className="min-h-screen bg-background">
+        {seo}
+        {body}
+      </div>
+    );
+  }
   return (
-    <div className="min-h-screen bg-background">
-      <SEOHead noindex={true} title={`${isTimeline ? 'Timeline update' : isEdit ? 'Edit review' : 'Write a review'} — Common Groundz`} />
+    <ReviewShell variant={shell}>
+      {seo}
       {body}
-    </div>
+    </ReviewShell>
   );
 }
 

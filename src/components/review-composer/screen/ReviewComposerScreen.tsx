@@ -37,6 +37,7 @@ import {
   syncCommitted,
 } from '../uploadRegistry';
 import { DIALOG_COPY, type GuardMode } from './historyGuard';
+import { registerLeaveGuard } from '@/services/review/navigationLeaveGuard';
 import { useHistoryGuard } from './useHistoryGuard';
 import { markLocationPromptShown, markLocationPromptSkipped, shouldShowLocationPrompt } from './locationPromptPolicy';
 import type { EntityAdapter } from '@/components/profile/circles/types';
@@ -509,6 +510,11 @@ export function ReviewComposerScreen(props: Props) {
     if (guardMode === 'clean') return void performLeave(action);
     setLeaveDialog({ mode: guardMode, action });
   };
+  // Shared navigation (sidebar, logo, account menu, sign out, notifications)
+  // leaves through the same path for as long as this form is open.
+  const requestLeaveRef = useRef(requestLeave);
+  requestLeaveRef.current = requestLeave;
+  useEffect(() => registerLeaveGuard((action) => requestLeaveRef.current(action)), []);
   const requestCancel = () => requestLeave(() => navigate(props.cancelTo, { replace: true }));
   const changeSubjectTo = props.mode === 'create-review' ? props.changeSubjectTo ?? null : null;
   const requestChangeSubject = () => changeSubjectTo && requestLeave(() => navigate(changeSubjectTo, { replace: true }));
