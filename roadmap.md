@@ -843,10 +843,12 @@ Open findings from Task 1 (owner decisions, nothing built):
 ### Task 1b — A4: authorization & derived-data lifecycle (in progress 2026-12-31; must close before Task 2)
 - [ ] Embedding worker backend-only: service key, or a short-lived signature made inside the database from a Vault key (the key never leaves the database). All four callers kept: assistant, backfill, memory updater, database triggers.
 - [ ] Lifestyle similarity: self, admin or backend only. Finding: it has never saved a score (save fails on a missing column), so nothing to recalculate; the broken save is left as is and must use a fenced save routine if it is ever repaired.
-- [ ] Derived-data lifecycle: review edit / Private / unpublish / delete and timeline-update edit / delete invalidate the review AI summary, entity AI summary, relationship contributions, embedding and cached similarity; failed steps go to a retry queue (hourly); relationships are also hidden at read time when a source is not Public.
+- [ ] Derived-data lifecycle: review edit / Private / unpublish / delete and timeline-update edit / delete invalidate the review AI summary, entity AI summary, relationship contributions, embedding and cached similarity; the review change and the invalidation succeed or fail together (three automatic retries on lock conflicts, no retry queue); relationships are also hidden at read time, for app and backend readers, when a source is not Public or provenance is missing.
 - [ ] Late jobs: review summary, entity summary, review embedding and relationship contributions save only through version-checked routines.
 - [ ] One-time cleanup: remove the one relationship whose only source review was deleted (guarded: aborts unless exactly that record goes).
 - [ ] Tests (authorization + lifecycle), full suite, build; report before Task 2.
+- Open finding (owner decision, not built): `user_entity_journeys` rows created from a review keep their quote after the review is deleted or made Private.
+- Open finding (not built): the similarity save has never worked (missing column `calculation_metadata`).
 - Deferred by the owner: read-only inventory of the 444 older database warnings (separate future task).
 
 ### Task 2 — entity-only search on `/review` (not started)
