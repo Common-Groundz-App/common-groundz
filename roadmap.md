@@ -840,6 +840,15 @@ Open findings from Task 1 (owner decisions, nothing built):
 - When a Public review is later made Private or deleted, the entity AI summary and product relationships derived from it are not cleared. One of the two stored relationships came from a review that no longer exists.
 - `match_reviews` never worked before this fix (vector operator not found), so the assistant's semantic review search starts working now, on Public reviews only.
 
+### Task 1b — A4: authorization & derived-data lifecycle (in progress 2026-12-31; must close before Task 2)
+- [ ] Embedding worker backend-only: service key, or a short-lived signature made inside the database from a Vault key (the key never leaves the database). All four callers kept: assistant, backfill, memory updater, database triggers.
+- [ ] Lifestyle similarity: self, admin or backend only. Finding: it has never saved a score (save fails on a missing column), so nothing to recalculate; the broken save is left as is and must use a fenced save routine if it is ever repaired.
+- [ ] Derived-data lifecycle: review edit / Private / unpublish / delete and timeline-update edit / delete invalidate the review AI summary, entity AI summary, relationship contributions, embedding and cached similarity; failed steps go to a retry queue (hourly); relationships are also hidden at read time when a source is not Public.
+- [ ] Late jobs: review summary, entity summary, review embedding and relationship contributions save only through version-checked routines.
+- [ ] One-time cleanup: remove the one relationship whose only source review was deleted (guarded: aborts unless exactly that record goes).
+- [ ] Tests (authorization + lifecycle), full suite, build; report before Task 2.
+- Deferred by the owner: read-only inventory of the 444 older database warnings (separate future task).
+
 ### Task 2 — entity-only search on `/review` (not started)
 - [ ] `unified-search-v2` honours `type: 'entities'` (skips profile and review queries); `useEnhancedRealtimeSearch` takes an optional `type`, skips hashtag lookup and keeps results separate per mode; `UnifiedEntitySelector` passes it only in `mode="subject"`.
 
