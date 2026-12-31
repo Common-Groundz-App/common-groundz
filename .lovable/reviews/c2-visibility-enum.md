@@ -35,176 +35,83 @@ This draft is dependency-reviewed, **not executed or rollback-tested yet**. Appr
 
 Run before/after policy/grant comparisons and owner/non-owner/Public/Private access checks; assert unchanged rows/timestamps, defaults, validation rules, view definitions, index definitions, trigger ordering, function grants and schedules; check all existing privacy/lifecycle/search tests, the full suite and production build. Review Hub stays unpublished; Step 4 waits for C2 and D.
 
-## Full proposed SQL
+## Current rehearsal outcome — blocked, not accepted (2026-12-31)
 
-Outer SQL and PL/pgSQL syntax checks passed. These do not replace the required database rollback rehearsal.
+The owner approved **rehearsal only**, not a committed migration. A non-committing
+attempt with the full conversion and mandatory metadata comparisons was cancelled
+by PostgreSQL while converting `reviews.visibility`: rebuilding its existing vector
+index required **61 MB**, but `maintenance_work_mem` was **32 MB**. The attempt never
+reached the post-conversion runtime assertions or final metadata comparison. No
+migration was committed. Do not report A3/A4 runtime coverage as passed.
 
-```sql
--- C2 PROPOSAL ONLY — NOT APPLIED.
--- Run through the migration tool only after separate approval and rollback testing.
--- No CASCADE, row deletion, backup-table deletion, or refresh-schedule change.
-BEGIN;
-SET LOCAL lock_timeout = '5s';
-SET LOCAL statement_timeout = '120s';
-LOCK TABLE public.posts, public.reviews, public.reviews_backup,
-  public.recommendations_backup IN ACCESS EXCLUSIVE MODE;
+The attempt used a single exception-cancelled SQL block, **not the literal
+`BEGIN ... ROLLBACK` runner the owner required**. This is a procedural deviation,
+not an accepted rehearsal. Stop until a suitable executor is available with documented
+single-connection transaction handling, no independent commit and no migration-history
+write. The available tools do not establish that guarantee. Do not rerun via the data
+change tool or use a successful migration call as a dry run.
 
-DO $c2$
-DECLARE
-  old_type oid := 'public.recommendation_visibility'::regtype;
-  r record;
-  v record;
-  actual text[];
-  fingerprint text;
-BEGIN
-  SELECT array_agg(n.nspname || '.' || c.relname || '.' || a.attname ORDER BY n.nspname, c.relname, a.attname)
-    INTO actual
-    FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace
-    WHERE a.atttypid=old_type AND a.attnum>0 AND NOT a.attisdropped;
-  IF actual IS DISTINCT FROM ARRAY['public.posts.visibility','public.recommendations_backup.visibility',
-      'public.reviews.visibility','public.reviews_backup.visibility'] THEN
-    RAISE EXCEPTION 'C2 dependency audit changed: %', actual;
-  END IF;
-  IF EXISTS (SELECT 1 FROM pg_proc WHERE prorettype=old_type OR old_type=ANY(proargtypes)) THEN
-    RAISE EXCEPTION 'C2 unexpected typed function dependency';
-  END IF;
-  IF EXISTS (SELECT 1 FROM pg_depend WHERE refobjid=(SELECT typarray FROM pg_type WHERE oid=old_type)) THEN
-    RAISE EXCEPTION 'C2 unexpected enum-array dependency';
-  END IF;
-  IF (SELECT array_agg(enumlabel::text ORDER BY enumsortorder) FROM pg_enum WHERE enumtypid=old_type)
-      IS DISTINCT FROM ARRAY['public','private','circle_only'] THEN
-    RAISE EXCEPTION 'C2 enum definition changed';
-  END IF;
-  IF EXISTS (SELECT 1 FROM public.posts WHERE visibility::text NOT IN ('public','private'))
-    OR EXISTS (SELECT 1 FROM public.reviews WHERE visibility::text NOT IN ('public','private'))
-    OR EXISTS (SELECT 1 FROM public.reviews_backup WHERE visibility::text NOT IN ('public','private'))
-    OR EXISTS (SELECT 1 FROM public.recommendations_backup WHERE visibility::text NOT IN ('public','private')) THEN
-    RAISE EXCEPTION 'C2 aborted: obsolete visibility rows found';
-  END IF;
+### Changes made to the proposal (unrehearsed)
 
-  CREATE TEMP TABLE c2_rows (name text, fingerprint text) ON COMMIT DROP;
-  FOR r IN SELECT unnest(ARRAY['posts','reviews','reviews_backup','recommendations_backup']) name LOOP
-    EXECUTE format('SELECT md5(coalesce(string_agg(to_jsonb(t)::text, E''\n'' ORDER BY t.id), '''')) FROM public.%I t', r.name) INTO fingerprint;
-    INSERT INTO c2_rows VALUES (r.name, fingerprint);
-  END LOOP;
+- Mandatory two-way before/after metadata comparison across the public schema and
+  scheduled jobs, inside the transaction and before its final commit.
+- Includes RLS/force-RLS, all policies, view definitions/owners/options/permissions,
+  effective enum and function permissions including **grantor identities**, function
+  definitions/settings, defaults, constraints/validation, indexes, triggers/order,
+  publications and refresh schedules. Unexpected differences abort, never get normalized away.
+- Additional metadata such as comments, index options/tablespaces and function safety
+  settings are included. Recreated-object OIDs and the intentionally refreshed statistics
+  data are not mistaken for unexpected changes.
+- `.lovable/reviews/c2-visibility-rehearsal.sql` is a **draft**, with the same conversion
+  and guards but a final literal `ROLLBACK`. Runtime fixtures still need to be added and
+  run with the proven executor. This file is not a completed test.
+- No memory setting was changed. A transaction-local resource adjustment or an isolated
+  restore-based rehearsal needs evaluation and testing; do not silently drop an index,
+  change its configuration or increase permanent database settings.
 
-  -- Save exact policy definitions. All role lists, permissive/restrictive flags
-  -- and conditions are restored; RLS itself stays enabled throughout.
-  CREATE TEMP TABLE c2_policies ON COMMIT DROP AS
-    SELECT DISTINCT p.oid, n.nspname, c.relname, p.polname, p.polcmd, p.polpermissive,
-      p.polroles, pg_get_expr(p.polqual,p.polrelid) qual,
-      pg_get_expr(p.polwithcheck,p.polrelid) checks
-    FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace
-    WHERE p.oid IN (SELECT d.objid FROM pg_depend d WHERE d.classid='pg_policy'::regclass
-      AND (d.refobjid=old_type AND d.refclassid='pg_type'::regclass OR
-        d.refclassid='pg_class'::regclass AND d.refobjid IN ('public.posts'::regclass,'public.reviews'::regclass,
-          'public.reviews_backup'::regclass,'public.recommendations_backup'::regclass)
-        AND d.refobjsubid IN (SELECT attnum FROM pg_attribute WHERE attrelid=d.refobjid AND attname='visibility')));
-  IF EXISTS (SELECT 1 FROM c2_policies WHERE coalesce(qual,'') ILIKE '%circle_only%' OR coalesce(checks,'') ILIKE '%circle_only%') THEN
-    RAISE EXCEPTION 'C2 requires C1 policy retirement first';
-  END IF;
+### Verification after the cancelled attempt
 
-  CREATE TEMP TABLE c2_constraints ON COMMIT DROP AS
-    SELECT conrelid::regclass::text rel, conname, pg_get_constraintdef(oid) def
-    FROM pg_constraint WHERE oid IN (SELECT objid FROM pg_depend
-      WHERE classid='pg_constraint'::regclass AND refobjid=old_type AND refclassid='pg_type'::regclass);
-  CREATE TEMP TABLE c2_defaults ON COMMIT DROP AS
-    SELECT c.oid::regclass::text rel, a.attname, pg_get_expr(d.adbin,d.adrelid) def
-    FROM pg_attrdef d JOIN pg_class c ON c.oid=d.adrelid JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum=d.adnum
-    WHERE a.atttypid=old_type;
+Independent reads before and after found:
 
-  -- Both view dependencies were confirmed in C1. RESTRICT drops below are a
-  -- final fail-closed guard against newly added dependent objects.
-  CREATE TEMP TABLE c2_views ON COMMIT DROP AS
-    SELECT c.oid, n.nspname, c.relname, c.relkind, c.relowner, c.reloptions,
-      c.relacl, pg_get_viewdef(c.oid) def, obj_description(c.oid,'pg_class') comment
-    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-    WHERE c.oid IN ('public.entity_stats_v2'::regclass,'public.eligible_user_entity_journeys'::regclass);
-  CREATE TEMP TABLE c2_indexes ON COMMIT DROP AS
-    SELECT pg_get_indexdef(indexrelid) def FROM pg_index WHERE indrelid='public.entity_stats_v2'::regclass;
-  CREATE TEMP TABLE c2_comments ON COMMIT DROP AS
-    SELECT a.attrelid, a.attname, col_description(a.attrelid,a.attnum) comment
-    FROM pg_attribute a WHERE a.attrelid IN (SELECT oid FROM c2_views) AND a.attnum>0 AND NOT a.attisdropped;
-  IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid IN (SELECT oid FROM c2_views) AND attacl IS NOT NULL) THEN
-    RAISE EXCEPTION 'C2 unexpected column-specific grants; extend snapshot before proceeding';
-  END IF;
-  CREATE TEMP TABLE c2_enum ON COMMIT DROP AS
-    SELECT typowner, typacl, obj_description(oid,'pg_type') comment FROM pg_type WHERE oid=old_type;
-  CREATE TEMP TABLE c2_functions ON COMMIT DROP AS
-    SELECT pg_get_functiondef(p.oid) def FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-    WHERE p.prokind='f' AND n.nspname='public' AND pg_get_functiondef(p.oid) ILIKE '%recommendation_visibility%';
+| Item | Before | After |
+|---|---:|---:|
+| `posts` | 176 | 176 |
+| `reviews` | 98 | 98 |
+| `reviews_backup` | 39 | 39 |
+| `recommendations_backup` | 14 | 14 |
+| Journeys / relationships / review embeddings / embedding log | 0 / 1 / 88 / 407 | 0 / 1 / 88 / 407 |
+| Enum | public, private, circle_only | public, private, circle_only |
+| Enum OID | 35984 | 35984 |
+| Security/structure comparison entries | 2276 | 2276 |
+| Security/structure fingerprint | `92c1f9eaa02cb9b14f8bb1dd37052a19` | same |
 
-  DROP VIEW public.eligible_user_entity_journeys RESTRICT;
-  DROP MATERIALIZED VIEW public.entity_stats_v2 RESTRICT;
-  FOR r IN SELECT * FROM c2_policies LOOP
-    EXECUTE format('DROP POLICY %I ON %I.%I',r.polname,r.nspname,r.relname);
-  END LOOP;
-  FOR r IN SELECT * FROM c2_constraints LOOP
-    EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I',r.rel,r.conname);
-  END LOOP;
-  FOR r IN SELECT * FROM c2_defaults LOOP
-    EXECUTE format('ALTER TABLE %s ALTER COLUMN %I DROP DEFAULT',r.rel,r.attname);
-  END LOOP;
+All four table fingerprints matched exactly (every saved field, including timestamps).
+Latest review/Experience timestamps also matched. The temporary old enum does not exist.
+This evidence uses the attempt's comparison format; the strengthened proposal still
+needs its own rehearsal.
 
-  ALTER TYPE public.recommendation_visibility RENAME TO recommendation_visibility_c2_old;
-  CREATE TYPE public.recommendation_visibility AS ENUM ('public','private');
-  FOR r IN SELECT name FROM c2_rows LOOP
-    EXECUTE format('ALTER TABLE public.%I ALTER COLUMN visibility TYPE public.recommendation_visibility USING visibility::text::public.recommendation_visibility',r.name);
-  END LOOP;
-  FOR r IN SELECT * FROM c2_defaults LOOP
-    EXECUTE format('ALTER TABLE %s ALTER COLUMN %I SET DEFAULT %s',r.rel,r.attname,r.def);
-  END LOOP;
-  FOR r IN SELECT * FROM c2_constraints LOOP
-    EXECUTE format('ALTER TABLE %s ADD CONSTRAINT %I %s',r.rel,r.conname,r.def);
-  END LOOP;
-  FOR r IN SELECT * FROM c2_functions LOOP EXECUTE r.def; END LOOP;
+**Exception disclosed:** the materialized statistics snapshot changed from 350 to 351
+rows between the independent reads. Its definition, indexes, permissions and schedule
+are unchanged; `cron.job_run_details` confirms the existing hourly refresh successfully
+ran at 08:05, 09:05, 10:05, 11:05 and 12:05 UTC. Do not claim its contents stayed identical.
 
-  FOR r IN SELECT * FROM c2_policies LOOP
-    EXECUTE format('CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s',
-      r.polname,r.nspname,r.relname,CASE WHEN r.polpermissive THEN 'PERMISSIVE' ELSE 'RESTRICTIVE' END,
-      CASE r.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
-      (SELECT string_agg(CASE WHEN role_id=0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(role_id)) END,',') FROM unnest(r.polroles) role_id),
-      CASE WHEN r.qual IS NULL THEN '' ELSE ' USING ('||r.qual||')' END,
-      CASE WHEN r.checks IS NULL THEN '' ELSE ' WITH CHECK ('||r.checks||')' END);
-  END LOOP;
+### Remaining gates (strictly C2)
 
-  FOR r IN SELECT * FROM c2_views LOOP
-    EXECUTE format('CREATE %sVIEW %I.%I%s AS %s',CASE WHEN r.relkind='m' THEN 'MATERIALIZED ' ELSE '' END,
-      r.nspname,r.relname,CASE WHEN r.reloptions IS NULL THEN '' ELSE ' WITH ('||array_to_string(r.reloptions,',')||')' END,r.def);
-    EXECUTE format('ALTER %sVIEW %I.%I OWNER TO %I',CASE WHEN r.relkind='m' THEN 'MATERIALIZED ' ELSE '' END,r.nspname,r.relname,pg_get_userbyid(r.relowner));
-    EXECUTE format('COMMENT ON %sVIEW %I.%I IS %L',CASE WHEN r.relkind='m' THEN 'MATERIALIZED ' ELSE '' END,r.nspname,r.relname,r.comment);
-    -- Remove any grants from creation-time defaults before restoring old ACLs.
-    FOR v IN SELECT DISTINCT grantee FROM aclexplode(coalesce((SELECT relacl FROM pg_class WHERE oid=format('%I.%I',r.nspname,r.relname)::regclass),acldefault('r',r.relowner))) LOOP
-      EXECUTE format('REVOKE ALL ON %I.%I FROM %s',r.nspname,r.relname,CASE WHEN v.grantee=0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(v.grantee)) END);
-    END LOOP;
-    FOR v IN SELECT * FROM aclexplode(coalesce(r.relacl,acldefault('r',r.relowner))) LOOP
-      EXECUTE format('GRANT %s ON %I.%I TO %s%s',v.privilege_type,r.nspname,r.relname,CASE WHEN v.grantee=0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(v.grantee)) END,CASE WHEN v.is_grantable THEN ' WITH GRANT OPTION' ELSE '' END);
-    END LOOP;
-  END LOOP;
-  FOR r IN SELECT * FROM c2_indexes LOOP EXECUTE r.def; END LOOP;
-  FOR r IN SELECT c.nspname,c.relname,a.attname,a.comment FROM c2_comments a JOIN c2_views c ON c.oid=a.attrelid WHERE a.comment IS NOT NULL LOOP
-    EXECUTE format('COMMENT ON COLUMN %I.%I.%I IS %L',r.nspname,r.relname,r.attname,r.comment);
-  END LOOP;
+1. Prove the literal rollback executor's transaction/no-independent-commit behaviour.
+2. Address the vector-index rebuild resource requirement, disclose the exact SQL change,
+   then rehearse the complete conversion plus runtime tests.
+3. Runtime tests: Public/Private creation, editing, visibility and unpublishing/deletion;
+   embedding eligibility and cooldown; version-checked summaries/relationships/Journeys;
+   late-job rejection; owner/non-owner and guest access; actual statistics refresh; existing
+   Circles readers. No Timeline Update changes and no unrelated repairs.
+4. Verify a recent recoverable backup or PITR restore window **before any actual migration**.
+   WAL archiving is active but does not prove backup availability or recoverability.
+   The tools available here do not show the external project's backup inventory. The owner
+   must confirm the successful backup timestamp or recoverable PITR interval in Supabase
+   **Database → Backups** (https://supabase.com/docs/guides/platform/backups).
+5. After literal rollback, repeat full metadata/permission/data/enum/timestamp checks.
+   Separate ordinary scheduled snapshot refreshes from transactional changes.
+6. Only after these pass, report results and request the owner's **final migration approval**.
 
-  SELECT * INTO r FROM c2_enum;
-  EXECUTE format('ALTER TYPE public.recommendation_visibility OWNER TO %I',pg_get_userbyid(r.typowner));
-  EXECUTE format('COMMENT ON TYPE public.recommendation_visibility IS %L',r.comment);
-  FOR v IN SELECT DISTINCT grantee FROM aclexplode(coalesce((SELECT typacl FROM pg_type WHERE oid='public.recommendation_visibility'::regtype),acldefault('T',r.typowner))) LOOP
-    EXECUTE format('REVOKE ALL ON TYPE public.recommendation_visibility FROM %s',CASE WHEN v.grantee=0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(v.grantee)) END);
-  END LOOP;
-  FOR v IN SELECT * FROM aclexplode(coalesce(r.typacl,acldefault('T',r.typowner))) LOOP
-    EXECUTE format('GRANT %s ON TYPE public.recommendation_visibility TO %s%s',v.privilege_type,CASE WHEN v.grantee=0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(v.grantee)) END,CASE WHEN v.is_grantable THEN ' WITH GRANT OPTION' ELSE '' END);
-  END LOOP;
-  DROP TYPE public.recommendation_visibility_c2_old RESTRICT;
-
-  FOR r IN SELECT * FROM c2_rows LOOP
-    EXECUTE format('SELECT md5(coalesce(string_agg(to_jsonb(t)::text, E''\n'' ORDER BY t.id), '''')) FROM public.%I t',r.name) INTO fingerprint;
-    IF fingerprint IS DISTINCT FROM r.fingerprint THEN RAISE EXCEPTION 'C2 changed data in %',r.name; END IF;
-  END LOOP;
-  IF (SELECT array_agg(enumlabel::text ORDER BY enumsortorder) FROM pg_enum WHERE enumtypid='public.recommendation_visibility'::regtype)
-      IS DISTINCT FROM ARRAY['public','private'] THEN RAISE EXCEPTION 'C2 final enum check failed'; END IF;
-END $c2$;
-NOTIFY pgrst, 'reload schema';
-COMMIT;
-
-```
+The Review Hub stays unpublished; Step 4 waits for C2 and D. Deferred repairs, backup
+tables, historical migrations, Timeline Updates and Circles features remain untouched.

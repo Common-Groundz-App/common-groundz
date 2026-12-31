@@ -1,4 +1,10 @@
--- C2 PROPOSAL ONLY — NOT APPLIED.
+-- C2 PROPOSAL ONLY — NOT APPLIED. Rehearsal blocked, not accepted.
+-- The owner has approved rehearsal ONLY, not a committed migration.
+-- Use a verified one-connection executor for BEGIN ... ROLLBACK rehearsal;
+-- do not substitute an exception-cancelled tool call for that requirement.
+-- A failed rehearsal found an index rebuild requires 61 MB but
+-- maintenance_work_mem is 32 MB. No memory setting is changed by this draft.
+-- Resolve and rehearse the resource requirement before seeking final approval.
 -- Run through the migration tool only after separate approval and rollback testing.
 -- No CASCADE, row deletion, backup-table deletion, or refresh-schedule change.
 BEGIN;
@@ -14,6 +20,9 @@ DECLARE
   v record;
   actual text[];
   fingerprint text;
+  comparison_sql text;
+  difference_count integer;
+  difference_names text;
 BEGIN
   SELECT array_agg(n.nspname || '.' || c.relname || '.' || a.attname ORDER BY n.nspname, c.relname, a.attname)
     INTO actual
@@ -45,6 +54,98 @@ BEGIN
     EXECUTE format('SELECT md5(coalesce(string_agg(to_jsonb(t)::text, E''\n'' ORDER BY t.id), '''')) FROM public.%I t', r.name) INTO fingerprint;
     INSERT INTO c2_rows VALUES (r.name, fingerprint);
   END LOOP;
+
+  -- Mandatory security and structural comparison, before any object is removed.
+  -- Snapshot the public schema rather than only direct enum dependencies, so
+  -- policies on referencing tables and untouched privacy functions are covered.
+  -- Effective ACLs include grantor, grantee, privilege and grant option; sorted
+  -- textual ACL rows avoid treating order-only ACL changes as permission changes.
+  comparison_sql := $metadata$
+    SELECT 'relation' AS kind, c.relname::text AS name,
+      jsonb_build_object('kind', c.relkind, 'owner', c.relowner,
+        'rls', c.relrowsecurity, 'force_rls', c.relforcerowsecurity,
+        'options', c.reloptions, 'persistence', c.relpersistence,
+        'populated', c.relispopulated, 'tablespace', c.reltablespace,
+        'replica_identity', c.relreplident,
+        'comment', obj_description(c.oid, 'pg_class'),
+        'definition', CASE WHEN c.relkind IN ('v','m') THEN pg_get_viewdef(c.oid) ELSE NULL END,
+        'acl', (SELECT jsonb_agg(to_jsonb(x) ORDER BY x.grantor, x.grantee, x.privilege_type, x.is_grantable)
+                  FROM aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) x)) AS value
+      FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace
+        AND c.relkind IN ('r','p','v','m','f')
+    UNION ALL
+    SELECT 'column', c.relname::text || '.' || a.attname::text,
+      jsonb_build_object('position', a.attnum, 'type', format_type(a.atttypid, a.atttypmod),
+        'not_null', a.attnotnull, 'default', pg_get_expr(d.adbin, d.adrelid),
+        'generated', a.attgenerated, 'identity', a.attidentity,
+        'collation', a.attcollation, 'acl', a.attacl,
+        'comment', col_description(c.oid, a.attnum))
+      FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+      LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','p','v','m','f')
+        AND a.attnum > 0 AND NOT a.attisdropped
+    UNION ALL
+    SELECT 'policy', c.relname::text || ' / ' || p.polname::text,
+      jsonb_build_object('command', p.polcmd, 'permissive', p.polpermissive,
+        'roles', (SELECT jsonb_agg(ro ORDER BY ro) FROM unnest(p.polroles) ro),
+        'using', pg_get_expr(p.polqual, p.polrelid),
+        'check', pg_get_expr(p.polwithcheck, p.polrelid),
+        'comment', obj_description(p.oid, 'pg_policy'))
+      FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid
+      WHERE c.relnamespace = 'public'::regnamespace
+    UNION ALL
+    SELECT 'function', p.oid::regprocedure::text,
+      jsonb_build_object('owner', p.proowner, 'security_definer', p.prosecdef,
+        'settings', p.proconfig, 'volatility', p.provolatile, 'language', p.prolang,
+        'strict', p.proisstrict, 'leakproof', p.proleakproof, 'parallel', p.proparallel,
+        'cost', p.procost, 'rows', p.prorows, 'support', p.prosupport::text,
+        'definition', CASE WHEN p.prokind IN ('f','p') THEN pg_get_functiondef(p.oid) ELSE NULL END,
+        'comment', obj_description(p.oid, 'pg_proc'),
+        'acl', (SELECT jsonb_agg(to_jsonb(x) ORDER BY x.grantor, x.grantee, x.privilege_type, x.is_grantable)
+                  FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x))
+      FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+    UNION ALL
+    SELECT 'constraint', co.conrelid::regclass::text || '.' || co.conname::text,
+      jsonb_build_object('validated', co.convalidated, 'deferrable', co.condeferrable,
+        'deferred', co.condeferred, 'no_inherit', co.connoinherit,
+        'definition', pg_get_constraintdef(co.oid),
+        'comment', obj_description(co.oid, 'pg_constraint'))
+      FROM pg_constraint co WHERE co.connamespace = 'public'::regnamespace AND co.conrelid <> 0
+    UNION ALL
+    SELECT 'index', ic.relname::text,
+      jsonb_build_object('valid', i.indisvalid, 'ready', i.indisready, 'unique', i.indisunique,
+        'primary', i.indisprimary, 'clustered', i.indisclustered,
+        'replica_identity', i.indisreplident, 'owner', ic.relowner,
+        'options', ic.reloptions, 'tablespace', ic.reltablespace,
+        'definition', pg_get_indexdef(i.indexrelid), 'comment', obj_description(ic.oid, 'pg_class'))
+      FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid
+      WHERE ic.relnamespace = 'public'::regnamespace
+    UNION ALL
+    SELECT 'trigger', t.tgrelid::regclass::text || '.' || t.tgname::text,
+      jsonb_build_object('enabled', t.tgenabled, 'definition', pg_get_triggerdef(t.oid),
+        'comment', obj_description(t.oid, 'pg_trigger'))
+      FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+      WHERE c.relnamespace = 'public'::regnamespace AND NOT t.tgisinternal
+    UNION ALL
+    SELECT 'trigger_order', c.relname::text,
+      jsonb_agg(jsonb_build_object('name', t.tgname, 'type', t.tgtype) ORDER BY t.tgname)
+      FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+      WHERE c.relnamespace = 'public'::regnamespace AND NOT t.tgisinternal
+      GROUP BY c.relname
+    UNION ALL
+    SELECT 'enum_metadata', ty.typname::text,
+      jsonb_build_object('owner', ty.typowner, 'comment', obj_description(ty.oid, 'pg_type'),
+        'acl', (SELECT jsonb_agg(to_jsonb(x) ORDER BY x.grantor, x.grantee, x.privilege_type, x.is_grantable)
+                  FROM aclexplode(coalesce(ty.typacl, acldefault('T', ty.typowner))) x))
+      FROM pg_type ty WHERE ty.typnamespace = 'public'::regnamespace AND ty.typtype = 'e'
+    UNION ALL
+    SELECT 'schedule', j.jobid::text, to_jsonb(j) FROM cron.job j
+    UNION ALL
+    SELECT 'publication', pt.pubname::text || ' / ' || pt.schemaname::text || '.' || pt.tablename::text,
+      to_jsonb(pt) FROM pg_publication_tables pt WHERE pt.schemaname = 'public'
+  $metadata$;
+  CREATE TEMP TABLE c2_metadata (phase text, kind text, name text, value jsonb) ON COMMIT DROP;
+  EXECUTE 'INSERT INTO c2_metadata SELECT ''before'', m.* FROM (' || comparison_sql || ') m';
 
   -- Save exact policy definitions. All role lists, permissive/restrictive flags
   -- and conditions are restored; RLS itself stays enabled throughout.
@@ -154,6 +255,25 @@ BEGIN
     EXECUTE format('GRANT %s ON TYPE public.recommendation_visibility TO %s%s',v.privilege_type,CASE WHEN v.grantee=0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(v.grantee)) END,CASE WHEN v.is_grantable THEN ' WITH GRANT OPTION' ELSE '' END);
   END LOOP;
   DROP TYPE public.recommendation_visibility_c2_old RESTRICT;
+
+  -- Compare BEFORE allowing the transaction to finish. Enum OIDs/labels and
+  -- refreshed materialized-view data are intentional changes, not metadata.
+  EXECUTE 'INSERT INTO c2_metadata SELECT ''after'', m.* FROM (' || comparison_sql || ') m';
+  SELECT count(*), string_agg(d.kind || ':' || d.name, '; ' ORDER BY d.kind, d.name)
+    INTO difference_count, difference_names
+    FROM (
+      (SELECT kind, name, value FROM c2_metadata WHERE phase = 'before'
+       EXCEPT SELECT kind, name, value FROM c2_metadata WHERE phase = 'after')
+      UNION ALL
+      (SELECT kind, name, value FROM c2_metadata WHERE phase = 'after'
+       EXCEPT SELECT kind, name, value FROM c2_metadata WHERE phase = 'before')
+    ) d;
+  IF difference_count <> 0 THEN
+    RAISE EXCEPTION 'C2 security/structure mismatch (%): %', difference_count, left(difference_names, 1800);
+  END IF;
+  IF (SELECT count(*) FROM c2_metadata WHERE phase = 'before') < 500 THEN
+    RAISE EXCEPTION 'C2 metadata coverage unexpectedly small';
+  END IF;
 
   FOR r IN SELECT * FROM c2_rows LOOP
     EXECUTE format('SELECT md5(coalesce(string_agg(to_jsonb(t)::text, E''\n'' ORDER BY t.id), '''')) FROM public.%I t',r.name) INTO fingerprint;
