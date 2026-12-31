@@ -110,7 +110,8 @@ serve(async (req) => {
 
       // Check for recent journeys from similar users for this entity
       const { data: recentJourneys, error: journeyError } = await supabase
-        .from('user_entity_journeys')
+        // Filtered view: only journeys whose source review is published and Public.
+        .from('eligible_user_entity_journeys')
         .select(`
           id,
           to_entity_id,

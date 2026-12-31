@@ -507,40 +507,30 @@ Requirements:
             ? Math.min(fromSentiment + 2, 5) 
             : fromSentiment;
 
-          // Check if journey already exists for this user
-          const { data: existingJourney } = await supabaseClient
-            .from('user_entity_journeys')
-            .select('id')
-            .eq('user_id', review.user_id)
-            .eq('from_entity_id', review.entity_id)
-            .eq('to_entity_id', fullTargetEntity.id)
-            .maybeSingle();
+          // One step in the database: it re-checks that this review is still
+          // published, Public and unchanged since it was read above before it
+          // adds or refreshes the journey, so a late job can never restore a
+          // quote from an edited, Private or deleted review.
+          const { data: journeyOutcome, error: journeyError } = await supabaseClient.rpc('add_journey_from_review', {
+            p_review_id: review.id,
+            p_review_updated_at: review.updated_at,
+            p_to_entity_id: fullTargetEntity.id,
+            p_from_category: sourceEntity.type,
+            p_to_category: fullTargetEntity.type,
+            p_transition_type: rel.relationship_type,
+            p_from_sentiment: fromSentiment,
+            p_to_sentiment: toSentiment,
+            p_confidence: rel.confidence,
+            p_quote: rel.evidence_quote
+          });
 
-          if (!existingJourney) {
-            const { error: journeyError } = await supabaseClient
-              .from('user_entity_journeys')
-              .insert({
-                user_id: review.user_id,
-                from_entity_id: review.entity_id,
-                to_entity_id: fullTargetEntity.id,
-                from_category: sourceEntity.type,
-                to_category: fullTargetEntity.type,
-                from_entity_type: sourceEntity.type,
-                to_entity_type: fullTargetEntity.type,
-                transition_type: rel.relationship_type,
-                from_sentiment: fromSentiment,
-                to_sentiment: toSentiment,
-                evidence_text: rel.evidence_quote,
-                source_review_id: review.id,
-                confidence: rel.confidence
-              });
-
-            if (journeyError) {
-              console.error(`${PHASE_TAG}[runId=${runId}] Error creating journey:`, journeyError);
-            } else {
-              journeysCreated++;
-              console.log(`${PHASE_TAG}[runId=${runId}] Created journey: ${sourceEntityName} → ${targetEntityName} (${rel.relationship_type})`);
-            }
+          if (journeyError) {
+            console.error(`${PHASE_TAG}[runId=${runId}] Error creating journey:`, journeyError.message);
+          } else if (journeyOutcome === 'inserted') {
+            journeysCreated++;
+            console.log(`${PHASE_TAG}[runId=${runId}] Created journey: ${sourceEntityName} → ${targetEntityName} (${rel.relationship_type})`);
+          } else if (journeyOutcome === 'stale') {
+            console.log(`${PHASE_TAG}[runId=${runId}] Review changed or is no longer Public - journey not saved`);
           }
 
           // ========================================

@@ -55,14 +55,16 @@ serve(async (req) => {
       const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
       
       const { data: relevantJourneys } = await supabase
-        .from('user_entity_journeys')
+        // Filtered view: the service role bypasses row-level security, and a
+        // journey is shared only while its source review is published and
+        // Public. The copied quote is not read here at all.
+        .from('eligible_user_entity_journeys')
         .select(`
           id,
           from_entity_id,
           to_entity_id,
           transition_type,
-          confidence,
-          evidence_text
+          confidence
         `)
         .in('from_entity_id', entityIds)
         .neq('user_id', user_id)

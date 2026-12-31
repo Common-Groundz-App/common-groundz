@@ -4348,6 +4348,104 @@ export type Database = {
           },
         ]
       }
+      eligible_user_entity_journeys: {
+        Row: {
+          confidence: number | null
+          created_at: string | null
+          evidence_text: string | null
+          from_category: string | null
+          from_entity_id: string | null
+          from_entity_type: string | null
+          from_sentiment: number | null
+          id: string | null
+          source_review_id: string | null
+          to_category: string | null
+          to_entity_id: string | null
+          to_entity_type: string | null
+          to_sentiment: number | null
+          transition_type: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          confidence?: number | null
+          created_at?: string | null
+          evidence_text?: string | null
+          from_category?: string | null
+          from_entity_id?: string | null
+          from_entity_type?: string | null
+          from_sentiment?: number | null
+          id?: string | null
+          source_review_id?: string | null
+          to_category?: string | null
+          to_entity_id?: string | null
+          to_entity_type?: string | null
+          to_sentiment?: number | null
+          transition_type?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          confidence?: number | null
+          created_at?: string | null
+          evidence_text?: string | null
+          from_category?: string | null
+          from_entity_id?: string | null
+          from_entity_type?: string | null
+          from_sentiment?: number | null
+          id?: string | null
+          source_review_id?: string | null
+          to_category?: string | null
+          to_entity_id?: string | null
+          to_entity_type?: string | null
+          to_sentiment?: number | null
+          transition_type?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_entity_journeys_from_entity_id_fkey"
+            columns: ["from_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_entity_journeys_from_entity_id_fkey"
+            columns: ["from_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entity_stats_v2"
+            referencedColumns: ["entity_id"]
+          },
+          {
+            foreignKeyName: "user_entity_journeys_source_review_id_fkey"
+            columns: ["source_review_id"]
+            isOneToOne: false
+            referencedRelation: "reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_entity_journeys_to_entity_id_fkey"
+            columns: ["to_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_entity_journeys_to_entity_id_fkey"
+            columns: ["to_entity_id"]
+            isOneToOne: false
+            referencedRelation: "entity_stats_v2"
+            referencedColumns: ["entity_id"]
+          },
+          {
+            foreignKeyName: "user_entity_journeys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       entity_stats_v2: {
         Row: {
           average_rating: number | null
@@ -4369,6 +4467,21 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      add_journey_from_review: {
+        Args: {
+          p_confidence: number
+          p_from_category: string
+          p_from_sentiment: number
+          p_quote: string
+          p_review_id: string
+          p_review_updated_at: string
+          p_to_category: string
+          p_to_entity_id: string
+          p_to_sentiment: number
+          p_transition_type: string
+        }
+        Returns: string
       }
       add_relationship_source: {
         Args: {

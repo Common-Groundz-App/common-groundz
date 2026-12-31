@@ -55,7 +55,7 @@ async function classifyUserDataRichness(
   
   const [stuffResult, journeysResult, routinesResult, reviewsResult] = await Promise.all([
     supabaseClient.from('user_stuff').select('id', { count: 'exact', head: true }).eq('user_id', userId),
-    supabaseClient.from('user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+    supabaseClient.from('eligible_user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userId),
     supabaseClient.from('user_routines').select('id', { count: 'exact', head: true }).eq('user_id', userId),
     supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'published').eq('visibility', 'public')
   ]);
@@ -104,8 +104,8 @@ async function checkAvailableData(
     supabaseClient.from('user_stuff').select('id', { count: 'exact', head: true }).eq('user_id', userBId),
     supabaseClient.from('user_routines').select('id', { count: 'exact', head: true }).eq('user_id', userAId),
     supabaseClient.from('user_routines').select('id', { count: 'exact', head: true }).eq('user_id', userBId),
-    supabaseClient.from('user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userAId),
-    supabaseClient.from('user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userBId),
+    supabaseClient.from('eligible_user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userAId),
+    supabaseClient.from('eligible_user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userBId),
     supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userAId).eq('status', 'published').eq('visibility', 'public'),
     supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userBId).eq('status', 'published').eq('visibility', 'public')
   ]);
@@ -288,8 +288,8 @@ async function calculateJourneyAlignment(
   userBId: string
 ): Promise<{ score: number; identicalJourneys: number; divergentPaths: number }> {
   const [journeysA, journeysB] = await Promise.all([
-    supabaseClient.from('user_entity_journeys').select('from_entity_id, to_entity_id, transition_type').eq('user_id', userAId),
-    supabaseClient.from('user_entity_journeys').select('from_entity_id, to_entity_id, transition_type').eq('user_id', userBId)
+    supabaseClient.from('eligible_user_entity_journeys').select('from_entity_id, to_entity_id, transition_type').eq('user_id', userAId),
+    supabaseClient.from('eligible_user_entity_journeys').select('from_entity_id, to_entity_id, transition_type').eq('user_id', userBId)
   ]);
 
   if (!journeysA.data?.length || !journeysB.data?.length) {

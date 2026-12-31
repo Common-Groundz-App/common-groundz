@@ -281,7 +281,8 @@ serve(async (req) => {
 
     // Step 3: Fetch journeys from similar users
     let journeyQuery = supabase
-      .from('user_entity_journeys')
+      // Filtered view: only journeys whose source review is published and Public.
+      .from('eligible_user_entity_journeys')
       .select(`
         id,
         user_id,
