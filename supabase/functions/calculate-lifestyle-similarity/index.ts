@@ -56,7 +56,7 @@ async function classifyUserDataRichness(
     supabaseClient.from('user_stuff').select('id', { count: 'exact', head: true }).eq('user_id', userId),
     supabaseClient.from('user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userId),
     supabaseClient.from('user_routines').select('id', { count: 'exact', head: true }).eq('user_id', userId),
-    supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userId)
+    supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'published').eq('visibility', 'public')
   ]);
 
   const counts: UserDataCounts = {
@@ -105,8 +105,8 @@ async function checkAvailableData(
     supabaseClient.from('user_routines').select('id', { count: 'exact', head: true }).eq('user_id', userBId),
     supabaseClient.from('user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userAId),
     supabaseClient.from('user_entity_journeys').select('id', { count: 'exact', head: true }).eq('user_id', userBId),
-    supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userAId),
-    supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userBId)
+    supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userAId).eq('status', 'published').eq('visibility', 'public'),
+    supabaseClient.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', userBId).eq('status', 'published').eq('visibility', 'public')
   ]);
 
   return {
@@ -386,7 +386,9 @@ async function calculateRatingPatterns(
   return similarityResult === null ? null : similarityResult;
 }
 
-// Calculate category preferences similarity
+// Calculate category preferences similarity.
+// Scores are stored about pairs of people, so only published, Public reviews
+// count here and in the richness counts above; Private reviews never move them.
 async function calculateCategoryPreferences(
   supabaseClient: any,
   userAId: string,
@@ -394,8 +396,8 @@ async function calculateCategoryPreferences(
 ): Promise<number> {
   // Get category distribution from reviews and stuff
   const [reviewsA, reviewsB, stuffA, stuffB] = await Promise.all([
-    supabaseClient.from('reviews').select('category').eq('user_id', userAId),
-    supabaseClient.from('reviews').select('category').eq('user_id', userBId),
+    supabaseClient.from('reviews').select('category').eq('user_id', userAId).eq('status', 'published').eq('visibility', 'public'),
+    supabaseClient.from('reviews').select('category').eq('user_id', userBId).eq('status', 'published').eq('visibility', 'public'),
     supabaseClient.from('user_stuff').select('category').eq('user_id', userAId),
     supabaseClient.from('user_stuff').select('category').eq('user_id', userBId)
   ]);

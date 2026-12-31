@@ -72,10 +72,44 @@ serve(async (req) => {
 
     console.log(`Processing ${texts.length} texts with types:`, texts.map(t => t.type));
 
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Reviews: only published, Public reviews are embedded. The check runs
+    // before the text leaves for the embedding provider, so a Private review is
+    // neither sent out nor stored. (A database trigger enforces the same rule on
+    // the stored column.) Non-UUID ids are search queries, not saved reviews.
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isSavedReview = (item: TextInput) => item.type === 'review' && UUID_RE.test(String(item.id));
+    const savedReviewIds = [...new Set(texts.filter(isSavedReview).map(t => t.id))];
+    const eligibleReviewIds = new Set<string>();
+    if (savedReviewIds.length > 0) {
+      const { data: eligible, error: eligibleError } = await supabaseClient
+        .from('reviews')
+        .select('id')
+        .in('id', savedReviewIds)
+        .eq('status', 'published')
+        .eq('visibility', 'public');
+      if (eligibleError) {
+        console.error('Failed to check review eligibility:', eligibleError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to check review eligibility' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      for (const row of eligible ?? []) eligibleReviewIds.add(String(row.id).toLowerCase());
+    }
+    const isIneligibleReview = (item: TextInput) =>
+      isSavedReview(item) && !eligibleReviewIds.has(String(item.id).toLowerCase());
+
     // Preprocess texts based on content type
     const preprocessedTexts = texts.map(item => {
+      if (isIneligibleReview(item)) {
+        return { id: item.id, text: null, type: item.type, reason: 'Review is not eligible for embedding' };
+      }
       if (!item.content || item.content.trim().length === 0) {
-        return { id: item.id, text: null, type: item.type };
+        return { id: item.id, text: null, type: item.type, reason: 'Empty content provided' };
       }
 
       let processedText = item.content;
@@ -96,14 +130,14 @@ serve(async (req) => {
           break;
       }
 
-      return { id: item.id, text: processedText, type: item.type };
+      return { id: item.id, text: processedText, type: item.type, reason: null };
     });
 
     // Filter out empty texts and track errors
     const validTexts = preprocessedTexts.filter(item => item.text !== null);
     const errors: ErrorResult[] = preprocessedTexts
       .filter(item => item.text === null)
-      .map(item => ({ id: item.id, error: 'Empty content provided' }));
+      .map(item => ({ id: item.id, error: item.reason ?? 'Empty content provided' }));
 
     if (validTexts.length === 0) {
       return new Response(
@@ -170,10 +204,6 @@ serve(async (req) => {
     console.log(`Successfully generated ${embeddings.length} embeddings in ${duration}ms`);
 
     // Save embeddings back to the database
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
-
     const saveResults = [];
     for (const embedding of embeddings) {
       try {

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { requireAdminOrService } from '../_shared/callerAuth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -72,6 +73,15 @@ serve(async (req) => {
   const runId = crypto.randomUUID().substring(0, 8);
 
   try {
+    // Service-role function: decide who may run it before reading anything.
+    const caller = await requireAdminOrService(req);
+    if (!caller.ok) {
+      return new Response(
+        JSON.stringify({ error: caller.error }),
+        { status: caller.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
     if (!geminiApiKey) {
       throw new Error('GEMINI_API_KEY not configured');
@@ -96,7 +106,11 @@ serve(async (req) => {
           review_updates (id, comment, rating, created_at)
         `)
         .eq('id', reviewId)
-        .single();
+        // Relationships are shared with everyone, so only Public reviews feed
+        // them; the service role bypasses row-level security.
+        .eq('status', 'published')
+        .eq('visibility', 'public')
+        .maybeSingle();
 
       if (error || !review) throw new Error('Review not found');
       reviewsToProcess = [review];
@@ -108,6 +122,8 @@ serve(async (req) => {
           review_updates (id, comment, rating, created_at)
         `)
         .not('entity_id', 'is', null)
+        .eq('status', 'published')
+        .eq('visibility', 'public')
         .order('created_at', { ascending: false });
 
       if (skipProcessed && !dryRun) {

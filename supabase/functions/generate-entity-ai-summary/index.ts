@@ -1,5 +1,6 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { requireAdminOrService } from '../_shared/callerAuth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -33,6 +34,15 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Service-role function: decide who may run it before reading anything.
+    const caller = await requireAdminOrService(req);
+    if (!caller.ok) {
+      return new Response(
+        JSON.stringify({ error: caller.error }),
+        { status: caller.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { entityId } = await req.json();
 
     if (!entityId) {
@@ -83,13 +93,16 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Fetch all dynamic reviews for this entity
+    // Fetch all dynamic reviews for this entity. The summary is shown to
+    // everyone, so only Public reviews may feed it; the service role bypasses
+    // row-level security, which makes this filter the only privacy gate.
     const { data: reviews, error: reviewsError } = await supabase
       .from('reviews')
       .select('id, title, description, rating, created_at, user_id')
       .eq('entity_id', entityId)
       .eq('has_timeline', true)
       .eq('status', 'published')
+      .eq('visibility', 'public')
       .order('created_at', { ascending: true });
 
     if (reviewsError) {

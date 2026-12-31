@@ -1,5 +1,6 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { requireAdminOrService } from '../_shared/callerAuth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -30,6 +31,15 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Service-role function: decide who may run it before reading anything.
+    const caller = await requireAdminOrService(req);
+    if (!caller.ok) {
+      return new Response(
+        JSON.stringify({ error: caller.error }),
+        { status: caller.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { reviewId } = await req.json();
 
     if (!reviewId) {
@@ -45,15 +55,28 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    // Check if summary was recently generated (within last 24 hours)
-    const { data: existingReview } = await supabase
+    // Only published, Public reviews are summarised: the service role bypasses
+    // row-level security, so this filter is the only privacy gate, and the text
+    // is sent to an outside AI provider.
+    const { data: review, error: reviewError } = await supabase
       .from('reviews')
-      .select('ai_summary, ai_summary_last_generated_at')
+      .select('id, title, description, rating, created_at, ai_summary_last_generated_at')
       .eq('id', reviewId)
-      .single();
+      .eq('status', 'published')
+      .eq('visibility', 'public')
+      .maybeSingle();
 
-    if (existingReview?.ai_summary_last_generated_at) {
-      const lastGenerated = new Date(existingReview.ai_summary_last_generated_at);
+    if (reviewError || !review) {
+      if (reviewError) console.error('Error fetching review:', reviewError);
+      return new Response(
+        JSON.stringify({ error: 'Review not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if summary was recently generated (within last 24 hours)
+    if (review.ai_summary_last_generated_at) {
+      const lastGenerated = new Date(review.ai_summary_last_generated_at);
       const hoursAgo = (Date.now() - lastGenerated.getTime()) / (1000 * 60 * 60);
       
       if (hoursAgo < 24) {
@@ -63,21 +86,6 @@ Deno.serve(async (req) => {
           { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-    }
-
-    // Fetch review data
-    const { data: review, error: reviewError } = await supabase
-      .from('reviews')
-      .select('id, title, description, rating, created_at')
-      .eq('id', reviewId)
-      .single();
-
-    if (reviewError || !review) {
-      console.error('Error fetching review:', reviewError);
-      return new Response(
-        JSON.stringify({ error: 'Review not found' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
     }
 
     // Fetch timeline updates

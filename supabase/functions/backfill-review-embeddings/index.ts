@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { requireAdminOrService } from '../_shared/callerAuth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,6 +25,15 @@ serve(async (req) => {
   console.log('backfill-review-embeddings: Started');
 
   try {
+    // Service-role function: decide who may run it before reading anything.
+    const caller = await requireAdminOrService(req);
+    if (!caller.ok) {
+      return new Response(
+        JSON.stringify({ error: caller.error }),
+        { status: caller.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
@@ -48,6 +58,9 @@ serve(async (req) => {
         user_id,
         entities(id, name, description, type, venue)
       `)
+      // Only published, Public reviews are ever embedded.
+      .eq('status', 'published')
+      .eq('visibility', 'public')
       .order('created_at', { ascending: false });
 
     if (!forceRegenerate) {
@@ -153,6 +166,8 @@ serve(async (req) => {
     const { count: remainingCount } = await supabaseClient
       .from('reviews')
       .select('id', { count: 'exact', head: true })
+      .eq('status', 'published')
+      .eq('visibility', 'public')
       .is('embedding', null);
 
     const duration = Date.now() - startTime;

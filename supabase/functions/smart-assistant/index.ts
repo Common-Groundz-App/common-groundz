@@ -1139,6 +1139,9 @@ async function searchReviewsSemantic(
             id, title, description, rating, category, venue, user_id, entity_id, created_at,
             entities!inner(id, name, type, slug, description, venue)
           `)
+          // Other people's reviews: Public only (service role bypasses RLS).
+          .eq('status', 'published')
+          .eq('visibility', 'public')
           .limit(limit * 2);  // Fetch more to allow filtering
 
         // Search in title, description, venue, or entity name
@@ -1183,7 +1186,8 @@ async function searchReviewsSemantic(
             entities!inner(id, name, type, slug, description, venue)
           `)
           .in('category', searchableCategories)
-
+          .eq('status', 'published')
+          .eq('visibility', 'public')
           .order('rating', { ascending: false })
           .limit(limit);
 
@@ -1316,6 +1320,9 @@ async function findSimilarUsers(
             .from('reviews')
             .select('entity_id')
             .eq('user_id', profile.id)
+            // Another person's reviews: Public only.
+            .eq('status', 'published')
+            .eq('visibility', 'public')
             .in('entity_id', currentUserEntityIds)
             .limit(5);
 
@@ -1757,6 +1764,9 @@ async function extractOutcomeSignals(
       .select('id, rating, latest_rating, has_timeline, timeline_count')
       .eq('user_id', userId)
       .eq('entity_id', entityId)
+      // Called for similar users, not the caller: Public reviews only.
+      .eq('status', 'published')
+      .eq('visibility', 'public')
       .maybeSingle();
     
     const hasTimeline = review?.has_timeline || false;
