@@ -95,6 +95,16 @@ rows between the independent reads. Its definition, indexes, permissions and sch
 are unchanged; `cron.job_run_details` confirms the existing hourly refresh successfully
 ran at 08:05, 09:05, 10:05, 11:05 and 12:05 UTC. Do not claim its contents stayed identical.
 
+### Checks performed this turn
+
+- Revised migration and literal-rollback draft: outer SQL and PL/pgSQL syntax checks passed.
+- Existing targeted regressions: **6 files, 54 passed** (search privacy, server read privacy,
+  derived-data authorization, Journey protection, search-scope isolation and authoring visibility).
+- These tests are not live runtime validation of the converted enum schema. That validation
+  remains blocked; no passing C2 rehearsal, full-suite or production-build claim is made.
+- Only draft SQL, review notes, roadmap and project approval memory changed. No app code,
+  Edge Function, generated type or historical migration was edited; no website publishing.
+
 ### Remaining gates (strictly C2)
 
 1. Prove the literal rollback executor's transaction/no-independent-commit behaviour.
