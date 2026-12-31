@@ -325,8 +325,11 @@ serve(async (req) => {
     console.log(`[Phase5][${runId}] Found ${journeys?.length || 0} journeys from similar users`);
 
     // Step 4: Get global product_relationships for fallback
+    // Read through the filtered view: the service role bypasses row-level
+    // security, and a relationship counts only while its source reviews are
+    // published and Public.
     let relationshipsQuery = supabase
-      .from('product_relationships')
+      .from('eligible_product_relationships')
       .select('entity_a_id, entity_b_id, relationship_type, consensus_count, avg_confidence')
       .gt('consensus_count', 0)
       .order('consensus_count', { ascending: false })

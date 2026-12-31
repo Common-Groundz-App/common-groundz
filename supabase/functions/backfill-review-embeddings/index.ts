@@ -115,7 +115,9 @@ serve(async (req) => {
       return {
         id: review.id,
         content,
-        type: 'review' as const
+        type: 'review' as const,
+        // The embedding is stored only if the review still has this text.
+        source: { title: review.title ?? null, description: review.description ?? null }
       };
     });
 

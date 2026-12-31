@@ -594,21 +594,33 @@ Use the extract_scoped_memories function to structure your response.`;
     // Generate embeddings (non-blocking, best effort)
     try {
       console.log("[update-user-memory] Calling generate-embeddings");
-      const embeddingResult = await supabaseClient.functions.invoke("generate-embeddings", {
-        body: {
-          texts: [
-            {
-              id: memoryRecord.id,
-              content: memorySummary,
-              type: "memory",
-            },
-          ],
+      // The embedding worker only accepts backend callers, so this call is
+      // made with the service role key (never the signed-in user's token).
+      const embeddingResponse = await fetch(
+        `${Deno.env.get("SUPABASE_URL")}/functions/v1/generate-embeddings`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          },
+          body: JSON.stringify({
+            texts: [
+              {
+                id: memoryRecord.id,
+                content: memorySummary,
+                type: "memory",
+              },
+            ],
+          }),
         },
-      });
+      );
 
-      if (embeddingResult.error) {
-        console.warn("[update-user-memory] Embedding generation failed (non-critical):", embeddingResult.error);
+      if (!embeddingResponse.ok) {
+        await embeddingResponse.text();
+        console.warn("[update-user-memory] Embedding generation failed (non-critical):", embeddingResponse.status);
       } else {
+        await embeddingResponse.text();
         console.log("[update-user-memory] Embeddings generated successfully");
       }
     } catch (embeddingError) {

@@ -102,7 +102,7 @@ serve(async (req) => {
       const { data: review, error } = await supabaseClient
         .from('reviews')
         .select(`
-          id, entity_id, title, description, user_id, rating,
+          id, entity_id, title, description, user_id, rating, updated_at,
           review_updates (id, comment, rating, created_at)
         `)
         .eq('id', reviewId)
@@ -118,7 +118,7 @@ serve(async (req) => {
       let query = supabaseClient
         .from('reviews')
         .select(`
-          id, entity_id, title, description, user_id, rating,
+          id, entity_id, title, description, user_id, rating, updated_at,
           review_updates (id, comment, rating, created_at)
         `)
         .not('entity_id', 'is', null)
@@ -132,8 +132,12 @@ serve(async (req) => {
           .select('metadata')
           .not('metadata->review_id', 'is', null);
 
+        // Every review that already contributes to a relationship.
         const processedReviewIds = new Set(
-          processedReviews?.map(r => r.metadata?.review_id).filter(Boolean) || []
+          (processedReviews || []).flatMap(r => [
+            r.metadata?.review_id,
+            ...Object.keys(r.metadata?.source_reviews || {})
+          ]).filter(Boolean)
         );
 
         if (processedReviewIds.size > 0) {
@@ -542,39 +546,37 @@ Requirements:
           // ========================================
           // PHASE 3.3: Consensus tracking in product_relationships
           // ========================================
-          const { data: existingRel } = await supabaseClient
-            .from('product_relationships')
-            .select('id, consensus_count, avg_confidence, confidence_score')
-            .eq('entity_a_id', review.entity_id)
-            .eq('entity_b_id', fullTargetEntity.id)
-            .eq('relationship_type', rel.relationship_type)
-            .maybeSingle();
-
-          if (existingRel) {
-            // Relationship exists - update consensus
-            const currentConsensus = existingRel.consensus_count || 1;
-            const currentAvgConfidence = existingRel.avg_confidence || existingRel.confidence_score || 0.5;
-            
-            const newCount = currentConsensus + 1;
-            const newAvgConfidence = ((currentAvgConfidence * currentConsensus) + rel.confidence) / newCount;
-
-            const { error: updateError } = await supabaseClient
-              .from('product_relationships')
-              .update({
-                consensus_count: newCount,
-                avg_confidence: newAvgConfidence,
-                last_confirmed_at: new Date().toISOString(),
-                confirmation_count: (existingRel.confirmation_count || 0) + 1
-              })
-              .eq('id', existingRel.id);
-
-            if (updateError) {
-              console.error(`${PHASE_TAG}[runId=${runId}] Error updating consensus:`, updateError);
-            } else {
-              consensusUpdated++;
-              console.log(`${PHASE_TAG}[runId=${runId}] Updated consensus: ${newCount} users, avg confidence: ${newAvgConfidence.toFixed(2)}`);
+          // One step in the database: it re-checks that this review is still
+          // published, Public and unchanged since it was read above, records
+          // the contribution with that version, and recomputes the count,
+          // average confidence and quote from all remaining source reviews.
+          const { data: outcome, error: sourceError } = await supabaseClient.rpc('add_relationship_source', {
+            p_entity_a_id: review.entity_id,
+            p_entity_b_id: fullTargetEntity.id,
+            p_relationship_type: rel.relationship_type,
+            p_category: sourceEntity.type,
+            p_review_id: review.id,
+            p_review_updated_at: review.updated_at,
+            p_confidence: rel.confidence,
+            p_quote: rel.evidence_quote,
+            p_extra: {
+              extracted_at: new Date().toISOString(),
+              processing_mode: batchMode ? 'batch' : 'single',
+              combined_text_length: combinedText.length,
+              update_count: review.review_updates?.length || 0,
+              matching_mode: MATCHING_MODE,
+              run_id: runId
             }
+          });
 
+          if (sourceError) {
+            // Includes the review having changed or become ineligible meanwhile.
+            console.error(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] Relationship not saved:`, sourceError.message);
+            errorCount++;
+          } else if (outcome === 'unchanged') {
+            console.log(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] Review already counted, skipping`);
+          } else {
+            if (outcome === 'updated') consensusUpdated++;
             extractedRelationships.push({
               source_entity_id: review.entity_id,
               source_entity_name: sourceEntityName,
@@ -583,54 +585,9 @@ Requirements:
               relationship_type: rel.relationship_type,
               confidence: rel.confidence,
               evidence: rel.evidence_quote,
-              consensus_updated: true,
-              new_consensus_count: newCount
+              ...(outcome === 'updated' ? { consensus_updated: true } : { new_relationship: true })
             });
-          } else {
-            // New relationship - insert with initial consensus
-            const { error: insertError } = await supabaseClient
-              .from('product_relationships')
-              .insert({
-                entity_a_id: review.entity_id,
-                entity_b_id: fullTargetEntity.id,
-                relationship_type: rel.relationship_type,
-                confidence_score: rel.confidence,
-                evidence_text: rel.evidence_quote,
-                discovered_from_user_id: review.user_id,
-                consensus_count: 1,
-                avg_confidence: rel.confidence,
-                category: sourceEntity.type,
-                metadata: {
-                  review_id: review.id,
-                  extracted_at: new Date().toISOString(),
-                  processing_mode: batchMode ? 'batch' : 'single',
-                  combined_text_length: combinedText.length,
-                  update_count: review.review_updates?.length || 0,
-                  matching_mode: MATCHING_MODE,
-                  run_id: runId
-                }
-              });
-
-            if (insertError) {
-              if (insertError.code === '23505') {
-                console.log(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] Duplicate (unique constraint), skipping`);
-              } else {
-                console.error(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] Insert error:`, insertError);
-                errorCount++;
-              }
-            } else {
-              extractedRelationships.push({
-                source_entity_id: review.entity_id,
-                source_entity_name: sourceEntityName,
-                target_entity_id: fullTargetEntity.id,
-                target_entity_name: targetEntityName,
-                relationship_type: rel.relationship_type,
-                confidence: rel.confidence,
-                evidence: rel.evidence_quote,
-                new_relationship: true
-              });
-              console.log(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] ✅ Inserted new relationship: ${rel.relationship_type} → ${fullTargetEntity.name}`);
-            }
+            console.log(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] ✅ ${outcome === 'updated' ? 'Added source to' : 'Inserted'} relationship: ${rel.relationship_type} → ${fullTargetEntity.name}`);
           }
         }
 

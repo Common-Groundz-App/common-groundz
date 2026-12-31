@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeToReviewBucket } from "../_shared/reviewCategoryBuckets.ts";
+import { requireSelfAdminOrService } from "../_shared/callerAuth.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -469,8 +470,21 @@ serve(async (req) => {
 
     const { userId, limit = 20, forceRecalculate = false } = await req.json();
 
-    if (!userId) {
-      throw new Error('userId is required');
+    if (!userId || typeof userId !== 'string') {
+      return new Response(JSON.stringify({ error: 'userId is required' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    // Scores may only be calculated for the caller's own account, by an admin,
+    // or by another backend function. Decided before any data is read.
+    const caller = await requireSelfAdminOrService(req, userId);
+    if (!caller.ok) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
 
     console.log(`[Phase4][${runId}] Calculating similarities for user ${userId}, limit: ${limit}`);

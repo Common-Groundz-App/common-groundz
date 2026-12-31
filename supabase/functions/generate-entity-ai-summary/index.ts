@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
     // row-level security, which makes this filter the only privacy gate.
     const { data: reviews, error: reviewsError } = await supabase
       .from('reviews')
-      .select('id, title, description, rating, created_at, user_id')
+      .select('id, title, description, rating, created_at, updated_at, user_id')
       .eq('entity_id', entityId)
       .eq('has_timeline', true)
       .eq('status', 'published')
@@ -198,21 +198,28 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Update entity with AI summary
-    const { error: updateError } = await supabase
-      .from('entities')
-      .update({
-        ai_dynamic_review_summary: summary.text,
-        ai_dynamic_review_summary_last_generated_at: new Date().toISOString(),
-        ai_dynamic_review_summary_model_used: summary.model
-      })
-      .eq('id', entityId);
+    // Save through the version-checked routine: it stores the summary only if
+    // every review it was built from is still published, Public and unchanged
+    // since it was read above (timeline changes touch their review too).
+    const { data: stored, error: updateError } = await supabase.rpc('store_entity_ai_summary', {
+      p_entity_id: entityId,
+      p_summary: summary.text,
+      p_model: summary.model,
+      p_sources: reviews.map((r: any) => ({ id: r.id, updated_at: r.updated_at })),
+    });
 
     if (updateError) {
       console.error('Error updating entity with AI summary:', updateError);
       return new Response(
         JSON.stringify({ error: 'Failed to save AI summary' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (stored !== true) {
+      return new Response(
+        JSON.stringify({ error: 'A review changed while the summary was being written. Please try again.' }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 

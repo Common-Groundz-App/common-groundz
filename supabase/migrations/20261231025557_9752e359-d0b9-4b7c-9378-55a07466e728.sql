@@ -1,0 +1,1 @@
+ALTER FUNCTION public.relationship_sources_eligible(jsonb) SECURITY INVOKER;

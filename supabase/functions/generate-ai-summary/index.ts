@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     // is sent to an outside AI provider.
     const { data: review, error: reviewError } = await supabase
       .from('reviews')
-      .select('id, title, description, rating, created_at, ai_summary_last_generated_at')
+      .select('id, title, description, rating, created_at, updated_at, ai_summary_last_generated_at')
       .eq('id', reviewId)
       .eq('status', 'published')
       .eq('visibility', 'public')
@@ -113,21 +113,28 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Update review with AI summary
-    const { error: updateError } = await supabase
-      .from('reviews')
-      .update({
-        ai_summary: summary.text,
-        ai_summary_last_generated_at: new Date().toISOString(),
-        ai_summary_model_used: summary.model
-      })
-      .eq('id', reviewId);
+    // Save through the version-checked routine: it stores the summary only if
+    // the review is still published, Public and unchanged since it was read
+    // above, so a slow job can never restore a summary of older content.
+    const { data: stored, error: updateError } = await supabase.rpc('store_review_ai_summary', {
+      p_review_id: reviewId,
+      p_summary: summary.text,
+      p_model: summary.model,
+      p_review_updated_at: review.updated_at,
+    });
 
     if (updateError) {
       console.error('Error updating review with AI summary:', updateError);
       return new Response(
         JSON.stringify({ error: 'Failed to save AI summary' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (stored !== true) {
+      return new Response(
+        JSON.stringify({ error: 'The review changed while the summary was being written. Please try again.' }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 

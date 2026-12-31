@@ -79,6 +79,7 @@ const nodeIncludes = [
   'src/services/review/__tests__/hubReviews.test.ts',
   'src/services/__tests__/searchReviewPrivacy.test.ts',
   'src/services/__tests__/reviewPrivacyServerReads.test.ts',
+  'src/services/__tests__/derivedDataAuthorization.test.ts',
   'src/services/review/__tests__/reviewChangeEvents.test.ts',
   'src/services/__tests__/externalEntityImport.test.ts',
   'src/components/profile/reviews/__tests__/questionnaireVocabularyLint.test.ts',
