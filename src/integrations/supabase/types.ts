@@ -4279,6 +4279,75 @@ export type Database = {
       }
     }
     Views: {
+      eligible_product_relationships: {
+        Row: {
+          avg_confidence: number | null
+          category: string | null
+          confidence_score: number | null
+          consensus_count: number | null
+          created_at: string | null
+          entity_a_id: string | null
+          entity_b_id: string | null
+          id: string | null
+          last_confirmed_at: string | null
+          relationship_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avg_confidence?: number | null
+          category?: string | null
+          confidence_score?: number | null
+          consensus_count?: number | null
+          created_at?: string | null
+          entity_a_id?: string | null
+          entity_b_id?: string | null
+          id?: string | null
+          last_confirmed_at?: string | null
+          relationship_type?: string | null
+        }
+        Update: {
+          avg_confidence?: number | null
+          category?: string | null
+          confidence_score?: number | null
+          consensus_count?: number | null
+          created_at?: string | null
+          entity_a_id?: string | null
+          entity_b_id?: string | null
+          id?: string | null
+          last_confirmed_at?: string | null
+          relationship_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_relationships_entity_a_id_fkey"
+            columns: ["entity_a_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_relationships_entity_a_id_fkey"
+            columns: ["entity_a_id"]
+            isOneToOne: false
+            referencedRelation: "entity_stats_v2"
+            referencedColumns: ["entity_id"]
+          },
+          {
+            foreignKeyName: "product_relationships_entity_b_id_fkey"
+            columns: ["entity_b_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_relationships_entity_b_id_fkey"
+            columns: ["entity_b_id"]
+            isOneToOne: false
+            referencedRelation: "entity_stats_v2"
+            referencedColumns: ["entity_id"]
+          },
+        ]
+      }
       entity_stats_v2: {
         Row: {
           average_rating: number | null
@@ -4300,6 +4369,20 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      add_relationship_source: {
+        Args: {
+          p_category: string
+          p_confidence: number
+          p_entity_a_id: string
+          p_entity_b_id: string
+          p_extra?: Json
+          p_quote: string
+          p_relationship_type: string
+          p_review_id: string
+          p_review_updated_at: string
+        }
+        Returns: string
       }
       admin_delete_review_update: {
         Args: { p_update_id: string }
@@ -4611,6 +4694,18 @@ export type Database = {
         Returns: undefined
       }
       delete_review_thread: { Args: { p_review_id: string }; Returns: Json }
+      derived_clear_entity_summary: {
+        Args: { p_entity_id: string }
+        Returns: undefined
+      }
+      derived_clear_user_similarities: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      derived_prune_relationship_sources: {
+        Args: { p_review_id?: string }
+        Returns: number
+      }
       detect_potential_duplicates:
         | {
             Args: Record<PropertyKey, never>
@@ -4657,7 +4752,12 @@ export type Database = {
         }[]
       }
       generate_embedding_async: {
-        Args: { content_text: string; content_type: string; record_id: string }
+        Args: {
+          content_text: string
+          content_type: string
+          record_id: string
+          source?: Json
+        }
         Returns: undefined
       }
       generate_entity_slug:
@@ -5254,6 +5354,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      is_valid_embedding_request: {
+        Args: {
+          p_content_sha256: string
+          p_content_type: string
+          p_record_id: string
+          p_signature: string
+          p_timestamp: string
+        }
+        Returns: boolean
+      }
       is_valid_influence_cron_secret: {
         Args: { p_presented: string }
         Returns: boolean
@@ -5614,6 +5724,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      relationship_sources_eligible: {
+        Args: { p_metadata: Json }
+        Returns: boolean
+      }
       repair_hashtag_relationships: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -5693,6 +5807,33 @@ export type Database = {
         Returns: Json
       }
       slugify_entity_name: { Args: { input_name: string }; Returns: string }
+      store_entity_ai_summary: {
+        Args: {
+          p_entity_id: string
+          p_model: string
+          p_sources: Json
+          p_summary: string
+        }
+        Returns: boolean
+      }
+      store_review_ai_summary: {
+        Args: {
+          p_model: string
+          p_review_id: string
+          p_review_updated_at: string
+          p_summary: string
+        }
+        Returns: boolean
+      }
+      store_review_embedding: {
+        Args: {
+          p_description: string
+          p_embedding: string
+          p_review_id: string
+          p_title: string
+        }
+        Returns: boolean
+      }
       sync_mux_post_mappings: {
         Args: { p_content_id: string; p_items: Json }
         Returns: Json
