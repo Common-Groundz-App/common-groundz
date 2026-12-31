@@ -9,3 +9,10 @@
 - Service-role edge functions that read other people's reviews (search, AI summaries, relationships, similarity, embeddings, the assistant) filter `status = 'published'` and `visibility = 'public'` in the query, and the admin-only ones call `requireAdminOrService` first; RLS does not apply there, so the query is the only privacy gate. Media cleanup is the exception and must read every review, or Private media looks orphaned.
 
 - Review embeddings exist only on published Public reviews: the `reviews_zz_embedding_visibility_guard` trigger clears them otherwise and must sort after `reviews_00_enforce_edit_window`, which rejects client changes to embedding columns; an earlier guard would block owners from switching a review to Private.
+
+- Anything derived from reviews for shared use (review/entity AI summaries, review embeddings, relationship contributions) is saved only through the version-checked database routines (`store_review_ai_summary`, `store_entity_ai_summary`, `store_review_embedding`, `add_relationship_source`) and removed inside the review change itself by `zzz_reviews_invalidate_derived_data` (all-or-nothing, sorts after the Mux triggers); a late job or a failed cleanup can then never leave content from an edited, Private or deleted review.
+
+- Relationship rows carry their source reviews in `metadata.source_reviews`; the table guard recomputes count, confidence and quote from them, and every reader (RLS policies, `search_all_content`, backend functions via `eligible_product_relationships`) requires all sources published and Public, with missing provenance treated as not eligible; the service role bypasses RLS, so backend code never reads `product_relationships` directly.
+
+- `generate-embeddings` is backend-only: the service role key, or a database request signed with the Vault key and verified by `is_valid_embedding_request`; database callers go through `generate_embedding_async`, so the key never leaves the database and no caller can overwrite another record's embedding. `calculate-lifestyle-similarity` uses `requireSelfAdminOrService`.
+
