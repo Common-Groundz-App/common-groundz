@@ -67,8 +67,16 @@ const writePersistedCache = (cache: PersistedCache) => {
   }
 };
 
-const getCachedExternalResults = (query: string, locationKey = '') => {
-  const key = `${query.toLowerCase().trim()}${locationKey}`;
+export type SearchScope = 'all' | 'entities';
+
+// Cache entries are kept apart per search scope. The full search keeps its
+// original keys; an entities-only search uses its own prefix, so entries saved
+// by the full search (including ones persisted before this scope existed) can
+// never be served to it, and the other way round.
+const scopeKeyPrefix = (scope: SearchScope) => (scope === 'entities' ? 'scope:entities|' : '');
+
+const getCachedExternalResults = (query: string, locationKey = '', scope: SearchScope = 'all') => {
+  const key = `${scopeKeyPrefix(scope)}${query.toLowerCase().trim()}${locationKey}`;
   // 1) In-memory first.
   const mem = externalSearchCache.get(key);
   if (mem && Date.now() - mem.timestamp < EXTERNAL_CACHE_TTL_MS) {
@@ -85,8 +93,8 @@ const getCachedExternalResults = (query: string, locationKey = '') => {
   return null;
 };
 
-const setCachedExternalResults = (query: string, data: any, locationKey = '') => {
-  const key = `${query.toLowerCase().trim()}${locationKey}`;
+const setCachedExternalResults = (query: string, data: any, locationKey = '', scope: SearchScope = 'all') => {
+  const key = `${scopeKeyPrefix(scope)}${query.toLowerCase().trim()}${locationKey}`;
   const entry = { data, timestamp: Date.now() };
   externalSearchCache.set(key, entry);
   // Clean up old in-memory entries (keep last 20)
@@ -117,7 +125,7 @@ export interface SearchLocationOptions {
 
 export const useEnhancedRealtimeSearch = (
   query: string,
-  options?: { mode?: 'quick' | 'deep'; location?: SearchLocationOptions },
+  options?: { mode?: 'quick' | 'deep'; location?: SearchLocationOptions; scope?: SearchScope },
 ) => {
   const [results, setResults] = useState<UnifiedSearchResults & { 
     categorized: Record<string, any[]>; 
@@ -173,6 +181,10 @@ export const useEnhancedRealtimeSearch = (
   const lastExternalQueryRef = useRef<string>('');
 
   const searchMode = options?.mode || 'quick';
+  // 'entities' asks the server for entities only (no people, reviews or
+  // hashtags). Everything else keeps the full search.
+  const scope: SearchScope = options?.scope === 'entities' ? 'entities' : 'all';
+  const entitiesOnly = scope === 'entities';
 
   // Stable ref to current location options so callbacks don't re-create
   // on every coord change (which would cancel in-flight requests).
@@ -242,8 +254,9 @@ export const useEnhancedRealtimeSearch = (
       return;
     }
 
-    // Dedupe — same query already in flight or just resolved.
-    if (lastLocalQueryRef.current === normalizedQuery) {
+    // Dedupe — same query (in the same scope) already in flight or just resolved.
+    const localDedupeKey = `${scope}|${normalizedQuery}`;
+    if (lastLocalQueryRef.current === localDedupeKey) {
       // Already terminal for this query — re-assert settled in case caller
       // is waiting (e.g. refetch on identical query).
       markTierSettled('local', normalizedQuery);
@@ -256,7 +269,7 @@ export const useEnhancedRealtimeSearch = (
     }
     const controller = new AbortController();
     localAbortRef.current = controller;
-    lastLocalQueryRef.current = normalizedQuery;
+    lastLocalQueryRef.current = localDedupeKey;
 
     setLoadingStates(prev => ({ ...prev, local: true }));
 
@@ -265,7 +278,7 @@ export const useEnhancedRealtimeSearch = (
         body: {
           query: searchQuery,
           limit: 20,
-          type: 'all',
+          type: scope,
           mode: 'local-only',  // Forces local-only, no external API calls
           ...buildLocationBody(),
         },
@@ -279,9 +292,11 @@ export const useEnhancedRealtimeSearch = (
       if (controller.signal.aborted) return;
 
       if (!searchError && data) {
-        // Also search hashtags
+        // Also search hashtags (never in an entities-only search)
         let hashtagResults: any[] = [];
-        if (searchQuery.startsWith('#') && searchQuery.length > 1) {
+        if (entitiesOnly) {
+          hashtagResults = [];
+        } else if (searchQuery.startsWith('#') && searchQuery.length > 1) {
           hashtagResults = await searchHashtags(searchQuery.substring(1), 10);
         } else if (searchQuery.length >= 2) {
           hashtagResults = await searchHashtags(searchQuery, 5);
@@ -291,10 +306,12 @@ export const useEnhancedRealtimeSearch = (
 
         setResults(prev => ({
           ...prev,
-          users: data?.users || [],
+          // An entities-only search keeps entities and nothing else, whatever
+          // the response holds.
+          users: entitiesOnly ? [] : data?.users || [],
           entities: data?.entities || [],
-          reviews: data?.reviews || [],
-          recommendations: data?.recommendations || [],
+          reviews: entitiesOnly ? [] : data?.reviews || [],
+          recommendations: entitiesOnly ? [] : data?.recommendations || [],
           hashtags: hashtagResults,
         }));
       }
@@ -310,7 +327,7 @@ export const useEnhancedRealtimeSearch = (
         markTierSettled('local', normalizedQuery);
       }
     }
-  }, [markTierSettled]);
+  }, [markTierSettled, scope, entitiesOnly, buildLocationBody]);
 
   // Tier 2: External API search (slower, 1100ms debounce, ≥4 chars, cached)
   const performExternalSearch = useCallback(async (searchQuery: string) => {
@@ -326,7 +343,7 @@ export const useEnhancedRealtimeSearch = (
     }
 
     const locationKey = buildLocationKey();
-    const dedupeKey = `${normalizedQuery}${locationKey}`;
+    const dedupeKey = `${scope}|${normalizedQuery}${locationKey}`;
 
     // Prevent duplicate calls for same query + location combo
     if (lastExternalQueryRef.current === dedupeKey) {
@@ -336,7 +353,7 @@ export const useEnhancedRealtimeSearch = (
     }
 
     // Check cache first — terminal: cached hit counts as settled.
-    const cached = getCachedExternalResults(searchQuery, locationKey);
+    const cached = getCachedExternalResults(searchQuery, locationKey, scope);
     if (cached) {
       setResults(prev => ({
         ...prev,
@@ -364,7 +381,7 @@ export const useEnhancedRealtimeSearch = (
         body: {
           query: searchQuery,
           limit: 20,
-          type: 'all',
+          type: scope,
           mode: 'quick',  // Calls external APIs (Books, Movies, Places)
           ...buildLocationBody(),
         },
@@ -383,7 +400,7 @@ export const useEnhancedRealtimeSearch = (
         };
 
         // Cache the results to prevent duplicate API calls
-        setCachedExternalResults(searchQuery, externalData, locationKey);
+        setCachedExternalResults(searchQuery, externalData, locationKey, scope);
 
         setResults(prev => ({ ...prev, ...externalData }));
       }
@@ -399,7 +416,7 @@ export const useEnhancedRealtimeSearch = (
         markTierSettled('external', normalizedQuery);
       }
     }
-  }, [markTierSettled, buildLocationKey, buildLocationBody]);
+  }, [markTierSettled, buildLocationKey, buildLocationBody, scope]);
 
   // Re-run external search when the user toggles location on/off mid-session.
   // We trip the dedupe by clearing lastExternalQueryRef and letting the main

@@ -216,6 +216,9 @@ export function UnifiedEntitySelector({
   const locationActive = sessionLocationEnabled && !!position;
 
   const { results, isLoading, loadingStates } = useEnhancedRealtimeSearch(debouncedQuery, {
+    // Choosing a review subject is an entity search only; tagging keeps the
+    // full search.
+    scope: isSubjectMode ? 'entities' : 'all',
     location: {
       enabled: locationActive,
       latitude: position?.latitude,

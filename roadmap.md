@@ -850,13 +850,35 @@ Open findings from Task 1 (owner decisions, nothing built):
 - [x] Tests: `src/services/__tests__/derivedDataAuthorization.test.ts`; 16 database checks run in a cancelled transaction; live signed-out and signed-request checks.
 - [ ] Owner's signed-in checks (batched with Task 1): admin summary generation and relationship extraction, the assistant, a Public → Private → Public switch on a disposable review, own-account similarity is not refused.
 - Not verified live: a signed-in ordinary user and an admin calling the two services (no session available from the build environment); the service-key callers are covered by code checks only.
-- Open finding (owner decision, not built): `user_entity_journeys` rows created from a review keep their quote after the review is deleted or made Private.
+- Journey quote finding: resolved in Task 1c.
 - Open finding (not built): the similarity save has never worked (missing column `calculation_metadata`), so no score was ever stored; if repaired it must save through a fenced routine.
 - Open finding (not built): the assistant's relationship lookup queries columns that do not exist, so it has never returned anything.
-- Deferred by the owner: read-only inventory of the 444 older database warnings (separate future task).
+- Deferred by the owner: see "Deferred from the privacy work" below.
 
-### Task 2 — entity-only search on `/review` (not started)
-- [ ] `unified-search-v2` honours `type: 'entities'` (skips profile and review queries); `useEnhancedRealtimeSearch` takes an optional `type`, skips hashtag lookup and keeps results separate per mode; `UnifiedEntitySelector` passes it only in `mode="subject"`.
+### Task 1c — A4 closeout: Journey quote protection (built, deployed and verified 2026-12-31)
+- [x] Table guard on `user_entity_journeys`: a quote exists only with a published, Public source review by the same user; otherwise the link and quote are dropped on save.
+- [x] Public review edited (or its timeline update edited/deleted): quote cleared, link kept. Private / unpublished / deleted: quote cleared and link removed, rest of the Journey kept. Runs inside the review change (same all-or-nothing step as Task 1b). Source link is now `ON DELETE SET NULL`.
+- [x] Other signed-in people see a Journey only while its source review is published and Public (was: every Journey); owners still see their own. Backend readers use `eligible_user_entity_journeys` (digest, smart notifications, personalized transitions, similarity); the digest no longer reads the quote.
+- [x] Late jobs: extraction saves Journeys only through `add_journey_from_review` (review must be Public, published and unchanged; backend-only).
+- [x] Tests: `src/services/__tests__/journeyQuoteProtection.test.ts`; 11 database checks on a real review in a cancelled transaction (0 Journey rows before and after).
+- Not verified live: a signed-in user reading another person's Journey (no session from the build environment; the table is empty).
+- Note: `user_entity_journeys` now has two SELECT policies for signed-in users (performance advisory only; merge in a later migration).
+
+### Task 2 — Milestone B: entity-only search on `/review` (built, deployed and verified 2026-12-31; unpublished frontend)
+- [x] `unified-search-v2` honours `type: 'entities'` (people and reviews never queried); any other value keeps the full search.
+- [x] `useEnhancedRealtimeSearch` takes `scope: 'all' | 'entities'`: entities scope sends `type: 'entities'` on both tiers, skips the hashtag lookup, drops any people/reviews in a response, and uses its own cache keys (`scope:entities|…`) in memory and in `cg_search_cache_v1`, so older saved entries can't reach it.
+- [x] `UnifiedEntitySelector` opts in only in `mode="subject"`; Explore, Search, Quick Search, `EnhancedSearchInput`, post creation and the post tag modal are unchanged.
+- [x] Tests: `src/hooks/__tests__/enhancedSearchScope.test.tsx`; live response compared in both modes (same entities and external results, 0 people / 0 reviews in entities mode).
+- [ ] Owner's signed-in check (batched): on `/review`, search, pick a local entity and an external one, add a missing entity, restore `?q=`; in post creation, tagging and @mentions still work.
+
+### Deferred from the privacy work (documented, not built — each needs its own approval)
+- Lifestyle similarity never saves a score (writes a missing column `calculation_metadata`); if repaired, save through a version-checked routine.
+- The assistant's product relationship lookup queries columns that do not exist, so it never returns anything.
+- `get-personalized-transitions` selects a `category` column that does not exist on Journeys, so its Journey read always fails and it falls back to relationships.
+- Entity AI summaries are cleared when a contributing review changes and stay empty until an admin regenerates them; no automatic regeneration.
+- Read-only, categorized inventory of the 442 older database warnings (separate Database Security & Maintenance Audit).
+- `user_entity_journeys`: merge the two signed-in SELECT policies; decide whether the unused client INSERT policy should stay.
+- Generic star icons in `ReviewResultItem.tsx` (should be Connected Rings); persistent drafts; Timeline Update form redesign.
 
 ### Task 3 — retire `circle_only` in the app and policies (not started)
 - [ ] Drop the two leftover `post_entities` / `post_user_mentions` policies; remove `circle_only` branches, handwritten types and comments. Circles features untouched.

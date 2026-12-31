@@ -450,7 +450,12 @@ serve(async (req) => {
       )
     }
 
-    console.log(`🔍 Enhanced unified search for: "${query}" (${mode} mode)`)
+    // Opt-in: callers that only pick an entity (the review subject picker)
+    // send type 'entities'; people and reviews are then never queried. Any
+    // other value keeps the full search.
+    const entitiesOnly = type === 'entities'
+
+    console.log(`🔍 Enhanced unified search for: "${query}" (${mode} mode${entitiesOnly ? ', entities only' : ''})`)
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -718,7 +723,12 @@ serve(async (req) => {
 
       // Search other tables in parallel
       // The legacy recommendations layer is frozen (Phase 4.3) — not searched.
-      const [usersResult, reviewsResult] = await Promise.allSettled([
+      const [usersResult, reviewsResult] = entitiesOnly
+        ? ([
+            { status: 'fulfilled', value: { data: [], error: null } },
+            { status: 'fulfilled', value: { data: [], error: null } },
+          ] as any[])
+        : await Promise.allSettled([
         supabase.from('profiles').select('id, username, avatar_url, bio').or(`username.ilike.%${query}%, bio.ilike.%${query}%`).limit(limit),
         supabase.from('reviews').select(`id, title, description, rating, created_at, user_id, entities!inner(name, slug)`).or(`title.ilike.%${query}%, description.ilike.%${query}%`).eq('status', 'published').eq('visibility', 'public').limit(limit) // Privacy: service role bypasses RLS; Public reviews only
       ])

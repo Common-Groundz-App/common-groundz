@@ -16,3 +16,6 @@
 
 - `generate-embeddings` is backend-only: the service role key, or a database request signed with the Vault key and verified by `is_valid_embedding_request`; database callers go through `generate_embedding_async`, so the key never leaves the database and no caller can overwrite another record's embedding. `calculate-lifestyle-similarity` uses `requireSelfAdminOrService`.
 
+- Journeys (`user_entity_journeys`) hold a review quote only under the table's source guard, are written by backend jobs only through `add_journey_from_review`, and are read for other users only through RLS or `eligible_user_entity_journeys`; the service role bypasses RLS, so a raw table read would share a Journey derived from a Private or deleted review.
+
+- Entity-only search is the opt-in `scope: 'entities'` on `useEnhancedRealtimeSearch` (sent as `type` to `unified-search-v2`), used only by the review subject picker, with scope-prefixed cache keys; a separate search service or a client-side filter would either fork ranking or still fetch people and reviews.
