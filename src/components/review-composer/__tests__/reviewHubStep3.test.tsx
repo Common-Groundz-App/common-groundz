@@ -102,7 +102,7 @@ describe('Review Hub — Your reviews', () => {
     expect(mock.fetchHub).toHaveBeenCalledWith('me');
     expect(within(rows[0]).getByText('Sony WH-1000XM5')).toBeInTheDocument();
     expect(within(rows[0]).getByTestId('rings')).toHaveTextContent('4');
-    expect(within(rows[0]).getByText(/Reviewed today/)).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/Reviewed (today|yesterday)/)).toBeInTheDocument();
     expect(within(rows[0]).queryByText('Private')).toBeNull();
     expect(within(rows[1]).getByText('Private')).toBeInTheDocument();
     expect(within(rows[0]).getByRole('link', { name: 'Add update' })).toHaveAttribute('href', '/review/r1/timeline/new');

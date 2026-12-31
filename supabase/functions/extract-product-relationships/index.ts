@@ -107,7 +107,7 @@ serve(async (req) => {
         `)
         .eq('id', reviewId)
         // Relationships are shared with everyone, so only Public reviews feed
-        // them; the service role bypasses row-level security.
+        // them. The service role bypasses row-level security.
         .eq('status', 'published')
         .eq('visibility', 'public')
         .maybeSingle();

@@ -819,3 +819,31 @@ cross-read between them.
 - [x] Checkpoint C implementation — dining-only subsets, subject metadata through local mouse/keyboard, external/quick-add and direct/edit loaders; five save/reopen/edit tests, isolated desktop/mobile browser, 11 aggregation assertions and full regression suite (1,673 passed / 3 skipped) passed. See docs/phase13/step3c1-checkpoint-c.md.
 - [x] Checkpoint C real signed-in acceptance — owner checks search/external quick-add, direct/entity-page entry and historical edit; external Supabase cannot mint a sandbox session. No live fixture reviews were created. — **Accepted 2026-12-21: owner manual signed-in verification (Phase 13 closeout).**
 - Moved to Backlog (deferred from Phase 13) at closeout.
+
+## Privacy & Visibility Remediation (2026-12-31; Step 4 paused, Review Hub UI unpublished)
+
+Order agreed with the owner: privacy fixes → entity-only search → retire `circle_only` (app + policies) → enum replacement (separate approval) → combined Step 2–3 sign-off → Step 4.
+
+### Task 1 — privacy fixes (built, deployed and verified 2026-12-31)
+- [x] `generate-ai-summary`, `generate-entity-ai-summary`, `extract-product-relationships`, `backfill-review-embeddings`: admin-or-backend caller check before anything is read (`_shared/callerAuth.ts`), and published + Public reviews only.
+- [x] `calculate-lifestyle-similarity`: review counts and categories use published + Public reviews only.
+- [x] `smart-assistant`: other people's reviews (text fallback, category fallback, shared interests, similar-user outcomes) are published + Public only; the caller's own history/interests reads unchanged.
+- [x] `generate-embeddings`: a saved review is checked (published + Public) before its text is sent to the provider.
+- [x] Migration: `match_reviews` / `search_all_content` filter Public + published, memories fail closed without an owner, deactivated profiles excluded, empty search path with qualified objects, backend-only execution; embedding trigger skips ineligible reviews and ignores the cooldown when a review becomes eligible; `reviews_zz_embedding_visibility_guard` clears the embedding on any non-Public or unpublished review; 4 existing Private-review embeddings cleared (review dates untouched).
+- [x] Left unchanged by decision: `track-media-view`, `cleanup-orphan-media`, `cleanup-orphan-media-execute` (cleanup must keep seeing Private reviews).
+- [x] Test `src/services/__tests__/reviewPrivacyServerReads.test.ts`.
+- [ ] Signed-in checks the owner must run: an admin can still generate summaries / run relationship extraction from the admin screens; the assistant still answers from Public reviews.
+
+Open findings from Task 1 (owner decisions, nothing built):
+- `generate-embeddings` accepts calls from anyone and can overwrite the stored embedding of any profile, memory or relationship by id. Locking it needs the database trigger to send a secret.
+- `calculate-lifestyle-similarity` accepts any `userId` from any caller (it only stores scores).
+- When a Public review is later made Private or deleted, the entity AI summary and product relationships derived from it are not cleared. One of the two stored relationships came from a review that no longer exists.
+- `match_reviews` never worked before this fix (vector operator not found), so the assistant's semantic review search starts working now, on Public reviews only.
+
+### Task 2 — entity-only search on `/review` (not started)
+- [ ] `unified-search-v2` honours `type: 'entities'` (skips profile and review queries); `useEnhancedRealtimeSearch` takes an optional `type`, skips hashtag lookup and keeps results separate per mode; `UnifiedEntitySelector` passes it only in `mode="subject"`.
+
+### Task 3 — retire `circle_only` in the app and policies (not started)
+- [ ] Drop the two leftover `post_entities` / `post_user_mentions` policies; remove `circle_only` branches, handwritten types and comments. Circles features untouched.
+
+### Task 4 — replace the `recommendation_visibility` enum with Public/Private (plan to be reviewed before running)
