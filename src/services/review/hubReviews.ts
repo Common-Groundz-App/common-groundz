@@ -1,3 +1,4 @@
+import { parseContentVisibility, type ContentVisibility } from '@/utils/contentVisibility';
 /**
  * Review Experience Step 3 — "Your reviews" on the Review Hub.
  *
@@ -30,7 +31,7 @@ export interface HubReview {
   title: string | null;
   /** Current rating: the latest Timeline rating when there is one. */
   rating: number;
-  visibility: string;
+  visibility: ContentVisibility;
   created_at: string;
   entity: HubReviewEntity | null;
   /** Entity page address; null when the entity is gone. */
@@ -77,7 +78,7 @@ export async function fetchHubReviews(viewerId: string, limit: number = HUB_REVI
       user_id: r.user_id,
       title: r.title ?? null,
       rating: Number(r.latest_rating ?? r.rating ?? 0),
-      visibility: r.visibility,
+      visibility: parseContentVisibility(r.visibility),
       created_at: r.created_at,
       entity: e ? { id: e.id, name: e.name, type: e.type, image_url: e.image_url ?? null, metadata: e.metadata ?? null } : null,
       entityPath: e ? getEntityUrlWithParent({ ...e, parent_slug: e.parent_id ? parentSlugs.get(e.parent_id) : undefined }) : null,

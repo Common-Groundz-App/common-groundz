@@ -73,7 +73,7 @@ const PostView = () => {
         media: postMeta?.media ?? null,
         title: postMeta?.title ?? null,
         content: postMeta?.content ?? null,
-        visibility: (postMeta?.visibility as 'public' | 'circle_only' | 'private' | undefined) ?? undefined,
+        visibility: (postMeta?.visibility as 'public' | 'private' | undefined) ?? undefined,
         post_type: postMeta?.post_type ?? null,
         structured_fields: postMeta?.structured_fields ?? null,
         tagged_entities: postMeta?.taggedEntities ?? [],

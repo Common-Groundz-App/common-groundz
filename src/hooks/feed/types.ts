@@ -10,7 +10,7 @@ export interface PostFeedItem {
   title: string;
   content: string;
   post_type: 'experience' | 'review' | 'recommendation' | 'comparison' | 'question' | 'tip';
-  visibility: 'public' | 'circle_only' | 'private';
+  visibility: 'public' | 'private';
   user_id: string;
   created_at: string;
   updated_at: string;

@@ -69,7 +69,7 @@ const EntityStructuredData: React.FC<EntityStructuredDataProps> = ({ entity, sta
     entityJsonLd.image = entity.image_url;
   }
 
-  // Public aggregate ratings only. Circle-only ratings are auth-gated and NOT included.
+  // Public aggregate ratings only. Private reviews are NOT included.
   if (stats && stats.reviewCount > 0 && stats.averageRating != null) {
     entityJsonLd.aggregateRating = {
       '@type': 'AggregateRating',

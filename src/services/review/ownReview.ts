@@ -5,7 +5,7 @@ import { getEntityUrl, getHierarchicalEntityUrl } from '@/utils/entityUrlUtils';
  * Review Lifecycle Step 1 — the single definition of "have I already reviewed
  * this subject?". The owner always comes from the signed-in session, never
  * from a caller-supplied id. Not filtered by visibility: RLS lets an owner read
- * all of their own reviews (public, circle_only, private).
+ * all of their own reviews (Public and Private).
  *
  * A failed lookup is `error`, never `none` — callers must block creation.
  */

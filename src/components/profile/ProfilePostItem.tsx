@@ -48,7 +48,7 @@ interface Post {
   title: string;
   content: string;
   post_type: 'experience' | 'review' | 'recommendation' | 'comparison' | 'question' | 'tip';
-  visibility: 'public' | 'circle_only' | 'private';
+  visibility: 'public' | 'private';
   created_at: string;
   updated_at: string;
   last_edited_at?: string | null;
@@ -135,15 +135,13 @@ const ProfilePostItem = ({ post, onDeleted }: ProfilePostItemProps) => {
   const getVisibilityIcon = () => {
     switch(post.visibility) {
       case 'private': return <Lock className="h-4 w-4" />;
-      case 'circle_only': return <Lock className="h-4 w-4" />; // legacy, never public
       default: return <Globe className="h-4 w-4" />;
     }
   };
 
   const getVisibilityLabel = () => {
     switch(post.visibility) {
-      case 'private':
-      case 'circle_only': return 'Private';
+      case 'private': return 'Private';
       default: return 'Public';
     }
   };

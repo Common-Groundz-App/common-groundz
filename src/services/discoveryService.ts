@@ -107,7 +107,7 @@ export class DiscoveryService {
 
       // Recent canonical endorsements by followed users. Visibility and
       // canonical-first endorsement selection are enforced in SQL
-      // (public + circle_only by followed authors), never re-implemented here.
+      // (published + Public by followed authors), never re-implemented here.
       const { data: reviewRows } = await supabase
         .rpc('get_canonical_endorsements_for_viewer', {
           p_viewer_id: userId,

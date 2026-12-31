@@ -9,7 +9,7 @@ export interface Post {
   title: string;
   content: string;
   post_type: 'experience' | 'review' | 'recommendation' | 'comparison' | 'question' | 'tip';
-  visibility: 'public' | 'circle_only' | 'private';
+  visibility: 'public' | 'private';
   created_at: string;
   updated_at: string;
   user_id: string;

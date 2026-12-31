@@ -16,7 +16,7 @@ export interface Review {
   rating: number;
   venue?: string;
   entity_id?: string;
-  visibility: 'public' | 'private' | 'circle_only';
+  visibility: 'public' | 'private';
   status: string;
   experience_date?: string;
   has_timeline: boolean;

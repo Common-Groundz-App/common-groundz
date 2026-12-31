@@ -1,3 +1,4 @@
+import { parseContentVisibility } from '@/utils/contentVisibility';
 
 import { supabase } from '@/integrations/supabase/client';
 import { notifyReviewsChanged } from './reviewChangeEvents';
@@ -26,7 +27,7 @@ export const createReview = async (reviewData: ReviewCreateData): Promise<Review
     }
 
     notifyReviewsChanged();
-    return data;
+    return { ...data, visibility: parseContentVisibility(data.visibility) };
   } catch (error) {
     console.error('Error in createReview:', error);
     throw error;
@@ -57,7 +58,7 @@ export const updateReview = async (reviewId: string, updates: ReviewUpdateData):
     }
 
     notifyReviewsChanged();
-    return data;
+    return { ...data, visibility: parseContentVisibility(data.visibility) };
   } catch (error) {
     console.error('Error in updateReview:', error);
     throw error;

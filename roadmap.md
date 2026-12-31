@@ -54,7 +54,7 @@ Scope (owner, 2026-12-30): the new layout applies only to `/review`, `/review/wr
 - [x] Both services now also require `visibility = public` in the query itself (so limits and counts cannot include others). No database or permission change; owners still see their own non-Public reviews in the Hub, profile and entity page.
 - [x] Verified live as a signed-out caller after deploy: searches for words from the four existing Private reviews (xm5, Big Bang, Pixi, Afnan, theory) return none of them from either service; Public review results still return. A source test guards both queries.
 - Not verified: calls as different signed-in accounts (cannot sign in from here) — the filter does not depend on the caller. Past exposure cannot be determined: the review search was added 2025-05/06 and responses are not logged, so there is no record of who received what; the four Private reviews date from 2026-10-05 to 2026-11-26.
-- [ ] Follow-up, not changed (needs owner decision): other service-role readers of reviews without a visibility filter — the assistant's review search (`smart-assistant`), the entity AI summary (`generate-entity-ai-summary`) and `extract-product-relationships`. Whether Private text can reach another person through them has not been checked.
+- [x] Follow-up audit and server-side protections completed in Privacy & Visibility Remediation Tasks 1–1b below; signed-in verification remains batched for D.
 ### Step 4 — main review composer UI/UX (not started; design discussed first)
 ### Step 5 — final verification and sign-off (not started)
 ### Future project — persistent review drafts ("Pick up where you left off")
@@ -834,13 +834,13 @@ Order agreed with the owner: privacy fixes → entity-only search → retire `ci
 - [x] Test `src/services/__tests__/reviewPrivacyServerReads.test.ts`.
 - [ ] Signed-in checks the owner must run: an admin can still generate summaries / run relationship extraction from the admin screens; the assistant still answers from Public reviews.
 
-Open findings from Task 1 (owner decisions, nothing built):
-- `generate-embeddings` accepts calls from anyone and can overwrite the stored embedding of any profile, memory or relationship by id. Locking it needs the database trigger to send a secret.
-- `calculate-lifestyle-similarity` accepts any `userId` from any caller (it only stores scores).
-- When a Public review is later made Private or deleted, the entity AI summary and product relationships derived from it are not cleared. One of the two stored relationships came from a review that no longer exists.
+Findings from Task 1 resolved in A4 (Task 1b):
+- [x] `generate-embeddings` is backend-only, with signed database requests and caller authorization.
+- [x] `calculate-lifestyle-similarity` restricts requests to self, admin or backend.
+- [x] Entity summaries and relationship contributions are invalidated with review changes; the obsolete deleted-review relationship was removed.
 - `match_reviews` never worked before this fix (vector operator not found), so the assistant's semantic review search starts working now, on Public reviews only.
 
-### Task 1b — A4: authorization & derived-data lifecycle (built, deployed and verified 2026-12-31; owner approval needed before Task 2)
+### Task 1b — A4: authorization & derived-data lifecycle (built, deployed and automatically verified 2026-12-31; signed-in verification pending for D)
 - [x] Embedding worker backend-only: service key, or a short-lived signature made inside the database from a Vault key (the key never leaves the database). All four callers kept: assistant, backfill, memory updater (now calls with the service key), database triggers.
 - [x] Lifestyle similarity: self, admin or backend only (`requireSelfAdminOrService`).
 - [x] Derived-data lifecycle: review edit / Private / unpublish / delete and timeline-update edit / delete invalidate the review AI summary, entity AI summary, relationship contributions, embedding and cached similarity inside the review change (all-or-nothing, three retries on lock conflicts, no retry queue). Adding a timeline update clears nothing.
@@ -880,7 +880,20 @@ Open findings from Task 1 (owner decisions, nothing built):
 - `user_entity_journeys`: merge the two signed-in SELECT policies; decide whether the unused client INSERT policy should stay.
 - Generic star icons in `ReviewResultItem.tsx` (should be Connected Rings); persistent drafts; Timeline Update form redesign.
 
-### Task 3 — retire `circle_only` in the app and policies (not started)
-- [ ] Drop the two leftover `post_entities` / `post_user_mentions` policies; remove `circle_only` branches, handwritten types and comments. Circles features untouched.
+### Task 3 — C1: retire `circle_only` in the app and policies (implemented and automatically verified 2026-12-31; signed-in checks pending for D)
+- [x] Rechecked all four tables before changes: `reviews` 0/98, `posts` 0/176, `reviews_backup` 0/39, `recommendations_backup` 0/14 obsolete values. Migration repeats the zero-row guard before dropping policies. No records or backups removed.
+- [x] Removed the two obsolete follower-access policies on `post_entities` and `post_user_mentions`; existing Public and owner-only Private policies remain unchanged. Enum and generated database types remain Public/Private/Circle Only until C2.
+- [x] Removed obsolete branches, handwritten type members and inaccurate visibility comments from active application code, including the Hub's Circle Only badge. Circles social features, following, trust, Circle Certified and recommendation logic untouched.
+- [x] Added a strict Public/Private boundary parser for review reads (unknown values are rejected, never promoted to Public), with tests. Updated the refresh-event test fixture to include the required visibility returned by the database.
+- [x] Targeted tests: 43 passed across 6 files. Full suite: 167 files, 2,129 passed, 3 skipped. Latest platform build/typecheck: OK. Production Vite build: passed (existing large-bundle warning; no unrelated optimization).
+- [x] Live signed-out access: 35 Public tagged-entity rows returned, 0 Private tagged-entity rows. Mention read succeeds with 0 rows (the table has no mentions, so this is not a populated Private-mention test). Both remaining Public/Private access rules inspected unchanged; RLS still enabled. Final table counts unchanged and zero obsolete values; 0 obsolete policies. No generated-type change.
+- [ ] Owner's signed-in verification (batch D): Public and Private authoring/editing, Hub Private badge, private Experience tags and mentions visible only to owner, global Circle/follow/trust functionality unchanged. The user-managed Supabase project does not provide a minted preview session.
 
 ### Task 4 — replace the `recommendation_visibility` enum with Public/Private (plan to be reviewed before running)
+- [x] C1 dependency audit and full proposed SQL saved in `.lovable/reviews/c2-visibility-enum.sql`, with review in `.lovable/reviews/c2-visibility-enum.md`. Proposal only, not applied or rollback-tested.
+- [ ] Separate owner approval, complete rollback rehearsal, then transactional enum replacement with zero-row/dependency guards, unchanged-row fingerprints and restoration of dependent policies, constraints, defaults, function bodies, two views, grants and indexes. No CASCADE or deletion. Materialized view snapshot refreshes once; its hourly schedule stays unchanged.
+- [ ] Regenerate schema types through the migration tool and complete compatibility/access/privacy/search/regression/production-build checks. Review Hub stays unpublished.
+
+### Task 5 — D: consolidated verification and closeout (after C2)
+- [ ] Complete the existing batched signed-in A4 / B / Step 2–3 checks plus C1/C2 access checks; obtain owner approval.
+- [ ] Step 4 — Main Review Composer UI/UX remains paused until C1, C2 and D are complete. Do not publish automatically.

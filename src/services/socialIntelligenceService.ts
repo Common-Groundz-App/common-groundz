@@ -25,7 +25,7 @@ export interface SocialRecommendation extends PersonalizedEntity {
  * - Influencer rule: followed users with influence_score > 0, ranked DESC, top N.
  * - Recommendation sourcing goes through get_canonical_endorsements_for_viewer:
  *   canonical selection (one current review per person per item) happens in SQL
- *   BEFORE the endorsement flag is inspected; visibility is public + circle_only
+ *   BEFORE the endorsement flag is inspected; visibility is published + Public
  *   reviews by authors the viewer follows (+ the viewer's own), enforced
  *   server-side with identity verification.
  * - The viewer never appears in a social-proof author set: the viewer's own

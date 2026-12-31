@@ -27,7 +27,7 @@ interface Props {
         last_edited_at?: string | null;
         title?: string | null;
         content?: string | null;
-        visibility?: 'public' | 'circle_only' | 'private';
+        visibility?: 'public' | 'private';
         post_type?: string | null;
         structured_fields?: Record<string, any> | null;
         tagged_entities?: any[];

@@ -1,3 +1,4 @@
+import { parseContentVisibility } from '@/utils/contentVisibility';
 
 import { supabase } from '@/integrations/supabase/client';
 import { attachProfilesToEntities } from '@/services/enhancedUnifiedProfileService';
@@ -79,6 +80,7 @@ export const fetchReviewWithSummary = async (reviewId: string): Promise<Review |
     // Combine the data with enhanced profile service consistency
     const combinedData = {
       ...reviewWithProfile,
+      visibility: parseContentVisibility(reviewWithProfile.visibility),
       latest_rating: latestRating,
       user: {
         username: reviewWithProfile.user.displayName, // Use displayName consistently
@@ -135,6 +137,7 @@ export const fetchUserReviews = async (currentUserId: string | null, profileUser
 
       return {
         ...review,
+        visibility: parseContentVisibility(review.visibility),
         user: {
           username: review.user.displayName, // Use displayName consistently
           avatar_url: review.user.avatar_url
@@ -208,6 +211,7 @@ export const fetchUserRecommendations = async (currentUserId: string | null, pro
 
       return {
         ...review,
+        visibility: parseContentVisibility(review.visibility),
         user: {
           username: review.user.displayName, // Use displayName consistently
           avatar_url: review.user.avatar_url

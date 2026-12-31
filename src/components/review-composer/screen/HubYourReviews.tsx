@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, MoreHorizontal, UsersRound } from 'lucide-react';
+import { Lock, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -144,11 +144,6 @@ function HubReviewRow({ review, userId, isAdmin, returnTo }: { review: HubReview
           {review.visibility === 'private' && (
             <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
               <Lock className="h-3 w-3" aria-hidden="true" /> Private
-            </span>
-          )}
-          {review.visibility === 'circle_only' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
-              <UsersRound className="h-3 w-3" aria-hidden="true" /> Circle only
             </span>
           )}
         </p>

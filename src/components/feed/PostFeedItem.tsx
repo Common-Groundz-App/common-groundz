@@ -239,15 +239,13 @@ export const PostFeedItem: React.FC<PostFeedItemProps> = ({
   const getVisibilityIcon = () => {
     switch(post.visibility) {
       case 'private': return <Lock className="h-4 w-4" />;
-      case 'circle_only': return <Lock className="h-4 w-4" />; // legacy, never public
       default: return <Globe className="h-4 w-4" />;
     }
   };
 
   const getVisibilityLabel = () => {
     switch(post.visibility) {
-      case 'private':
-      case 'circle_only': return 'Private';
+      case 'private': return 'Private';
       default: return 'Public';
     }
   };

@@ -59,7 +59,7 @@ export interface PostToEdit {
   title?: string | null;
   content?: string | null;
   post_type?: DatabasePostType | null;
-  visibility?: 'public' | 'circle_only' | 'private';
+  visibility?: 'public' | 'private';
   tagged_entities?: Entity[];
   media?: MediaItem[];
   tags?: string[] | null;

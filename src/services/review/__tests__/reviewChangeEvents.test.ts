@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => {
-  const result = { data: { id: 'r1' }, error: null };
+  const result = { data: { id: 'r1', visibility: 'public' }, error: null };
   const chain: any = {};
   for (const m of ['insert', 'update', 'delete', 'eq', 'select']) chain[m] = vi.fn(() => chain);
   chain.single = vi.fn(async () => result);

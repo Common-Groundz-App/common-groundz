@@ -1,3 +1,4 @@
+import { parseContentVisibility } from '@/utils/contentVisibility';
 import { supabase } from '@/integrations/supabase/client';
 import { notifyReviewsChanged } from './review/reviewChangeEvents';
 import { fetchReviewHelpfulState } from './review/interactions';
@@ -19,7 +20,7 @@ export interface Review {
   created_at: string;
   updated_at: string;
   entity_id?: string;
-  visibility: 'public' | 'private' | 'circle_only';
+  visibility: 'public' | 'private';
   status: string;
   experience_date?: string;
   media?: any;
@@ -138,7 +139,7 @@ export const createReview = async (reviewData: {
     }
 
     notifyReviewsChanged();
-    return data;
+    return { ...data, visibility: parseContentVisibility(data.visibility) };
   } catch (error) {
     console.error('Error in createReview:', error);
     throw error;
@@ -182,6 +183,7 @@ export const fetchReviewWithSummary = async (reviewId: string): Promise<Review |
     // Combine the data
     const combinedData = {
       ...reviewWithProfile,
+      visibility: parseContentVisibility(reviewWithProfile.visibility),
       user: {
         username: reviewWithProfile.user.username,
         avatar_url: reviewWithProfile.user.avatar_url,
@@ -243,7 +245,7 @@ export const updateReview = async (reviewId: string, updates: {
     }
 
     notifyReviewsChanged();
-    return data;
+    return { ...data, visibility: parseContentVisibility(data.visibility) };
   } catch (error) {
     console.error('Error in updateReview:', error);
     throw error;
@@ -328,6 +330,7 @@ export const fetchUserReviews = async (currentUserId: string | null, profileUser
 
       return {
         ...review,
+        visibility: parseContentVisibility(review.visibility),
         latest_activity_at: activity.get(review.id) || review.created_at,
         ownerHelpful: ownerState.get(review.id),
         user: {
@@ -406,6 +409,7 @@ export const fetchUserRecommendations = async (currentUserId: string | null, pro
 
       return {
         ...review,
+        visibility: parseContentVisibility(review.visibility),
         user: {
           username: review.user.username,
           avatar_url: review.user.avatar_url,
