@@ -1,3 +1,4 @@
+import { getGeminiModel, geminiEndpoint } from '../_shared/aiModels.ts';
 
 // LLM-based product identification and analysis functions
 export async function identifyProductsWithLLM(
@@ -28,7 +29,7 @@ If no specific products found, return: []
   // Try Gemini first
   if (geminiApiKey) {
     try {
-      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent', {
+      const response = await fetch(geminiEndpoint(getGeminiModel('search-products')), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -140,7 +141,7 @@ Provide analysis in this JSON format:
   // Try Gemini first
   if (geminiApiKey) {
     try {
-      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent', {
+      const response = await fetch(geminiEndpoint(getGeminiModel('search-products')), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

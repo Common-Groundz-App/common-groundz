@@ -822,7 +822,7 @@ cross-read between them.
 
 ## Privacy & Visibility Remediation (2026-12-31; Step 4 paused, Review Hub UI unpublished)
 
-Order agreed with the owner: privacy fixes → entity-only search → retire `circle_only` (app + policies) → enum replacement (separate approval) → combined Step 2–3 sign-off → Step 4.
+Order agreed with the owner: privacy fixes → entity-only search → retire `circle_only` (app + policies) → combined Step 2–3 sign-off (C2 enum replacement formally deferred, non-blocking) → Step 4.
 
 ### Task 1 — privacy fixes (built, deployed and verified 2026-12-31)
 - [x] `generate-ai-summary`, `generate-entity-ai-summary`, `extract-product-relationships`, `backfill-review-embeddings`: admin-or-backend caller check before anything is read (`_shared/callerAuth.ts`), and published + Public reviews only.
@@ -889,15 +889,24 @@ Findings from Task 1 resolved in A4 (Task 1b):
 - [x] Live signed-out access: 35 Public tagged-entity rows returned, 0 Private tagged-entity rows. Mention read succeeds with 0 rows (the table has no mentions, so this is not a populated Private-mention test). Both remaining Public/Private access rules inspected unchanged; RLS still enabled. Final table counts unchanged and zero obsolete values; 0 obsolete policies. No generated-type change.
 - [ ] Owner's signed-in verification (batch D): Public and Private authoring/editing, Hub Private badge, private Experience tags and mentions visible only to owner, global Circle/follow/trust functionality unchanged. The user-managed Supabase project does not provide a minted preview session.
 
-### Task 4 — C2: replace the `recommendation_visibility` enum with Public/Private (rehearsal blocked; final migration NOT approved)
+### Task 4 — C2: enum retirement FORMALLY DEFERRED (not blocking D or Step 4)
 - [x] C1 dependency audit; proposal saved in `.lovable/reviews/c2-visibility-enum.sql`, review in `.lovable/reviews/c2-visibility-enum.md`. Added mandatory before/after metadata guards (RLS, all policies, views, enum/function ownership and ACL grantors, safety settings, defaults, constraints, indexes, trigger order, schedules). Strengthened draft not yet rehearsed.
 - [x] Owner approved rehearsal ONLY (2026-12-31). First attempt cancelled during review index rebuilding: 61 MB required, `maintenance_work_mem` 32 MB. It used exception cancellation, not the requested literal ROLLBACK; not an accepted rehearsal. No database migration committed. Post-conversion runtime tests did not run.
 - [x] Independent post-attempt verification: original enum/OID, 2276-entry metadata fingerprint, all four table counts/fingerprints/timestamps and derived-data counts unchanged. Statistics snapshot changed 350 → 351 rows during ordinary hourly refreshes; schedule/definition/permissions unchanged. Full evidence and limitation in the C2 review.
 - [x] Revised draft SQL/PLpgSQL syntax passed; existing targeted privacy/authorization/Journey/search/authoring regressions: 6 files, 54 passed. Not live C2 converted-schema runtime validation.
 - [ ] Obtain a documented no-independent-commit, single-connection executor; run complete literal `BEGIN ... ROLLBACK` rehearsal with runtime assertions. `.lovable/reviews/c2-visibility-rehearsal.sql` is a draft, not a finished test. Resolve/rehearse index memory requirement without permanent setting/index changes or unrelated fixes.
 - [ ] Confirm recent recoverable backup/PITR window in Supabase Database → Backups (not observable with current tools; active WAL archiving alone is not proof). Disclose any SQL changes, pass privacy/lifecycle/access/creation/edit/deletion/runtime and post-rollback checks, then request separate FINAL approval.
-- [ ] Only after final approval: transactional enum replacement; regenerate schema types through migration tool; compatibility/access/privacy/search/full regression/production-build checks. No CASCADE, record/backup deletion, historical migration rewriting, Timeline Update changes or Circles changes. Review Hub unpublished; Step 4 paused until C2 and D complete.
+- [ ] Only after final approval: transactional enum replacement; regenerate schema types through migration tool; compatibility/access/privacy/search/full regression/production-build checks. No CASCADE, record/backup deletion, historical migration rewriting, Timeline Update changes or Circles changes. No further C2 rehearsals, migrations, memory settings or infrastructure upgrades approved. Review Hub unpublished; C2 does not block D or Step 4.
 
-### Task 5 — D: consolidated verification and closeout (after C2)
-- [ ] Complete the existing batched signed-in A4 / B / Step 2–3 checks plus C1/C2 access checks; obtain owner approval.
-- [ ] Step 4 — Main Review Composer UI/UX remains paused until C1, C2 and D are complete. Do not publish automatically.
+### Task 5 — D: consolidated verification and closeout (C2 non-blocking)
+- [x] Owner reports completed manual privacy, Review Hub, entity-only search, navigation and Public/Private checks; no new failures except AI. Non-admin one-hour edit window passed; admin override preserved. Reuse existing automated evidence.
+- [ ] AI compatibility upgrade and owner AI recheck remain for D. Step 4 stays paused until D is accepted; C2 is not a dependency. Do not publish automatically.
+
+### Focused Gemini compatibility upgrade (implemented/deployed 2027-01-02; provider limits and owner AI recheck outstanding)
+- [x] Shared `_shared/aiModels.ts`, feature settings and endpoint helper across all 11 affected functions. Removed active 1.5/2.0/2.5 references; `GEMINI_GROUNDED_MODEL` retained and retired overrides cannot undo the upgrade. Existing secret names/values, OpenAI fallback, embeddings and A3/A4 guards unchanged. No database changes.
+- [x] Direct synthetic checks: both Gemini keys list the requested model. Primary `GEMINI_API_KEY` generation returns HTTP 402 / RESOURCE_EXHAUSTED (billing-related); `OPENAI_API_KEY` fallback returns HTTP 429 / credit_balance_exhausted. V2 key passes text, JSON, structured schema + seed, legacy parameters and real public URL retrieval. V2 Search grounding and combined tools return quota/billing-related 429; grounding not verified. No billing changes or key substitution.
+- [x] Original frontend calls confirmed in code; deployed summaries and assistant reached by unauthenticated probes and refuse with 401. No historical application error logs were available to prove the exact original failure; no authorized external Supabase preview session available for signed-in generation/persistence verification.
+- [x] Existing URL-analysis suite passed via Deno tool; 77 focused URL/tool/parsing tests and 67 targeted Gemini/privacy/Journey/entity-only tests passed (20 new Gemini tests). Production build passed with existing large-chunk warning; latest automatic typecheck build OK. No unnecessary full-suite rerun.
+- [x] All 11 affected functions deployed. Safe provider diagnostics exclude raw error/body text; grounded discovery refuses missing source evidence and keeps internal matches available.
+- [ ] Owner checks primary Gemini and OpenAI quota/credit availability; repeat one eligible Public Timeline review summary, one entity dynamic summary and one basic assistant question after access is available. Verify URL analysis with V2; grounded search remains unavailable until its provider allowance is available. No billing activation approved.
+- [ ] Owner AI acceptance needed to close D and consider Step 4. C2 remains deferred; Review Hub remains unpublished.

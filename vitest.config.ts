@@ -24,6 +24,7 @@ const alias = {
 };
 
 const nodeIncludes = [
+  'src/services/__tests__/geminiCompatibility.test.ts',
   'src/dev/decisionSignalsGate.test.ts',
   'src/utils/notificationGrouping.test.ts',
   'src/utils/notificationDestination.test.ts',

@@ -1,3 +1,4 @@
+import { getGeminiModel, geminiEndpoint, logAIProviderFailure } from '../_shared/aiModels.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { isValidPageImageUrl } from './image_validation.ts';
 
@@ -672,7 +673,7 @@ Write only the brand description, no additional commentary.`;
 
     // Use Google Gemini API directly (same as analyze-entity-url function)
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${geminiApiKey}`,
+      geminiEndpoint(getGeminiModel('enrich-brand-data'), geminiApiKey),
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -689,8 +690,7 @@ Write only the brand description, no additional commentary.`;
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.warn(`   ⚠️ Gemini AI synthesis failed: ${response.status} - ${errorText}`);
+      await logAIProviderFailure('enrich-brand-data', 'gemini', response);
       return null;
     }
 

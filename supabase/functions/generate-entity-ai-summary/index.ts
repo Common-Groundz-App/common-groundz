@@ -1,3 +1,4 @@
+import { getGeminiModel, geminiEndpoint, logAIProviderFailure } from '../_shared/aiModels.ts';
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { requireAdminOrService } from '../_shared/callerAuth.ts'
@@ -256,10 +257,10 @@ async function generateEntityAISummary(entity: any, reviews: ReviewData[], updat
   try {
     const geminiSummary = await generateWithGemini(prompt);
     if (geminiSummary) {
-      return { text: geminiSummary, model: 'gemini-1.5-flash' };
+      return { text: geminiSummary, model: getGeminiModel('generate-entity-ai-summary') };
     }
   } catch (error) {
-    console.error('Gemini API failed:', error);
+    console.error('Gemini summary attempt failed', { category: error instanceof Error ? error.name : 'UnknownError' });
   }
 
   // Fallback to OpenAI
@@ -269,7 +270,7 @@ async function generateEntityAISummary(entity: any, reviews: ReviewData[], updat
       return { text: openaiSummary, model: 'gpt-4o-mini' };
     }
   } catch (error) {
-    console.error('OpenAI API failed:', error);
+    console.error('OpenAI summary attempt failed', { category: error instanceof Error ? error.name : 'UnknownError' });
   }
 
   return null;
@@ -317,7 +318,7 @@ async function generateWithGemini(prompt: string): Promise<string | null> {
   }
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`,
+    geminiEndpoint(getGeminiModel('generate-entity-ai-summary'), apiKey),
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -336,11 +337,12 @@ async function generateWithGemini(prompt: string): Promise<string | null> {
   );
 
   if (!response.ok) {
+    await logAIProviderFailure('generate-entity-ai-summary', 'gemini', response);
     throw new Error(`Gemini API error: ${response.status}`);
   }
 
   const data = await response.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+  return data.candidates?.[0]?.content?.parts?.filter((part: { text?: string; thought?: boolean }) => !part.thought && typeof part.text === 'string').map((part: { text: string }) => part.text).join('').trim() || null;
 }
 
 async function generateWithOpenAI(prompt: string): Promise<string | null> {
@@ -374,6 +376,7 @@ async function generateWithOpenAI(prompt: string): Promise<string | null> {
   });
 
   if (!response.ok) {
+    await logAIProviderFailure('generate-entity-ai-summary', 'openai', response);
     throw new Error(`OpenAI API error: ${response.status}`);
   }
 

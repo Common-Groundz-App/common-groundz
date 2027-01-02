@@ -1,3 +1,4 @@
+import { getGeminiModel, geminiEndpoint, logAIProviderFailure } from '../_shared/aiModels.ts';
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -80,7 +81,7 @@ serve(async (req) => {
 
     // Call Gemini with URL grounding + search fallback
     const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+      geminiEndpoint(getGeminiModel('analyze-entity-url'), GEMINI_API_KEY),
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -106,13 +107,12 @@ serve(async (req) => {
     );
 
     if (!geminiResponse.ok) {
-      const errorText = await geminiResponse.text();
-      console.error('❌ Gemini API Error:', errorText);
+      await logAIProviderFailure('analyze-entity-url', 'gemini', geminiResponse);
       throw new Error(`Gemini API failed: ${geminiResponse.statusText}`);
     }
 
     const geminiData = await geminiResponse.json();
-    console.log('📊 Gemini Response:', JSON.stringify(geminiData, null, 2));
+    console.log('[analyze-entity-url] Gemini response received', { candidates: geminiData.candidates?.length ?? 0 });
 
     const aiText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text || '';
     
@@ -122,7 +122,7 @@ serve(async (req) => {
         JSON.stringify({
           success: false, predictions: null, raw_text: '',
           message: 'Gemini returned empty text. Please apply metadata manually or try again.',
-          metadata: { analyzed_url: url, model: 'gemini-1.5-flash', timestamp: new Date().toISOString(), method: 'url_context_grounding', gemini_empty: true }
+          metadata: { analyzed_url: url, model: getGeminiModel('analyze-entity-url'), timestamp: new Date().toISOString(), method: 'url_context_grounding', gemini_empty: true }
         }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
@@ -142,20 +142,20 @@ serve(async (req) => {
         if (plainMatch && plainMatch[1]) { jsonText = plainMatch[1].trim(); }
       }
       aiPredictions = JSON.parse(jsonText);
-      console.log('✅ Parsed AI Predictions:', aiPredictions);
+      console.log('[analyze-entity-url] Parsed AI prediction');
     } catch (parseError) {
-      console.error('❌ Failed to parse AI response:', parseError);
+      console.error('[analyze-entity-url] Invalid JSON response');
       try {
         const jsonMatch = aiText.match(/\{[\s\S]*\}/);
         const jsonText = jsonMatch ? jsonMatch[0] : aiText;
         aiPredictions = JSON.parse(jsonText);
       } catch (finalError) {
-        console.error('❌ Final JSON parse failed:', finalError);
+        console.error('[analyze-entity-url] JSON recovery failed');
         return new Response(
           JSON.stringify({
             success: false, predictions: null, raw_text: aiText,
             message: 'Failed to parse AI response. Please apply metadata manually.',
-            metadata: { analyzed_url: url, model: 'gemini-1.5-flash', timestamp: new Date().toISOString(), method: 'url_context_grounding', parse_error: true }
+            metadata: { analyzed_url: url, model: getGeminiModel('analyze-entity-url'), timestamp: new Date().toISOString(), method: 'url_context_grounding', parse_error: true }
           }),
           { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
@@ -226,7 +226,7 @@ serve(async (req) => {
         additional_data: aiPredictions.additional_data || {},
         image_url: aiPredictions.image_url || null, images: extractedImages
       },
-      metadata: { analyzed_url: url, model: 'gemini-1.5-flash', timestamp: new Date().toISOString(), method: 'url_context_grounding' }
+      metadata: { analyzed_url: url, model: getGeminiModel('analyze-entity-url'), timestamp: new Date().toISOString(), method: 'url_context_grounding' }
     };
 
     console.log('✅ Final Result:', JSON.stringify(result, null, 2));

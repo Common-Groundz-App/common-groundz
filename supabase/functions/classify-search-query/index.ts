@@ -1,8 +1,9 @@
+import { getGeminiModel, geminiEndpoint } from '../_shared/aiModels.ts';
 
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-const googleAIApiKey = Deno.env.get('GOOGLE_AI_API_KEY');
+const googleAIApiKey = Deno.env.get('GOOGLE_AI_API_KEY') || Deno.env.get('GEMINI_API_KEY');
 const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
 
 const corsHeaders = {
@@ -18,9 +19,9 @@ interface ClassificationResult {
 }
 
 async function classifyWithGemini(query: string): Promise<ClassificationResult> {
-  console.log('🤖 Attempting classification with Gemini 2.5 Flash Preview...');
+  console.log('🤖 Attempting classification with configured Gemini model...');
   
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${googleAIApiKey}`, {
+  const response = await fetch(geminiEndpoint(getGeminiModel('classify-search-query'), googleAIApiKey), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

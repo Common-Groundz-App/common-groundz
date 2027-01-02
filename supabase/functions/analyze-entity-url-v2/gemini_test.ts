@@ -95,7 +95,7 @@ function captureLogs(fn: () => Promise<void>): Promise<Array<unknown[]>> {
   return fn().then(() => { console.log = original; return calls; }, (e) => { console.log = original; throw e; });
 }
 
-Deno.test("400 with JSON error body → logs sanitized error_status/code/message", async () => {
+Deno.test("400 with JSON error body → logs only sanitized status/code", async () => {
   const errBody = JSON.stringify({ error: { status: "INVALID_ARGUMENT", code: 400, message: "Request contains an invalid argument." } });
   const calls = await captureLogs(async () => {
     await runGeminiJsonMode({
@@ -107,13 +107,13 @@ Deno.test("400 with JSON error body → logs sanitized error_status/code/message
   assertExists(payload);
   assertEquals(payload.error_status, "INVALID_ARGUMENT");
   assertEquals(payload.error_code, 400);
-  assertEquals(payload.error_message_truncated, "Request contains an invalid argument.");
+  assertFalse("error_message_truncated" in payload);
   assertFalse("prompt" in payload);
   assertFalse("body" in payload);
   assertFalse("headers" in payload);
 });
 
-Deno.test("400 with non-JSON text body → error_message_truncated is collapsed text", async () => {
+Deno.test("400 with non-JSON text body → never logs provider body", async () => {
   const calls = await captureLogs(async () => {
     await runGeminiJsonMode({
       systemPrompt: "s", userPrompt: "u", evidenceBaseUrl: BASE, apiKey: "k",
@@ -122,10 +122,11 @@ Deno.test("400 with non-JSON text body → error_message_truncated is collapsed 
   });
   const payload = calls.find((c) => c[0] === "[analyze-entity-url-v2] gemini")?.[1] as Record<string, unknown> | undefined;
   assertExists(payload);
-  assertEquals(payload.error_message_truncated, "Bad Request foo");
+  assertFalse("error_message_truncated" in payload);
+  assertFalse(JSON.stringify(payload).includes("Bad Request"));
 });
 
-Deno.test("400 with >400 char body → error_message_truncated <= 400 chars", async () => {
+Deno.test("400 with long provider body → never logs any provider text", async () => {
   const big = "x".repeat(2000);
   const calls = await captureLogs(async () => {
     await runGeminiJsonMode({
@@ -135,9 +136,8 @@ Deno.test("400 with >400 char body → error_message_truncated <= 400 chars", as
   });
   const payload = calls.find((c) => c[0] === "[analyze-entity-url-v2] gemini")?.[1] as Record<string, unknown> | undefined;
   assertExists(payload);
-  const msg = payload.error_message_truncated as string;
-  assert(typeof msg === "string");
-  assert(msg.length <= 400);
+  assertFalse("error_message_truncated" in payload);
+  assertFalse(JSON.stringify(payload).includes(big));
 });
 
 Deno.test("AbortController → GEMINI_TIMEOUT", async () => {
@@ -331,8 +331,8 @@ Deno.test("chooseEvidenceBaseUrl prefers firecrawl > fetch > safe", () => {
   assertEquals(chooseEvidenceBaseUrl({ firecrawlFinalUrl: null, fetchFinalUrl: null, safeUrl: "https://safe.example/x" }), "https://safe.example/x");
 });
 
-Deno.test("GEMINI_MODEL is gemini-1.5-flash", () => {
-  assertEquals(GEMINI_MODEL, "gemini-1.5-flash");
+Deno.test("GEMINI_MODEL uses the shared stable default", () => {
+  assertEquals(GEMINI_MODEL, "gemini-3.5-flash-lite");
   assertExists(GEMINI_MODEL);
 });
 

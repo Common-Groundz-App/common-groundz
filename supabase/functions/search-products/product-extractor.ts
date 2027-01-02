@@ -1,3 +1,4 @@
+import { getGeminiModel, geminiEndpoint } from '../_shared/aiModels.ts';
 
 import { getEnhancedSourceQualityScore } from "./enhanced-query-analyzer.ts";
 
@@ -44,7 +45,7 @@ async function extractWithLLM(prompt: string, geminiApiKey?: string, openaiApiKe
   // Try Gemini first
   if (geminiApiKey) {
     try {
-      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent', {
+      const response = await fetch(geminiEndpoint(getGeminiModel('search-products')), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -68,7 +69,6 @@ async function extractWithLLM(prompt: string, geminiApiKey?: string, openaiApiKe
       if (response.ok) {
         const data = await response.json();
         const content = data.candidates[0].content.parts[0].text;
-        console.log(`🤖 Gemini raw response: ${content}`);
         
         try {
           // Try to extract JSON from the response
@@ -82,7 +82,7 @@ async function extractWithLLM(prompt: string, geminiApiKey?: string, openaiApiKe
             return [];
           }
         } catch (jsonError) {
-          console.error('❌ Invalid JSON from Gemini:', content, jsonError);
+          console.error('Gemini product extraction returned invalid JSON');
           return [];
         }
       } else {
@@ -117,7 +117,6 @@ async function extractWithLLM(prompt: string, geminiApiKey?: string, openaiApiKe
       if (response.ok) {
         const data = await response.json();
         const content = data.choices[0].message.content;
-        console.log(`🤖 OpenAI raw response: ${content}`);
         
         try {
           const jsonMatch = content.match(/\[[\s\S]*?\]/);
@@ -130,7 +129,7 @@ async function extractWithLLM(prompt: string, geminiApiKey?: string, openaiApiKe
             return [];
           }
         } catch (jsonError) {
-          console.error('❌ Invalid JSON from OpenAI:', content, jsonError);
+          console.error('OpenAI product extraction returned invalid JSON');
           return [];
         }
       } else {

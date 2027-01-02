@@ -1,3 +1,4 @@
+import { getGeminiModel, geminiEndpoint, logAIProviderFailure } from '../_shared/aiModels.ts';
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.3";
@@ -3139,7 +3140,7 @@ async function webFallbackSearch(
   
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+      geminiEndpoint(getGeminiModel('smart-assistant'), GEMINI_API_KEY),
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4595,7 +4596,7 @@ Be helpful, concise, and always prioritize user experience. ALWAYS respect user 
     let retryAttempted = false;
 
     const aiResponse = await fetchWithRetry(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+      geminiEndpoint(getGeminiModel('smart-assistant'), GEMINI_API_KEY),
       {
         method: 'POST',
         headers: {
@@ -4608,8 +4609,7 @@ Be helpful, concise, and always prioritize user experience. ALWAYS respect user 
     );
 
     if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      console.error('[smart-assistant] Gemini API error:', aiResponse.status, errorText);
+      await logAIProviderFailure('smart-assistant', 'gemini', aiResponse);
       
       // User-friendly error messages
       if (aiResponse.status === 503) {
@@ -4861,7 +4861,7 @@ Be helpful, concise, and always prioritize user experience. ALWAYS respect user 
       ];
 
       const followUpResponse = await fetchWithRetry(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+        geminiEndpoint(getGeminiModel('smart-assistant'), GEMINI_API_KEY),
         {
           method: 'POST',
           headers: {
@@ -4881,8 +4881,7 @@ Be helpful, concise, and always prioritize user experience. ALWAYS respect user 
       );
 
       if (!followUpResponse.ok) {
-        const errorText = await followUpResponse.text();
-        console.error('[smart-assistant] Follow-up Gemini call failed:', errorText);
+        await logAIProviderFailure('smart-assistant', 'gemini', followUpResponse);
         // Fall back to original message if follow-up fails
         finalMessage = assistantMessage + '\n\n_Note: I retrieved the data but had trouble processing it. Please try asking again._';
       } else {
@@ -4943,7 +4942,7 @@ Format:
 Want me to compare prices or check specific retailers?"`;
 
           const synthesisResponse = await fetchWithRetry(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+            geminiEndpoint(getGeminiModel('smart-assistant'), GEMINI_API_KEY),
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -4974,7 +4973,7 @@ Want me to compare prices or check specific retailers?"`;
         
         try {
           const retryResponse = await fetchWithRetry(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+            geminiEndpoint(getGeminiModel('smart-assistant'), GEMINI_API_KEY),
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -5011,7 +5010,7 @@ Want me to compare prices or check specific retailers?"`;
         
         try {
           const fallbackResponse = await fetchWithRetry(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+            geminiEndpoint(getGeminiModel('smart-assistant'), GEMINI_API_KEY),
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -5532,7 +5531,7 @@ Want me to compare prices or check specific retailers?"`;
       
       try {
         const completionResponse = await fetchWithRetry(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+          geminiEndpoint(getGeminiModel('smart-assistant'), GEMINI_API_KEY),
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -5598,7 +5597,7 @@ Want me to compare prices or check specific retailers?"`;
       };
       
       const retryResponse = await fetchWithRetry(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+        geminiEndpoint(getGeminiModel('smart-assistant'), GEMINI_API_KEY),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -5628,7 +5627,7 @@ Want me to compare prices or check specific retailers?"`;
         metadata: {
           tool_calls: toolCalls || [],
           tools_executed: toolCalls?.length || 0,
-          model: 'gemini-1.5-flash',
+          model: getGeminiModel('smart-assistant'),
           tokens_used: aiData.usageMetadata
         }
       });

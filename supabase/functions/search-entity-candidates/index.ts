@@ -1,14 +1,12 @@
+import { getGeminiModel, geminiEndpoint, logAIProviderFailure } from '../_shared/aiModels.ts';
 // Phase 3.5a — Search-to-Draft.
 //
 // Text query → internal DB fuzzy match + Gemini Google Search grounding
 // → up to 5 EntityDraft candidates. Never writes. Never touches the URL
 // analyze pipeline (analyze-entity-url-v2 etc).
 //
-// Calls Google's public REST `generateContent` endpoint on
-// `v1beta/models/gemini-2.5-flash` with `tools: [{ google_search: {} }]`.
-// `gemini-1.5-flash` was removed from the public v1beta endpoint (HTTP 404
-// "model not found") — do not revert. Swap via the `GEMINI_GROUNDED_MODEL`
-// env override if Google publishes a newer grounded-search model id.
+// Uses the shared model configuration; GEMINI_GROUNDED_MODEL remains an override.
+// Tool availability is checked independently of standard text generation.
 //
 // `responseMimeType` / `responseSchema` are intentionally NOT set: Google
 // REST returns 400 "Search Grounding can't be used with JSON/YAML/XML mode"
@@ -39,7 +37,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const DEFAULT_GEMINI_GROUNDED_MODEL = "gemini-2.5-flash";
 const GEMINI_TIMEOUT_MS = Number(Deno.env.get("GEMINI_TIMEOUT_MS")) || 20_000;
 const HOURLY_LIMIT = 20;
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -546,7 +543,7 @@ async function callGemini(
   };
 
   const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    geminiEndpoint(model, apiKey);
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
@@ -561,10 +558,7 @@ async function callGemini(
     });
     clearTimeout(timer);
     if (!resp.ok) {
-      const bodyText = await resp.text().catch(() => "");
-      console.warn(
-        `[search-entity-candidates] Gemini HTTP ${resp.status}: ${bodyText.slice(0, 500)}`,
-      );
+      await logAIProviderFailure('search-entity-candidates', 'gemini', resp);
       return {
         candidates: [], groundingSources: [], hasSearchEntryPoint: false,
         renderedContentLength: 0, renderedContentHash: null,
@@ -583,7 +577,6 @@ async function callGemini(
         timeoutMs: GEMINI_TIMEOUT_MS,
         errorCode,
         isAbort,
-        message: (e as Error).message,
         latencyMs: Date.now() - geminiStart,
       }),
     );
@@ -623,6 +616,16 @@ async function callGemini(
         .filter((s: GroundingSource) => s.domain)
         .slice(0, 10)
     : [];
+
+  // Successful text generation is not proof that Google Search ran. Never
+  // promote ungrounded model guesses to verified discovery candidates.
+  if (groundingSources.length === 0) {
+    return {
+      candidates: [], groundingSources: [], hasSearchEntryPoint: false,
+      renderedContentLength: 0, renderedContentHash: null,
+      rawRenderedContent: null, errorCode: "grounding_unavailable", finishReason,
+    };
+  }
 
   const parsed = extractJsonObject(textOut);
   if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as any).candidates)) {
@@ -744,7 +747,7 @@ serve(async (req) => {
       supabaseAdmin.rpc("prune_search_rate_limits").catch(() => {});
     }
 
-    const model = Deno.env.get("GEMINI_GROUNDED_MODEL") || DEFAULT_GEMINI_GROUNDED_MODEL;
+    const model = getGeminiModel('search-entity-candidates');
     const cacheKey = `${model}|${typeHint ?? ""}|${normalized}`;
 
     // ─── Internal fuzzy DB match (always fresh, even on cache hit).

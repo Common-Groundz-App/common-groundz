@@ -1,12 +1,6 @@
-// Phase 7: Gemini client — native gemini-1.5-flash with urlContext +
-// googleSearch tools, JSON mode primary path.
-//
-// NOTE: We deliberately do NOT send responseSchema in Phase 7.
-// gemini-1.5-flash does not reliably support responseSchema combined with
-// urlContext / googleSearch tools (that combination is a Gemini 3 capability
-// per Google docs). Using schema mode here would waste one Gemini call per
-// request on a guaranteed-fail attempt before falling back to JSON mode.
-// When/if we adopt Gemini 3, revisit and add a runGeminiSchema() path.
+import { getGeminiModel, geminiEndpoint } from '../_shared/aiModels.ts';
+// Centrally configured Gemini client. Keep the existing tolerant JSON and
+// source-validation paths; no new schema/tool combinations or paid retries.
 
 import {
   buildGeminiRawPredictionSchema,
@@ -31,9 +25,9 @@ export type GeminiErrorCode =
  */
 export type GeminiWarningCode = GeminiErrorCode | "GEMINI_NOT_CONFIGURED";
 
-export const GEMINI_MODEL = "gemini-1.5-flash";
+export const GEMINI_MODEL = getGeminiModel('analyze-entity-url-v2');
 export const GEMINI_ENDPOINT =
-  `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  geminiEndpoint(GEMINI_MODEL);
 export const GEMINI_API_TIMEOUT_MS = 20_000;
 export const GEMINI_LOCAL_TIMEOUT_MS = 22_000;
 export const GEMINI_TEMPERATURE = 0.15;
@@ -649,23 +643,17 @@ function logLine(payload: Record<string, unknown>): void {
   console.log("[analyze-entity-url-v2] gemini", payload);
 }
 
-function sanitizeErrorBody(raw: string): {
-  error_status?: string;
-  error_code?: number;
-  error_message_truncated?: string;
-} {
-  const MAX = 400;
-  const collapse = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, MAX);
+function sanitizeErrorBody(raw: string): { error_status?: string; error_code?: number } {
   try {
-    const j = JSON.parse(raw) as { error?: { status?: unknown; code?: unknown; message?: unknown } };
+    const j = JSON.parse(raw) as { error?: { status?: unknown; code?: unknown } };
     const err = j?.error ?? {};
-    const out: { error_status?: string; error_code?: number; error_message_truncated?: string } = {};
-    if (typeof err.status === "string") out.error_status = err.status.slice(0, 64);
-    if (typeof err.code === "number") out.error_code = err.code;
-    if (typeof err.message === "string") out.error_message_truncated = collapse(err.message);
+    const out: { error_status?: string; error_code?: number } = {};
+    const allowed = ["INVALID_ARGUMENT", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "INTERNAL"];
+    if (typeof err.status === "string" && allowed.includes(err.status)) out.error_status = err.status;
+    if (typeof err.code === "number" && Number.isInteger(err.code) && err.code >= 100 && err.code <= 599) out.error_code = err.code;
     return out;
   } catch {
-    return raw ? { error_message_truncated: collapse(raw) } : {};
+    return {};
   }
 }
 

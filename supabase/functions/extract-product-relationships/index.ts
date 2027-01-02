@@ -1,3 +1,4 @@
+import { getGeminiModel, geminiEndpoint, logAIProviderFailure } from '../_shared/aiModels.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { requireAdminOrService } from '../_shared/callerAuth.ts'
@@ -325,7 +326,7 @@ serve(async (req) => {
 
         // Call Gemini API
         const geminiResponse = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`,
+          geminiEndpoint(getGeminiModel('extract-product-relationships'), geminiApiKey),
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -397,14 +398,13 @@ Requirements:
         );
 
         if (!geminiResponse.ok) {
-          const errorText = await geminiResponse.text();
-          throw new Error(`Gemini API error ${geminiResponse.status}: ${errorText}`);
+          await logAIProviderFailure('extract-product-relationships', 'gemini', geminiResponse);
+          throw new Error(`Gemini API error ${geminiResponse.status}`);
         }
 
         const geminiData = await geminiResponse.json();
         const responseText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
 
-        console.log(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] Gemini raw response:`, responseText.substring(0, 500));
 
         let cleanedResponse = responseText.trim();
         if (cleanedResponse.startsWith('```json')) {
@@ -419,8 +419,6 @@ Requirements:
           relationships = JSON.parse(cleanedResponse);
         } catch (parseError) {
           console.error(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] JSON parse error for review ${review.id}:`);
-          console.error(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] Raw Gemini response:`, responseText);
-          console.error(`[extract-relationships][${MATCHING_MODE}][runId=${runId}] Cleaned response:`, cleanedResponse);
           
           const jsonMatch = cleanedResponse.match(/\[[\s\S]*\]/);
           if (jsonMatch) {

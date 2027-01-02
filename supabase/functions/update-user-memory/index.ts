@@ -1,3 +1,4 @@
+import { getGeminiModel, geminiEndpoint, logAIProviderFailure } from '../_shared/aiModels.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -333,7 +334,7 @@ Use the extract_scoped_memories function to structure your response.`;
     console.log("[update-user-memory] Calling Gemini API for memory extraction (Phase 6.0)");
 
     const geminiResponse = await fetchWithRetry(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+      geminiEndpoint(getGeminiModel('update-user-memory'), GEMINI_API_KEY),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -344,8 +345,7 @@ Use the extract_scoped_memories function to structure your response.`;
     );
 
     if (!geminiResponse.ok) {
-      const errorText = await geminiResponse.text();
-      console.error("[update-user-memory] Gemini API error:", errorText);
+      await logAIProviderFailure('update-user-memory', 'gemini', geminiResponse);
       
       if (geminiResponse.status === 429 || geminiResponse.status === 503) {
         console.warn("[update-user-memory] AI service temporarily unavailable, skipping memory update");
